@@ -78,7 +78,9 @@ character/title/team/compare/category/universe/franchise routes go to
 matching bump in Vercel Analytics, so not people) used 8h 24m of Fluid Active
 CPU against the Hobby 4h limit, all of it `mythique`, and paused the whole team
 until Dec 20. Scrapers and training crawlers that send nothing back (Bytespider,
-Amazonbot, CCBot, Meta-ExternalAgent, PetalBot, Diffbot, SeznamBot, YouBot) are
+Amazonbot, CCBot, Meta-ExternalAgent, PetalBot, Diffbot, SeznamBot, YouBot, and
+the AI training crawlers GPTBot, ClaudeBot and anthropic-ai; the AI *search* bots
+OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User and Claude-User stay) are
 therefore **absent from the `vercel.json` bot-page regexes** — they fall through
 to the static SPA shell, which costs no function time — and are also
 `Disallow`ed in the generated `robots.txt`, which carries `Crawl-delay: 10` for

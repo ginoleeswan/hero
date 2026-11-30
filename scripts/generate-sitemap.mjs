@@ -481,6 +481,9 @@ async function main() {
     'Diffbot',
     'SeznamBot',
     'YouBot',
+    'GPTBot',
+    'ClaudeBot',
+    'anthropic-ai',
   ];
   const robots =
     BLOCKED_BOTS.map((b) => `User-agent: ${b}\nDisallow: /\n`).join('\n') +
