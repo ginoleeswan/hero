@@ -74,6 +74,18 @@ character/title/team/compare/category/universe/franchise routes go to
 | `api/battle.ts` | Node | `/battle/:a/:b` — instant-paint ad-landing vote page (`api/_lib/battlePage.ts`): portraits, live tally via anon `get_matchup_tally_v2`, vote buttons, CTA into `/compare` with UTM tags passed through; any failure 302s to the compare page |
 | `api/health.ts` | Node | Zero-import liveness probe (asserted by `yarn smoke`) — see its header comment for why it exists |
 
+**Not every bot gets a function.** In Nov 2026 a crawl burst (Nov 16–19, no
+matching bump in Vercel Analytics, so not people) used 8h 24m of Fluid Active
+CPU against the Hobby 4h limit, all of it `mythique`, and paused the whole team
+until Dec 20. Scrapers and training crawlers that send nothing back (Bytespider,
+Amazonbot, CCBot, Meta-ExternalAgent, PetalBot, Diffbot, SeznamBot, YouBot) are
+therefore **absent from the `vercel.json` bot-page regexes** — they fall through
+to the static SPA shell, which costs no function time — and are also
+`Disallow`ed in the generated `robots.txt`, which carries `Crawl-delay: 10` for
+everyone else. The rewrite is what actually stops the cost (Bytespider ignores
+robots.txt). Before adding a UA back to those regexes, ask what it sends in
+return.
+
 The OG renderer must stay on the Edge runtime: standalone `@vercel/og`
 functions need Edge for the satori/resvg WASM to bundle, and fonts load via URL
 imports because Edge has no `node:fs`. That is also why it lives in its own

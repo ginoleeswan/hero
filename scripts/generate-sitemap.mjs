@@ -466,7 +466,25 @@ async function main() {
 
   // Emit robots.txt from the same BASE_URL so its Sitemap directive can never
   // drift from the sitemap we just wrote.
-  const robots = `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${BASE_URL}/sitemap.xml\n`;
+  //
+  // Scrapers and training crawlers that send no traffic back are refused outright
+  // (they are also dropped from the vercel.json bot-page rewrites, which is what
+  // actually stops the function runs — Bytespider ignores robots.txt). Everyone
+  // else gets a crawl-delay: in Nov 2026 a crawl burst used 8h of Fluid Active CPU
+  // against the Hobby 4h limit and paused the whole team.
+  const BLOCKED_BOTS = [
+    'Bytespider',
+    'Amazonbot',
+    'CCBot',
+    'Meta-ExternalAgent',
+    'PetalBot',
+    'Diffbot',
+    'SeznamBot',
+    'YouBot',
+  ];
+  const robots =
+    BLOCKED_BOTS.map((b) => `User-agent: ${b}\nDisallow: /\n`).join('\n') +
+    `\nUser-agent: *\nCrawl-delay: 10\nAllow: /\nDisallow: /admin\n\nSitemap: ${BASE_URL}/sitemap.xml\n`;
   await writeFile(join(OUT_DIR, 'robots.txt'), robots, 'utf8');
   console.log(`[sitemap] wrote ${OUT_DIR}/robots.txt`);
 }
