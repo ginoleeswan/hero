@@ -89,8 +89,8 @@ they are testable. The markup can stay forked — it is genuinely platform-speci
 The web export is split by route: `asyncRoutes: { web: true }` on the
 `expo-router` plugin (`app.config.ts`) makes every route its own chunk, fetched
 when visited. Native stays one eager bundle. Until this, web shipped ONE 10 MB
-entry file (2.8 MB gzipped) to every visitor; a page now loads about 5.9 MB
-(1.65 MB gzipped) before its own route chunk.
+entry file (2.8 MB gzipped) to every visitor; a page now loads about 5.1 MB
+(1.34 MB gzipped) before its own route chunk.
 
 Expo's splitter has one rule worth knowing before adding anything heavy: **any
 module that two or more lazy chunks import goes into `__common`, and every page
@@ -112,14 +112,22 @@ code:
   three so three.js lives in one chunk (~255 KB gzipped) that only those
   screens fetch. **A new three.js consumer goes in that module**, imported
   lazily; an `import 'three'` anywhere else puts it back on every page.
-- **Brand-logo SVGs are rounded to the precision they need.** They are compiled
-  into JavaScript by svgr, which keeps three decimals; for a traced logo with a
-  2000-unit viewBox that is a thousandth of a pixel. `metro.transformer.js`
-  rounds each SVG to 1/5000 of its viewBox (≤ 0.1 px at a 500 px render) before
-  svgr runs, which cut the logos by ~30%. They are still the largest app-owned
-  item in `__common` (~300 KB gzipped) because `publishers.ts` imports all of
-  them; taking them out means lazy-loading each logo, which makes logos pop in
-  and leaves them out of the static HTML.
+- **Brand-logo SVGs load on demand, one chunk each.** svgr compiles every logo
+  into JavaScript, and the registries (`publishers.ts`, `eventBrands.ts`,
+  `teamBrands.ts`) are imported everywhere, so all ~65 logos sat in
+  `__common` — ~1.1 MB (~300 KB gzipped) on every page. Each is now declared as
+  `lazyLogo(() => import('…svg'))` (`src/lib/lazyLogo.tsx`): on web a logo's
+  chunk is fetched the first time it renders, and its box holds empty until
+  then (also in the static HTML, so hydration matches). On native every load
+  starts when the registry is imported, so logos are ready before anything
+  draws them. **Declare new SVG logos the same way** — a static `import` puts
+  that logo back on every page. Jest compiles `import()` to `require`
+  (`dynamic-import-node`, test env only in `babel.config.js`).
+- **SVGs are rounded to the precision they need.** svgr's SVGO pass keeps
+  three decimals; for a traced logo with a 2000-unit viewBox that is a
+  thousandth of a pixel. `metro.transformer.js` rounds each SVG to 1/5000 of
+  its viewBox (≤ 0.1 px at a 500 px render) before svgr runs, which cut the
+  logos by ~30%.
 
 To see what a chunk holds, export with `--source-maps` and attribute each
 chunk's bytes to its sources from the map — the numbers above came from that.

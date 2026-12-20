@@ -22,29 +22,33 @@
 //   * `typeset: true` — NO logo exists on any Wikipedia for these, so the mark
 //     is our own wordmark in the app's display face. Not the official logo, and
 //     it should be replaced if a real one ever becomes available.
+import { lazyLogo } from '../lib/lazyLogo';
 import type { FC } from 'react';
 import type { SvgProps } from 'react-native-svg';
 
-import AngoulemeMark from '../../assets/brands/events/angouleme.svg';
-import AnimeExpoMark from '../../assets/brands/events/anime-expo.svg';
-import CcxpMark from '../../assets/brands/events/ccxp.svg';
-import ComiketMark from '../../assets/brands/events/comiket.svg';
-import D23Mark from '../../assets/brands/events/d23.svg';
-import DcFandomeMark from '../../assets/brands/events/dc-fandome.svg';
-import DragonConMark from '../../assets/brands/events/dragon-con.svg';
-import EcccMark from '../../assets/brands/events/eccc.svg';
-import FanExpoCanadaMark from '../../assets/brands/events/fan-expo-canada.svg';
-import GameAwardsMark from '../../assets/brands/events/game-awards.svg';
-import GamescomMark from '../../assets/brands/events/gamescom.svg';
-import LuccaMark from '../../assets/brands/events/lucca.svg';
-import McmLondonMark from '../../assets/brands/events/mcm-london.svg';
-import NintendoDirectMark from '../../assets/brands/events/nintendo-direct.svg';
-import NyccMark from '../../assets/brands/events/nycc.svg';
-import PaxMark from '../../assets/brands/events/pax.svg';
-import SdccMark from '../../assets/brands/events/sdcc.svg';
-import SummerGameFestMark from '../../assets/brands/events/summer-game-fest.svg';
-import SwceMark from '../../assets/brands/events/swce.svg';
-import WonderConMark from '../../assets/brands/events/wondercon.svg';
+// Each logo loads on demand on web (its own chunk) — see src/lib/lazyLogo.tsx.
+const AngoulemeMark = lazyLogo(() => import('../../assets/brands/events/angouleme.svg'));
+const AnimeExpoMark = lazyLogo(() => import('../../assets/brands/events/anime-expo.svg'));
+const CcxpMark = lazyLogo(() => import('../../assets/brands/events/ccxp.svg'));
+const ComiketMark = lazyLogo(() => import('../../assets/brands/events/comiket.svg'));
+const D23Mark = lazyLogo(() => import('../../assets/brands/events/d23.svg'));
+const DcFandomeMark = lazyLogo(() => import('../../assets/brands/events/dc-fandome.svg'));
+const DragonConMark = lazyLogo(() => import('../../assets/brands/events/dragon-con.svg'));
+const EcccMark = lazyLogo(() => import('../../assets/brands/events/eccc.svg'));
+const FanExpoCanadaMark = lazyLogo(() => import('../../assets/brands/events/fan-expo-canada.svg'));
+const GameAwardsMark = lazyLogo(() => import('../../assets/brands/events/game-awards.svg'));
+const GamescomMark = lazyLogo(() => import('../../assets/brands/events/gamescom.svg'));
+const LuccaMark = lazyLogo(() => import('../../assets/brands/events/lucca.svg'));
+const McmLondonMark = lazyLogo(() => import('../../assets/brands/events/mcm-london.svg'));
+const NintendoDirectMark = lazyLogo(() => import('../../assets/brands/events/nintendo-direct.svg'));
+const NyccMark = lazyLogo(() => import('../../assets/brands/events/nycc.svg'));
+const PaxMark = lazyLogo(() => import('../../assets/brands/events/pax.svg'));
+const SdccMark = lazyLogo(() => import('../../assets/brands/events/sdcc.svg'));
+const SummerGameFestMark = lazyLogo(
+  () => import('../../assets/brands/events/summer-game-fest.svg'),
+);
+const SwceMark = lazyLogo(() => import('../../assets/brands/events/swce.svg'));
+const WonderConMark = lazyLogo(() => import('../../assets/brands/events/wondercon.svg'));
 
 export interface EventBrand {
   /** Matches `watched_events.slug`. */

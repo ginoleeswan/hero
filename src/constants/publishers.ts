@@ -6,54 +6,61 @@
 // a logo, brand colour, or browse route resolves it through this registry so
 // the same hero brands the same way everywhere (search cards, web cards,
 // Explore tiles, publisher route).
+import { lazyLogo } from '../lib/lazyLogo';
 import type { FC } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
-import ImageComicsLogo from '../../assets/brands/image.svg';
-import NintendoLogo from '../../assets/brands/nintendo.svg';
-import ShueishaLogo from '../../assets/brands/shueisha.svg';
-import DisneyLogo from '../../assets/brands/disney.svg';
-import ArchieLogo from '../../assets/brands/archie.svg';
-import ValiantLogo from '../../assets/brands/valiant.svg';
-import CapcomLogo from '../../assets/brands/capcom.svg';
-import SegaLogo from '../../assets/brands/sega.svg';
-import WarpGraphicsLogo from '../../assets/brands/warp-graphics.svg';
-import CdProjektRedLogo from '../../assets/brands/cd-projekt-red.svg';
-import InsomniacLogo from '../../assets/brands/insomniac.svg';
-import NamcoLogo from '../../assets/brands/namco.svg';
-import BungieLogo from '../../assets/brands/bungie.svg';
-import CrystalDynamicsLogo from '../../assets/brands/crystal-dynamics.svg';
-import PlayStationStudiosLogo from '../../assets/brands/playstation-studios.svg';
-import XboxGameStudiosLogo from '../../assets/brands/xbox-game-studios.svg';
-import GodOfWarLogo from '../../assets/brands/god-of-war.svg';
-import HaloLogo from '../../assets/brands/halo.svg';
-import HannaBarberaLogo from '../../assets/brands/hanna-barbera.svg';
-import HasbroLogo from '../../assets/brands/hasbro.svg';
-import MattelLogo from '../../assets/brands/mattel.svg';
-import SantaMonicaLogo from '../../assets/brands/santa-monica-studio.svg';
-import WarnerBrosLogo from '../../assets/brands/warner-bros.svg';
-import NetherRealmLogo from '../../assets/brands/netherrealm.svg';
-import LooneyTunesLogo from '../../assets/brands/looney-tunes.svg';
-import TmntLogo from '../../assets/brands/tmnt.svg';
-import StarTrekLogo from '../../assets/brands/star-trek.svg';
-import AvatarLogo from '../../assets/brands/avatar-last-airbender.svg';
-import SnkLogo from '../../assets/brands/snk.svg';
-import TheBoysLogo from '../../assets/brands/the-boys.svg';
-import SinCityLogo from '../../assets/brands/sin-city.svg';
-import PokemonLogo from '../../assets/brands/pokemon.svg';
-import WalkingDeadLogo from '../../assets/brands/walking-dead.svg';
-import Babylon5Logo from '../../assets/brands/babylon-5.svg';
-import BuffyLogo from '../../assets/brands/buffy.svg';
-import TerminatorLogo from '../../assets/brands/terminator.svg';
-import RadicalLogo from '../../assets/brands/radical-entertainment.svg';
-import JurassicParkLogo from '../../assets/brands/jurassic-park.svg';
-import AlienLogo from '../../assets/brands/alien.svg';
-import PredatorLogo from '../../assets/brands/predator.svg';
-import GreenHornetLogo from '../../assets/brands/green-hornet.svg';
-import KodanshaLogo from '../../assets/brands/kodansha.svg';
+
+// Each logo loads on demand on web (its own chunk) — see src/lib/lazyLogo.tsx.
+const ImageComicsLogo = lazyLogo(() => import('../../assets/brands/image.svg'));
+const NintendoLogo = lazyLogo(() => import('../../assets/brands/nintendo.svg'));
+const ShueishaLogo = lazyLogo(() => import('../../assets/brands/shueisha.svg'));
+const DisneyLogo = lazyLogo(() => import('../../assets/brands/disney.svg'));
+const ArchieLogo = lazyLogo(() => import('../../assets/brands/archie.svg'));
+const ValiantLogo = lazyLogo(() => import('../../assets/brands/valiant.svg'));
+const CapcomLogo = lazyLogo(() => import('../../assets/brands/capcom.svg'));
+const SegaLogo = lazyLogo(() => import('../../assets/brands/sega.svg'));
+const WarpGraphicsLogo = lazyLogo(() => import('../../assets/brands/warp-graphics.svg'));
+const CdProjektRedLogo = lazyLogo(() => import('../../assets/brands/cd-projekt-red.svg'));
+const InsomniacLogo = lazyLogo(() => import('../../assets/brands/insomniac.svg'));
+const NamcoLogo = lazyLogo(() => import('../../assets/brands/namco.svg'));
+const BungieLogo = lazyLogo(() => import('../../assets/brands/bungie.svg'));
+const CrystalDynamicsLogo = lazyLogo(() => import('../../assets/brands/crystal-dynamics.svg'));
+const PlayStationStudiosLogo = lazyLogo(
+  () => import('../../assets/brands/playstation-studios.svg'),
+);
+const XboxGameStudiosLogo = lazyLogo(() => import('../../assets/brands/xbox-game-studios.svg'));
+const GodOfWarLogo = lazyLogo(() => import('../../assets/brands/god-of-war.svg'));
+const HaloLogo = lazyLogo(() => import('../../assets/brands/halo.svg'));
+const HannaBarberaLogo = lazyLogo(() => import('../../assets/brands/hanna-barbera.svg'));
+const HasbroLogo = lazyLogo(() => import('../../assets/brands/hasbro.svg'));
+const MattelLogo = lazyLogo(() => import('../../assets/brands/mattel.svg'));
+const SantaMonicaLogo = lazyLogo(() => import('../../assets/brands/santa-monica-studio.svg'));
+const WarnerBrosLogo = lazyLogo(() => import('../../assets/brands/warner-bros.svg'));
+const NetherRealmLogo = lazyLogo(() => import('../../assets/brands/netherrealm.svg'));
+const LooneyTunesLogo = lazyLogo(() => import('../../assets/brands/looney-tunes.svg'));
+const TmntLogo = lazyLogo(() => import('../../assets/brands/tmnt.svg'));
+const StarTrekLogo = lazyLogo(() => import('../../assets/brands/star-trek.svg'));
+const AvatarLogo = lazyLogo(() => import('../../assets/brands/avatar-last-airbender.svg'));
+const SnkLogo = lazyLogo(() => import('../../assets/brands/snk.svg'));
+const TheBoysLogo = lazyLogo(() => import('../../assets/brands/the-boys.svg'));
+const SinCityLogo = lazyLogo(() => import('../../assets/brands/sin-city.svg'));
+const PokemonLogo = lazyLogo(() => import('../../assets/brands/pokemon.svg'));
+const WalkingDeadLogo = lazyLogo(() => import('../../assets/brands/walking-dead.svg'));
+const Babylon5Logo = lazyLogo(() => import('../../assets/brands/babylon-5.svg'));
+const BuffyLogo = lazyLogo(() => import('../../assets/brands/buffy.svg'));
+const TerminatorLogo = lazyLogo(() => import('../../assets/brands/terminator.svg'));
+const RadicalLogo = lazyLogo(() => import('../../assets/brands/radical-entertainment.svg'));
+const JurassicParkLogo = lazyLogo(() => import('../../assets/brands/jurassic-park.svg'));
+const AlienLogo = lazyLogo(() => import('../../assets/brands/alien.svg'));
+const PredatorLogo = lazyLogo(() => import('../../assets/brands/predator.svg'));
+const GreenHornetLogo = lazyLogo(() => import('../../assets/brands/green-hornet.svg'));
+const KodanshaLogo = lazyLogo(() => import('../../assets/brands/kodansha.svg'));
 
 /** A brand logo, either a raster image (PNG via require) or an SVG component
- *  (via react-native-svg-transformer). Render helpers branch on which it is. */
+ *  (via react-native-svg-transformer, wrapped in `lazyLogo` so web loads it
+ *  on demand — add new SVG logos the same way). Render helpers branch on
+ *  which it is. */
 export type BrandLogo = ImageSourcePropType | FC<SvgProps>;
 
 export interface PublisherBrand {

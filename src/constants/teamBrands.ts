@@ -1,7 +1,12 @@
+import { lazyLogo } from '../lib/lazyLogo';
 import type { BrandLogo } from './publishers';
-import AvengersLogo from '../../assets/teams/avengers.svg';
-import XMenLogo from '../../assets/teams/x-men.svg';
-import JusticeLeagueLogo from '../../assets/teams/justice-league-of-america.svg';
+
+// Each logo loads on demand on web (its own chunk) — see src/lib/lazyLogo.tsx.
+const AvengersLogo = lazyLogo(() => import('../../assets/teams/avengers.svg'));
+const XMenLogo = lazyLogo(() => import('../../assets/teams/x-men.svg'));
+const JusticeLeagueLogo = lazyLogo(
+  () => import('../../assets/teams/justice-league-of-america.svg'),
+);
 
 // Curated logos for iconic teams — the team equivalent of PUBLISHER_BRANDS. Only
 // the recognizable few get a real mark; every other team falls back to its name
@@ -10,7 +15,8 @@ import JusticeLeagueLogo from '../../assets/teams/justice-league-of-america.svg'
 // To light a team up:
 //   1. Drop a TRANSPARENT logo (SVG — the repo bundles SVGs via
 //      react-native-svg-transformer — or a transparent PNG) in assets/teams/.
-//   2. Import it and add an entry below, keyed by the LOWERCASED team name
+//   2. Declare it with `lazyLogo(() => import('…svg'))` (an SVG — a PNG is a
+//      plain `require`) and add an entry below, keyed by the LOWERCASED team name
 //      (matches teams.name), with badgeSize set to the art's real w/h aspect.
 //   3. For a single-colour mark that needs to read on the dark masthead, set
 //      logoTint: '#FFFFFF'. Leave multi-colour marks untinted. Use logoOnLight
