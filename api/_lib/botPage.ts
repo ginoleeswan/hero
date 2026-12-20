@@ -298,7 +298,13 @@ export function buildCharacterBotPage(hero: BotHero, rel: BotHeroRelations): str
     title: `${hero.name} — Powers, Stats, Allies & Enemies | Mythique`,
     description: desc,
     path: `/character/${encodeURIComponent(hero.id)}`,
-    ogImage: `${SITE_URL}/api/og?hero=${encodeURIComponent(hero.id)}`,
+    // The portrait, not /api/og. Only SEARCH crawlers reach this page (social
+    // bots get share-meta, which keeps the generated card), and search engines
+    // don't show social cards — but they do fetch og:image. Pointing it at
+    // /api/og made every crawled character cost a second, far heavier function
+    // run (satori + resvg) on top of this one: across ~34k characters, that is
+    // the shape of the Nov 16-19 burst that exhausted the Hobby Active CPU quota.
+    ogImage: img ?? `${SITE_URL}/og.png`,
     ogType: 'profile',
     jsonLd: jsonLd(hero, desc),
     body,
@@ -496,7 +502,9 @@ export function buildVsBotPage(
     title: titleText,
     description: desc,
     path: `/compare/${encodeURIComponent(cA.id)}/${encodeURIComponent(cB.id)}`,
-    ogImage: `${SITE_URL}/api/og?a=${encodeURIComponent(a.id)}&b=${encodeURIComponent(b.id)}`,
+    // Static image, not /api/og — see buildCharacterBotPage. Matchup pairs are
+    // the larger crawl surface, so an image render per pair costs even more.
+    ogImage: a.portrait_url ?? a.image_url ?? `${SITE_URL}/og.png`,
     ogType: 'website',
     // WebPage + FAQPage: the FAQ targets the "who would win, X vs Y?" query
     // directly (People-Also-Ask / featured-snippet real estate) with a factual,

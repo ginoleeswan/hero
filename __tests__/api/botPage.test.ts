@@ -114,8 +114,20 @@ describe('buildCharacterBotPage', () => {
       '<title>Superman — Powers, Stats, Allies &amp; Enemies | Mythique</title>',
     );
     expect(html).toContain('rel="canonical" href="https://mythique.app/character/h_1"');
-    expect(html).toContain('og:image');
-    expect(html).toContain('/api/og?hero=h_1');
+    expect(html).toContain('<meta property="og:image" content="https://img.example/superman.jpg">');
+  });
+
+  it('never points og:image at /api/og — each fetch is a costly image render', () => {
+    expect(html).not.toContain('/api/og');
+  });
+
+  it('falls back to the site card when the hero has no image', () => {
+    const bare = buildCharacterBotPage(hero({ portrait_url: null, image_url: null }), {
+      allies: [],
+      enemies: [],
+      teammates: [],
+    });
+    expect(bare).toContain('<meta property="og:image" content="https://mythique.app/og.png">');
   });
 
   it('does NOT meta-refresh — search engines must index this URL', () => {
@@ -243,6 +255,11 @@ describe('buildVsBotPage', () => {
       ],
     },
   );
+
+  it('uses a static og:image, never an /api/og render', () => {
+    expect(html).not.toContain('/api/og');
+    expect(html).toContain('<meta property="og:image" content="https://img.example/superman.jpg">');
+  });
 
   it('canonicalizes to sorted-id order regardless of request order', () => {
     expect(html).toContain('rel="canonical" href="https://mythique.app/compare/h_1/h_9"');

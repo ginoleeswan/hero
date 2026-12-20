@@ -45,7 +45,12 @@ export default function Root({ children }: PropsWithChildren) {
           name="description"
           content="Explore characters, teams, films and universes from across all fiction — Marvel, DC, Disney, anime, games and beyond — and pit any two against each other on Mythique."
         />
-        <link rel="canonical" href={`${SITE_URL}/`} />
+        {/* No canonical and no og:url here. This document is the shell for EVERY
+            route — vercel.json rewrites any path without a prerendered file to
+            /index.html — so a hardcoded "/" told crawlers that /search, /versus,
+            /event/…, /house/… were all duplicates of the homepage. Routes that
+            know their own URL set both via <SeoHead>; a page with none is
+            self-canonical by default, which is correct. */}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Mythique" />
         <meta property="og:title" content="Mythique — Every universe. Every icon." />
@@ -53,7 +58,6 @@ export default function Root({ children }: PropsWithChildren) {
           property="og:description"
           content="Explore every fictional universe — characters, teams and films from Marvel to anime — and settle who'd win."
         />
-        <meta property="og:url" content={`${SITE_URL}/`} />
         <meta property="og:image" content={`${SITE_URL}/og.png`} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Mythique — Every universe. Every icon." />
