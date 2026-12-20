@@ -442,7 +442,9 @@ half-buried under the nav.
 
 **`/social-web/[id]`** (`app/social-web/[id].tsx` + `.web.tsx`) — both
 platforms now render the SAME three.js constellation, `UniverseScene.dom.tsx`
-(a `'use dom'` component: an iframe on web, a WebView on native), fed by the
+(a `'use dom'` component: an iframe on web, a WebView on native; the web screen
+lazy-loads it through `src/components/three/scenes` — see "Web bundle
+splitting" in `platform-and-motion.md`), fed by the
 `get_hero_neighborhood` RPC (`src/lib/db/heroes/neighborhood.ts`) with
 `SocialWebFocusCard` / `SocialWebSearch` / `UniverseTrail` /
 `ShareUniverseButton` as chrome. The old native-only flat canvas

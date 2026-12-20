@@ -84,6 +84,46 @@ what the app says), they are safe to extract without touching either layout, and
 they are testable. The markup can stay forked — it is genuinely platform-specific
 — as long as the meaning behind it is not.
 
+## Web bundle splitting
+
+The web export is split by route: `asyncRoutes: { web: true }` on the
+`expo-router` plugin (`app.config.ts`) makes every route its own chunk, fetched
+when visited. Native stays one eager bundle. Until this, web shipped ONE 10 MB
+entry file (2.8 MB gzipped) to every visitor; a page now loads about 5.9 MB
+(1.65 MB gzipped) before its own route chunk.
+
+Expo's splitter has one rule worth knowing before adding anything heavy: **any
+module that two or more lazy chunks import goes into `__common`, and every page
+loads `__common`.** Lazy-loading a heavy dependency in two places therefore
+does nothing — it is shared, so it is hoisted. Three consequences shape the
+code:
+
+- **Native twins compile to an empty stub on web.** Metro does not filter
+  expo-router's `require.context` by platform, so `foo.tsx` was in the web
+  build beside `foo.web.tsx`, and everything the pair both import counted as
+  shared. `metro.transformer.js` replaces the native twin's source with a
+  `return null` component when bundling for web; the file still exists, which
+  expo-router requires. Native builds are untouched.
+  `__tests__/metroTransformer.test.ts` pins which files count as twins.
+- **three.js reaches the web only through `src/components/three/scenes`.** The
+  landing page, the social-web universe and the admin globe all draw with
+  three.js, and each was lazy-loaded on its own — so three.js was shared by
+  three chunks and sat in `__common` regardless. `scenes.web.ts` re-exports all
+  three so three.js lives in one chunk (~255 KB gzipped) that only those
+  screens fetch. **A new three.js consumer goes in that module**, imported
+  lazily; an `import 'three'` anywhere else puts it back on every page.
+- **Brand-logo SVGs are rounded to the precision they need.** They are compiled
+  into JavaScript by svgr, which keeps three decimals; for a traced logo with a
+  2000-unit viewBox that is a thousandth of a pixel. `metro.transformer.js`
+  rounds each SVG to 1/5000 of its viewBox (≤ 0.1 px at a 500 px render) before
+  svgr runs, which cut the logos by ~30%. They are still the largest app-owned
+  item in `__common` (~300 KB gzipped) because `publishers.ts` imports all of
+  them; taking them out means lazy-loading each logo, which makes logos pop in
+  and leaves them out of the static HTML.
+
+To see what a chunk holds, export with `--source-maps` and attribute each
+chunk's bytes to its sources from the map — the numbers above came from that.
+
 ## Web chrome: the constant-ink system
 
 iOS Safari tints its status bar and toolbar from the **document background**,

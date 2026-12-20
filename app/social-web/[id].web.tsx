@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect } from 'react';
 import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '../../src/components/ui/Text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -14,7 +14,7 @@ import {
   subjectRelation,
 } from '../../src/lib/db/heroes/neighborhood';
 import { nodeDegree } from '../../src/components/character/socialWebFocus';
-import UniverseScene, { type UniverseNode } from '../../src/components/character/UniverseScene.dom';
+import type { UniverseNode } from '../../src/components/character/UniverseScene.dom';
 import { SocialWebFocusCard } from '../../src/components/character/SocialWebFocusCard';
 import { SocialWebSearch } from '../../src/components/character/SocialWebSearch';
 import { NebulaLoader } from '../../src/components/character/NebulaLoader';
@@ -24,6 +24,13 @@ import { deriveCharacterTheme } from '../../src/lib/accent';
 import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { UniverseTrail, type TrailStop } from '../../src/components/character/UniverseTrail';
 import { ShareUniverseButton } from '../../src/components/character/ShareUniverseButton';
+
+// Lazy, through `three/scenes`: the scene is three.js (800 KB). Statically
+// imported, three.js rode in the web bundle's shared chunk and every page
+// downloaded it. The nebula loader covers the moment the chunk takes to arrive.
+const UniverseScene = lazy(() =>
+  import('../../src/components/three/scenes').then((m) => ({ default: m.UniverseScene })),
+);
 
 export default function SocialWebExplorer() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -160,39 +167,47 @@ export default function SocialWebExplorer() {
           point. Chrome renders after this, so it paints on top. */}
       {data && !sparse ? (
         <View style={StyleSheet.absoluteFill}>
-          <UniverseScene
-            // Pin the iframe to its box; left to size itself it grew wider than
-            // the viewport and scrolled the whole document sideways.
-            dom={{
-              scrollEnabled: false,
-              matchContents: false,
-              style: { width: '100%', height: '100%', borderWidth: 0 },
-            }}
-            subjectId={focusSubject}
-            nodes={universeNodes}
-            edges={data.edges}
-            focusId={focusId}
-            // Only on a phone: the desktop band sits below the ring already.
-            //
-            // The ring should end up centred in the gap between the header and
-            // the sheet, not merely somewhere above the sheet. Measured against
-            // the whole viewport this was ~0.42 and shoved the top cluster up
-            // under the header; the header already owns the first ~115px, so
-            // the correction needed is about half that.
-            lift={narrow && focusNode ? 0.22 : 0}
-            onSelect={async (nodeId: string) => {
-              // The empty id is how Escape asks for the dossier to close.
-              setFocusId(nodeId || null);
-              if (!nodeId) return;
-              // Travel is always preceded by selecting the same head — a
-              // double-click fires click first, and on touch the first tap of a
-              // double tap does too. Warming that character's cast here means
-              // the scene usually has it in hand the instant travel starts, so
-              // the transition plays out rather than waiting on the network.
-              void queryClient.prefetchQuery(neighbourhoodQuery(nodeId));
-            }}
-            onRecenter={async (nodeId: string) => travelTo(nodeId)}
-          />
+          <Suspense
+            fallback={
+              <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                <NebulaLoader />
+              </View>
+            }
+          >
+            <UniverseScene
+              // Pin the iframe to its box; left to size itself it grew wider than
+              // the viewport and scrolled the whole document sideways.
+              dom={{
+                scrollEnabled: false,
+                matchContents: false,
+                style: { width: '100%', height: '100%', borderWidth: 0 },
+              }}
+              subjectId={focusSubject}
+              nodes={universeNodes}
+              edges={data.edges}
+              focusId={focusId}
+              // Only on a phone: the desktop band sits below the ring already.
+              //
+              // The ring should end up centred in the gap between the header and
+              // the sheet, not merely somewhere above the sheet. Measured against
+              // the whole viewport this was ~0.42 and shoved the top cluster up
+              // under the header; the header already owns the first ~115px, so
+              // the correction needed is about half that.
+              lift={narrow && focusNode ? 0.22 : 0}
+              onSelect={async (nodeId: string) => {
+                // The empty id is how Escape asks for the dossier to close.
+                setFocusId(nodeId || null);
+                if (!nodeId) return;
+                // Travel is always preceded by selecting the same head — a
+                // double-click fires click first, and on touch the first tap of a
+                // double tap does too. Warming that character's cast here means
+                // the scene usually has it in hand the instant travel starts, so
+                // the transition plays out rather than waiting on the network.
+                void queryClient.prefetchQuery(neighbourhoodQuery(nodeId));
+              }}
+              onRecenter={async (nodeId: string) => travelTo(nodeId)}
+            />
+          </Suspense>
         </View>
       ) : null}
 

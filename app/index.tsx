@@ -5,11 +5,14 @@ import { LogoLoader } from '../src/components/ui/LogoLoader';
 import { useWebCanvas } from '../src/hooks/useWebCanvas';
 
 // Code-split: the landing pulls in three.js (the summon stage), which would
-// otherwise ride in the shared entry bundle and slow the boot of EVERY page on
-// every platform. Lazy keeps it in its own chunk, fetched only when a
-// logged-out web visitor actually lands on `/`; native redirects before the
-// chunk is ever requested.
-const LandingPage = lazy(() => import('../src/components/landing/LandingPage.dom'));
+// otherwise ride in the shared bundle and slow the boot of EVERY page on every
+// platform. Lazy keeps it in its own chunk, fetched only when a logged-out web
+// visitor actually lands on `/`; native redirects before the chunk is ever
+// requested. It comes through `three/scenes` so every three.js screen shares
+// ONE chunk — see that file for why that matters.
+const LandingPage = lazy(() =>
+  import('../src/components/three/scenes').then((m) => ({ default: m.LandingPage })),
+);
 
 export default function Index() {
   useWebCanvas('#0b1820');

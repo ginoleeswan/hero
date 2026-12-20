@@ -16,6 +16,11 @@ module.exports = [
     rules: { 'import/no-unresolved': 'off' },
   },
   {
+    // Metro's babel transformer runs in Metro's Node workers, not the bundle.
+    files: ['metro.transformer.js'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
     // Pin the React version so eslint-plugin-react skips runtime detection,
     // whose getFilename() call crashes under ESLint 10's flat-config context.
     settings: { react: { version: '19.2' } },
