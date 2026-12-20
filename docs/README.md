@@ -42,7 +42,7 @@ history) the linked spec.**
 | [`sharing-and-og.md`](features/sharing-and-og.md) | Share images, the `api/` crawler surface (OG cards, share-meta, bot pages), attribution, analytics events, the social content factory | `api/`, `vercel.json`, share buttons, `scripts/social/` |
 | [`auth-and-identity.md`](features/auth-and-identity.md) | AuthGate, returnTo, the two identity tiers (device voterKey vs account), anon-RPC + grants-not-RLS permission patterns, admin gating | `(auth)/`, `useAuth`, RLS/grants, any new RPC |
 | [`notifications-and-push.md`](features/notifications-and-push.md) | Web push (the only channel), VAPID gating, streak-at-risk nudges, known gaps (no native push, no email) | `src/lib/push.ts`, `send-daily-push`, settings toggles |
-| [`platform-and-motion.md`](features/platform-and-motion.md) | The `.tsx`/`.web.tsx` split, constant-ink web chrome, motion/View-Transitions system, skeleton/loading conventions, haptics | Any screen pair, `src/lib/motion.ts`, chrome/loading UX |
+| [`platform-and-motion.md`](features/platform-and-motion.md) | The `.tsx`/`.web.tsx` split, web bundle splitting, constant-ink web chrome, motion/View-Transitions system, skeleton/loading conventions, haptics | Any screen pair, `src/lib/motion.ts`, chrome/loading UX |
 | [`admin-command-center.md`](features/admin-command-center.md) | `/admin/health` domains, gating, metric-caching patterns, known placeholders and gaps | `app/admin/`, `src/components/admin/` |
 
 ### Architecture (`docs/architecture/`)

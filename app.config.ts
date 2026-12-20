@@ -173,7 +173,13 @@ const config: ExpoConfig = {
         ]
       : []),
     'expo-apple-authentication',
-    'expo-router',
+    // Async routes on web: every route is its own chunk, loaded when visited.
+    // Without it the web export was ONE 10 MB entry file — three.js (only the
+    // character page's 3D scene and the admin globe use it), the whole admin
+    // command center, and the native twin of every `.web.tsx` screen all
+    // shipped to every visitor. Native stays eager (`default` is unset): a
+    // device bundle is local, so splitting it buys nothing.
+    ['expo-router', { asyncRoutes: { web: true } }],
     'expo-image',
     'expo-status-bar',
     'expo-web-browser',

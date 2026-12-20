@@ -7,20 +7,20 @@
 // in bento rows; mobile stacks them, sessions last. The atlas (AudienceGlobe)
 // heads the page: the countries breakdown drawn on a globe, with live beacons
 // from a short-window sessions poll.
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
+import { DENSITY } from '../format';
 import { Bento } from '../Bento';
 import { EmptyState, LoadMore, PillGroup, StatTile, Chip, LoadFailed } from '../ui';
 import { TrafficSkeleton } from '../skeletons';
 import { BreakdownList, type BreakdownRow } from './audience/BreakdownList';
 import { HourBars } from './audience/HourBars';
 import { SessionCard } from './audience/SessionCard';
-import { AudienceGlobe } from './audience/AudienceGlobe';
 import {
   fetchAudienceBreakdown,
   fetchAudienceSessions,
@@ -28,6 +28,14 @@ import {
   type SessionFilters,
   type SessionsPage,
 } from '../../../../lib/db/audience';
+
+// Lazy: the globe is the only three.js on this page, and three.js is 800 KB.
+// Statically imported, Metro hoisted it into the web bundle's shared chunk, so
+// every visitor downloaded it for a screen only the admin opens.
+// It comes through `three/scenes` so every three.js screen shares one chunk.
+const AudienceGlobe = lazy(() =>
+  import('../../../three/scenes').then((m) => ({ default: m.AudienceGlobe })),
+);
 
 const RANGES = [
   { label: '7d', value: 7 },
@@ -240,15 +248,17 @@ export function VisitorsDomain({
       </Panel>
 
       {/* Where from — on the globe, then as lists */}
-      <AudienceGlobe
-        countries={data.countries}
-        live={live}
-        botSessions={totals.botSessions}
-        rangeDays={data.rangeDays}
-        selected={filters.country ?? null}
-        onSelect={setFilter('country')}
-        narrow={narrow}
-      />
+      <Suspense fallback={<View style={s.globePending} />}>
+        <AudienceGlobe
+          countries={data.countries}
+          live={live}
+          botSessions={totals.botSessions}
+          rangeDays={data.rangeDays}
+          selected={filters.country ?? null}
+          onSelect={setFilter('country')}
+          narrow={narrow}
+        />
+      </Suspense>
 
       <Bento.Row narrow={narrow}>
         <Panel title="Countries" hint="Tap to filter sessions" style={s.flex1}>
@@ -364,6 +374,9 @@ export function VisitorsDomain({
 }
 
 const s = StyleSheet.create({
+  // Holds the globe card's footprint while its chunk loads, so the lists below
+  // don't jump up and back.
+  globePending: { minHeight: 460, borderRadius: DENSITY.radius, backgroundColor: COLORS.deepNavy },
   flex1: { flex: 1 },
   flex15: { flex: 1.5 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

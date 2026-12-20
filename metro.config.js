@@ -9,7 +9,9 @@ const config = getSentryExpoConfig(__dirname);
 // SVG support: transform .svg into react-native-svg components on every
 // platform, instead of treating them as image assets — RN's <Image> can't
 // decode SVG on native. Requires moving 'svg' from assetExts to sourceExts.
-config.transformer.babelTransformerPath = require.resolve('react-native-svg-transformer/expo');
+// metro.transformer.js wraps react-native-svg-transformer/expo and also stubs
+// native-twin screens out of the web build (see that file).
+config.transformer.babelTransformerPath = require.resolve('./metro.transformer.js');
 config.resolver.assetExts = config.resolver.assetExts.filter((ext) => ext !== 'svg');
 config.resolver.sourceExts.push('svg');
 
