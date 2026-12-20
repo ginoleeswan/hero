@@ -88,6 +88,28 @@ everyone else. The rewrite is what actually stops the cost (Bytespider ignores
 robots.txt). Before adding a UA back to those regexes, ask what it sends in
 return.
 
+**Bot pages never point `og:image` at `api/og`.** Search crawlers fetch
+`og:image`, so a bot page whose image was `/api/og?hero=…` cost two function
+runs per crawled URL — the cheap HTML one and the far heavier satori/resvg
+render — across ~34k characters and every crawlable matchup pair. Search engines
+don't show social cards, so `buildCharacterBotPage` and `buildVsBotPage` use the
+hero's portrait (falling back to `public/og.png`), and `__tests__/api/botPage.test.ts`
+asserts no bot page contains `/api/og`. Generated cards stay where they're seen:
+`share-meta`, which only social link-preview crawlers reach.
+
+**The SPA shell carries no canonical or `og:url`.** `vercel.json` rewrites every
+path without a prerendered file to `/index.html`, so whatever `app/+html.tsx`
+hardcodes is claimed by every route. It used to say `canonical: /`, which told
+search engines that `/search`, `/versus`, `/event/…` and `/house/…` were all
+duplicates of the homepage. Per-route canonicals come from `<SeoHead>`; a route
+without one is self-canonical by default.
+
+**Hashed static files are `immutable`.** `/_expo/static/*` and `/assets/*`
+carry content hashes in their filenames, so `vercel.json` serves them with
+`max-age=31536000, immutable`. Vercel's default (`max-age=0, must-revalidate`)
+made every visit, human or rendering crawler, re-check the multi-MB entry bundle.
+Never add that header to an unhashed path (`/sw.js`, `/og.png`, `/index.html`).
+
 The OG renderer must stay on the Edge runtime: standalone `@vercel/og`
 functions need Edge for the satori/resvg WASM to bundle, and fonts load via URL
 imports because Edge has no `node:fs`. That is also why it lives in its own
