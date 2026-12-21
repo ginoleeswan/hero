@@ -6,6 +6,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressScale } from '../ui/PressScale';
 import { COLORS, ORANGE_INK } from '../../constants/colors';
+import { coverImageSource } from '../../constants/heroImages';
 import type { FirstAppearanceCover } from '../../lib/db/heroes';
 import { railCardWidth } from '../../constants/layout';
 
@@ -24,10 +25,15 @@ function useCardSize() {
 }
 
 function CoverCard({ cover, onPress }: { cover: FirstAppearanceCover; onPress: () => void }) {
+  const size = useCardSize();
   return (
-    <PressScale onPress={onPress} scale={0.95} style={[g.card, useCardSize()]}>
+    <PressScale onPress={onPress} scale={0.95} style={[g.card, size]}>
       <Image
-        source={{ uri: cover.first_issue_image_url ?? undefined }}
+        source={
+          cover.first_issue_image_url
+            ? coverImageSource(cover.first_issue_image_url, size.width)
+            : undefined
+        }
         contentFit="cover"
         contentPosition="top"
         style={StyleSheet.absoluteFill}

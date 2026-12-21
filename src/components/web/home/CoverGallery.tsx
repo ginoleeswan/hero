@@ -2,6 +2,7 @@ import { View, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 're
 import { Text } from '../../ui/Text';
 import { Image } from 'expo-image';
 import { COLORS, ORANGE_INK } from '../../../constants/colors';
+import { coverImageSource } from '../../../constants/heroImages';
 import type { FirstAppearanceCover } from '../../../lib/db/heroes';
 
 interface CoverGalleryProps {
@@ -21,7 +22,11 @@ function CoverCard({ cover, onPress }: { cover: FirstAppearanceCover; onPress: (
       }
     >
       <Image
-        source={{ uri: cover.first_issue_image_url ?? undefined }}
+        source={
+          cover.first_issue_image_url
+            ? coverImageSource(cover.first_issue_image_url, CARD_W)
+            : undefined
+        }
         contentFit="cover"
         contentPosition="top"
         style={StyleSheet.absoluteFill}

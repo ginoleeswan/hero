@@ -10,6 +10,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, ELEVATION, HOVER_TRANSITION, INK_TEXT } from '../../../constants/colors';
 import { brandForEvent, fitMark } from '../../../constants/eventBrands';
+import { coverImageSource } from '../../../constants/heroImages';
 import type { PulseEvent, PulseKind } from '../../../lib/home/pulse';
 
 const KIND_TINT: Record<PulseKind, string> = {
@@ -156,7 +157,7 @@ export function PulseRail({
             >
               {item.imageUrl ? (
                 <Image
-                  source={{ uri: item.imageUrl }}
+                  source={coverImageSource(item.imageUrl, CARD_W)}
                   contentFit="cover"
                   contentPosition="center"
                   style={StyleSheet.absoluteFill}

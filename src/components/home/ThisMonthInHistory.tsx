@@ -9,6 +9,7 @@ import { Text } from '../ui/Text';
 import { Image } from 'expo-image';
 import { PressScale } from '../ui/PressScale';
 import { COLORS, INK_TEXT } from '../../constants/colors';
+import { coverImageSource } from '../../constants/heroImages';
 import type { DebutIssue, DebutCharacter } from '../../lib/db/anniversaries';
 
 const MONTH = new Date().toLocaleString('en-US', { month: 'long' });
@@ -49,7 +50,7 @@ export function ThisMonthInHistory({
       <View style={s.feature}>
         <PressScale onPress={openLead} style={s.cover} disabled={!leadChar}>
           <Image
-            source={leadCover ? { uri: leadCover } : undefined}
+            source={leadCover ? coverImageSource(leadCover, COVER_W) : undefined}
             contentFit="cover"
             style={StyleSheet.absoluteFill as object}
           />
@@ -92,7 +93,7 @@ export function ThisMonthInHistory({
               return (
                 <PressScale key={d.issueId} onPress={() => c && onHeroPress(c.id)} style={s.mini}>
                   <Image
-                    source={cover ? { uri: cover } : undefined}
+                    source={cover ? coverImageSource(cover, MINI_W) : undefined}
                     contentFit="cover"
                     style={StyleSheet.absoluteFill as object}
                   />

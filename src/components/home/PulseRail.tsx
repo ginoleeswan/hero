@@ -15,6 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { PressScale } from '../ui/PressScale';
 import { COLORS, INK_TEXT } from '../../constants/colors';
 import { brandForEvent, fitMark } from '../../constants/eventBrands';
+import { coverImageSource } from '../../constants/heroImages';
 import type { PulseEvent, PulseKind } from '../../lib/home/pulse';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -173,7 +174,7 @@ export function PulseRail({
             >
               {item.imageUrl ? (
                 <Image
-                  source={{ uri: item.imageUrl }}
+                  source={coverImageSource(item.imageUrl, CARD_W)}
                   contentFit="cover"
                   contentPosition="center"
                   style={StyleSheet.absoluteFill}

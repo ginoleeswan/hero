@@ -21,6 +21,7 @@ import { Image } from 'expo-image';
 import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, INK_TEXT } from '../../../constants/colors';
+import { coverImageSource } from '../../../constants/heroImages';
 import type { Hero } from '../../../types';
 
 export function ArrivalLead({ hero, onPress }: { hero: Hero; onPress: (id: string) => void }) {
@@ -33,7 +34,14 @@ export function ArrivalLead({ hero, onPress }: { hero: Hero; onPress: (id: strin
       accessibilityRole="link"
       accessibilityLabel={`Open ${hero.name}`}
     >
-      {!!art && <Image source={{ uri: art }} style={s.art} contentFit="cover" transition={160} />}
+      {!!art && (
+        <Image
+          source={coverImageSource(art, 76)}
+          style={s.art}
+          contentFit="cover"
+          transition={160}
+        />
+      )}
       <View style={s.body}>
         <Text style={s.kicker}>Pick up where you left off</Text>
         <Text style={s.name} numberOfLines={1}>

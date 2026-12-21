@@ -9,8 +9,8 @@ import { getDailyDebate, todayIso } from '../../lib/db/dailyDebate';
 import { getTakes, type Take } from '../../lib/db/takes';
 import { useMatchupVote } from '../../hooks/useMatchupVote';
 
-const screenshotDesktop = require('../../../assets/images/screenshots/desktop-explore.png');
-const screenshotMobile = require('../../../assets/images/screenshots/mobile-spiderman.png');
+const screenshotDesktop = require('../../../assets/images/screenshots/desktop-explore.webp');
+const screenshotMobile = require('../../../assets/images/screenshots/mobile-spiderman.webp');
 
 const P = (id: string) =>
   `https://res.cloudinary.com/dgrsb5o4p/image/upload/f_auto,q_auto,w_400/hero-portraits/${id}.jpg`;
