@@ -4,15 +4,16 @@ const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
 let started = false;
 
+// Native. Web has its own version, ./sentry.web.ts, which fetches the SDK as a
+// separate chunk only when a DSN is set.
+
 /**
  * Initialise crash/error reporting. No-op without a DSN (local dev, tests,
  * forks) — same fail-soft posture as the sitemap generator — so the app behaves
  * exactly as before when Sentry isn't configured.
  *
- * Errors-only on purpose: tracing/replay/profiling are OFF to protect the
- * hard-won landing bundle size (the three.js split saved 911 KB — don't hand it
- * back to an APM bundle). Native fatal-JS coverage comes free from init()
- * installing the ErrorUtils handler.
+ * Errors-only on purpose: tracing/replay/profiling are OFF. Native fatal-JS
+ * coverage comes free from init() installing the ErrorUtils handler.
  */
 export function initSentry(): void {
   if (started || !dsn || process.env.NODE_ENV === 'test') return;
@@ -40,5 +41,3 @@ export function setSentryTag(key: string, value: string): void {
   if (!started) return;
   Sentry.setTag(key, value);
 }
-
-export { Sentry };

@@ -17,18 +17,12 @@
 // developer's machine and CI must write nowhere.
 import { Platform } from 'react-native';
 import { scrubProps, type EventMap, type EventName } from './events';
+import { createPostHog, type PostHogInstance } from './posthog';
 
 const POSTHOG_KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY;
 const POSTHOG_HOST = process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://eu.i.posthog.com';
 
 const isWeb = Platform.OS === 'web';
-
-type PostHogInstance = {
-  capture: (event: string, properties?: Record<string, unknown>) => void;
-  identify: (id: string, properties?: Record<string, unknown>) => void;
-  reset: () => void;
-  screen: (name: string, properties?: Record<string, unknown>) => void;
-};
 
 let posthog: PostHogInstance | null = null;
 let started = false;
@@ -38,13 +32,7 @@ export function initAnalytics(): void {
   if (started || isWeb || !POSTHOG_KEY) return;
   started = true;
   try {
-    // Lazy by design: a static import would fail at module LOAD on a build
-    // without the native module, rather than here where the catch handles it.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { PostHog } = require('posthog-react-native') as {
-      PostHog: new (key: string, opts: Record<string, unknown>) => PostHogInstance;
-    };
-    posthog = new PostHog(POSTHOG_KEY, {
+    posthog = createPostHog(POSTHOG_KEY, {
       host: POSTHOG_HOST,
       captureAppLifecycleEvents: true,
       // BOTH OF THESE ARE ALREADY THE SDK'S DEFAULTS. They are written down

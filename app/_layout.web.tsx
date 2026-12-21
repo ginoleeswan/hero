@@ -11,7 +11,8 @@ import {
   ThemeProvider,
   DarkTheme,
 } from 'expo-router';
-import { useFonts } from 'expo-font';
+import { loadAsync, useFonts } from 'expo-font';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import {
   Nunito_400Regular,
@@ -265,16 +266,20 @@ export default function WebRootLayout() {
     };
   }, []);
 
-  // Fonts load in two passes so the cold-start boot gate opens sooner WITHOUT any
-  // flash of fallback text on visible content:
-  //   • Critical (blocking) — every font used above the fold on the boot screen
+  // Fonts load in three passes so the cold-start boot gate opens sooner WITHOUT any
+  // flash of fallback text on visible content. Anything registered during render
+  // is also preloaded by the static HTML, so passes 1 and 2 download alongside the
+  // JavaScript rather than after it.
+  //   1. Critical (blocking) — every font used above the fold on the boot screen
   //     and first content paint: the brand Flame faces + the two common Nunito
   //     weights. The gate below waits on these, so visible text is never unstyled.
-  //   • Deferred (non-blocking) — the heavy display weights + Righteous, used
-  //     ONLY on detail pages, filter controls, the footer and admin — never above
-  //     the fold on entry. Loading them in a second, un-awaited pass keeps ~300 KB
-  //     of font bytes off the critical path (it matters on cellular); they resolve
-  //     long before a visitor reaches a surface that uses them, so no swap shows.
+  //   2. Early (non-blocking) — the two icon fonts, which otherwise start only when
+  //     the first icon mounts and visibly pop in, and the ExtraBold weight the
+  //     character page's stats use.
+  //   3. Deferred — the weights used only on filter controls, the footer and
+  //     admin. Loaded from an effect, so they are NOT preloaded and never compete
+  //     with the critical path; they resolve long before a visitor reaches them.
+  // On web these are the compact copies from assets/fonts/web (see metro.config.js).
   const [fontsLoaded, fontError] = useFonts({
     'FlameSans-Regular': require('../assets/fonts/FlameSans-Regular.ttf'),
     'Flame-Regular': require('../assets/fonts/Flame-Regular.ttf'),
@@ -283,10 +288,14 @@ export default function WebRootLayout() {
   });
   // Deliberately not awaited by the boot gate — see note above.
   useFonts({
+    ...Ionicons.font,
+    ...MaterialCommunityIcons.font,
     Nunito_800ExtraBold,
-    Nunito_900Black,
-    Righteous_400Regular,
   });
+  useEffect(() => {
+    // A failure only means the fallback face; nothing to recover.
+    loadAsync({ Nunito_900Black, Righteous_400Regular }).catch(() => {});
+  }, []);
 
   const fontsReady = fontsLoaded || !!fontError;
 
