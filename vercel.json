@@ -1,6 +1,8 @@
 {
-  "buildCommand": "yarn expo export -p web --source-maps && node scripts/generate-sitemap.mjs && node scripts/upload-sourcemaps.mjs",
+  "buildCommand": "yarn expo export -p web --source-maps && node scripts/web/finalize-export.mjs && node scripts/generate-sitemap.mjs && node scripts/upload-sourcemaps.mjs",
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
   "rewrites": [
     {
       "source": "/character/:id",
@@ -202,8 +204,68 @@
       "destination": "/api/battle?a=:a&b=:b"
     },
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/compare/:hero/pick",
+      "destination": "/compare/[hero]/pick"
+    },
+    {
+      "source": "/compare/:hero/:opponent",
+      "destination": "/compare/[hero]/[opponent]"
+    },
+    {
+      "source": "/character/:id",
+      "destination": "/character/[id]"
+    },
+    {
+      "source": "/biography/:id",
+      "destination": "/biography/[id]"
+    },
+    {
+      "source": "/social-web/:id",
+      "destination": "/social-web/[id]"
+    },
+    {
+      "source": "/category/:slug",
+      "destination": "/category/[slug]"
+    },
+    {
+      "source": "/universe/:slug",
+      "destination": "/universe/[slug]"
+    },
+    {
+      "source": "/franchise/:slug",
+      "destination": "/franchise/[slug]"
+    },
+    {
+      "source": "/event/:slug/:edition",
+      "destination": "/event/[slug]/[edition]"
+    },
+    {
+      "source": "/event/:slug",
+      "destination": "/event/[slug]"
+    },
+    {
+      "source": "/house/:slug",
+      "destination": "/house/[slug]"
+    },
+    {
+      "source": "/team/:id",
+      "destination": "/team/[id]"
+    },
+    {
+      "source": "/title/:id",
+      "destination": "/title/[id]"
+    },
+    {
+      "source": "/issue/:id",
+      "destination": "/issue/[id]"
+    },
+    {
+      "source": "/film/:tmdbId",
+      "destination": "/film/[tmdbId]"
+    },
+    {
+      "source": "/versus/team/:battleId",
+      "destination": "/versus/team/[battleId]"
     }
   ],
   "headers": [

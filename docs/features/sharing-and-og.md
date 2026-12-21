@@ -97,12 +97,34 @@ hero's portrait (falling back to `public/og.png`), and `__tests__/api/botPage.te
 asserts no bot page contains `/api/og`. Generated cards stay where they're seen:
 `share-meta`, which only social link-preview crawlers reach.
 
-**The SPA shell carries no canonical or `og:url`.** `vercel.json` rewrites every
-path without a prerendered file to `/index.html`, so whatever `app/+html.tsx`
-hardcodes is claimed by every route. It used to say `canonical: /`, which told
-search engines that `/search`, `/versus`, `/event/…` and `/house/…` were all
-duplicates of the homepage. Per-route canonicals come from `<SeoHead>`; a route
-without one is self-canonical by default.
+**Each route is served its own pre-rendered HTML.** The static export writes
+one file per route, and a template per dynamic route (`character/[id].html`).
+`vercel.json` serves them by clean URL (`cleanUrls`, `trailingSlash: false`),
+then rewrites each dynamic route to its template (`/character/:id` →
+`/character/[id]`), and has **no catch-all**: an unknown URL gets `404.html` with
+a real 404 status. Vercel checks files before rewrites, and evaluates rewrites in
+order, so the crawler rules above still win for bots, and a fixed segment must
+precede a parameter in the same place (`/compare/:hero/pick` before
+`/compare/:hero/:opponent`). `__tests__/vercelRouting.test.ts` derives the
+dynamic routes from `app/` and fails if one has no rewrite — **a new dynamic
+screen needs one, or it 404s on a hard load.**
+
+Why it matters: each file preloads its own route chunk, so a page's code
+downloads with the HTML instead of a round trip later. The bodies are empty
+either way (the root layout draws nothing until fonts load), so this changes
+nothing a crawler reads and cannot cause a hydration mismatch.
+`scripts/web/finalize-export.mjs` runs after the export: it writes `404.html`
+from `+not-found.html`, and removes the empty `<title data-rh="true"></title>`
+that expo-router's static renderer emits ahead of the default title — a
+document's title is its first `<title>`, so every page used to ship with an
+empty one until JavaScript ran.
+
+**The shell carries no canonical or `og:url`.** Every page's HTML starts from
+`app/+html.tsx`, so whatever it hardcodes is claimed by every route. It used to
+say `canonical: /`, which told search engines that `/search`, `/versus`,
+`/event/…` and `/house/…` were all duplicates of the homepage. Per-route
+canonicals come from `<SeoHead>`; a route without one is self-canonical by
+default.
 
 **Hashed static files are `immutable`.** `/_expo/static/*` and `/assets/*`
 carry content hashes in their filenames, so `vercel.json` serves them with
