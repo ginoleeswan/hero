@@ -3,11 +3,10 @@
 // Web's stage orb (`pss.orbA`) is a CSS radial-gradient whose backgroundColor
 // transitions over 800ms — gradients can't animate, so the trick there is
 // animating the flat, pre-blurred colour underneath one. Native has no
-// backdrop blur to lean on, so this has to actually BE a radial: react-native
-// DailyGame's own `GLOW` constant fell back to a flat `backgroundColor` disc
-// on native, and its comment records the failed alternative — three stacked
-// translucent discs — as "visible hard edges where they met". A flat disc
-// here would be the same failure. `react-native-svg`'s `RadialGradient` (also
+// backdrop blur to lean on, so this has to actually BE a radial. The daily game
+// once fell back to a flat `backgroundColor` disc on native, and then to three
+// stacked translucent ones, which left visible hard edges where they met. A
+// flat disc here would be the same failure. `react-native-svg`'s `RadialGradient` (also
 // used by BootStage's ember) is a real gradient on every platform, so the
 // bloom fades to nothing instead of stopping at an edge.
 //

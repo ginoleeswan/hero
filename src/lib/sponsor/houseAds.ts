@@ -33,8 +33,8 @@ export const HOUSE_PROMOS: HousePromo[] = [
   {
     id: 'daily-game',
     eyebrow: 'From Mythique',
-    title: 'Today’s daily is live',
-    sub: 'Guess the mystery character in four tries.',
+    title: 'Who’s inside today’s packet?',
+    sub: 'Five stickers, one hero. Name them before you peel.',
     cta: 'Play now',
     icon: 'help-circle',
     target: '/play',
