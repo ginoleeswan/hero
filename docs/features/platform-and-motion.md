@@ -140,6 +140,16 @@ code:
   (`src/web-stubs/VectorIcons.js`). The real index pulls in every family's name
   table and font. See [Fonts](#fonts) before adding an icon.
 
+### A tab that outlives its release
+
+A deploy replaces every route file, so a tab opened before it asks for names
+that no longer exist and the next navigation throws. Retrying cannot help, only
+a page load can. The web `ErrorBoundary` (`app/_layout.web.tsx`) recognises that
+error and reloads once at the same URL, with a 30-second guard in
+`sessionStorage` so a file that is truly missing shows the error screen instead
+of looping (`src/lib/staleRelease.ts`). Anything typed but not saved in that tab
+is lost, which is the same outcome as the error screen it replaces.
+
 `EXPO_PUBLIC_*` values are compiled in, and Metro can reuse cached output after
 one changes — export with a clean cache when testing a different value locally.
 

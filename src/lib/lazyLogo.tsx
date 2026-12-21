@@ -29,9 +29,15 @@ export function lazyLogo(load: () => Promise<LogoModule>): FC<SvgProps> {
   let loaded: FC<SvgProps> | null = null;
   let pending: Promise<void> | null = null;
   const fetchLogo = () =>
-    (pending ??= load().then((m) => {
-      loaded = m.default;
-    }));
+    (pending ??= load().then(
+      (m) => {
+        loaded = m.default;
+      },
+      () => {
+        // Keep the empty box, and let the next logo to render try again.
+        pending = null;
+      },
+    ));
 
   if (Platform.OS !== 'web') void fetchLogo();
 

@@ -169,6 +169,9 @@ Two things outside this repo:
 
 `app/notifications.tsx`, reached from the profile with an unread pill.
 
+On web the TopBar floats over the page, so the shared screen adds its own
+clearance there; without it the title and back button sit underneath the bar.
+
 **Derived, not stored.** Every item is already a fact in another table — a
 take's agree count, yesterday's resolved debate, the local streak — and a second
 copy of a fact is a thing that can disagree with the first. The device keeps one

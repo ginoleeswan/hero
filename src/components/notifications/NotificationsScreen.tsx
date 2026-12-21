@@ -20,7 +20,7 @@
 // `expo export` still worked. A shared module under src/ has no platform twin
 // and therefore cannot resolve to itself.
 import { useEffect } from 'react';
-import { View, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Platform, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { Text } from '../ui/Text';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,6 +31,9 @@ import { EmptyState } from '../ui/EmptyState';
 import { useNotificationInbox } from '../../hooks/useNotificationInbox';
 import type { InboxItem, InboxKind } from '../../lib/notifications/inbox';
 import { READING_MAX_WIDTH } from '../ui/PageColumn';
+
+/** The web TopBar floats over the page (64pt, plus a little air). Native has none. */
+const TOP_BAR_CLEARANCE = Platform.OS === 'web' ? 72 : 0;
 
 const ICON: Record<InboxKind, keyof typeof Ionicons.glyphMap> = {
   'take-agreed': 'chatbubble-ellipses',
@@ -83,7 +86,7 @@ export default function NotificationsScreen() {
   }, [loading, acknowledge]);
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
+    <View style={[s.root, { paddingTop: insets.top + TOP_BAR_CLEARANCE }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={s.titleRow}>
         <Pressable
@@ -136,6 +139,9 @@ const s = StyleSheet.create({
     paddingHorizontal: SPACE.md,
     paddingTop: 6,
     paddingBottom: 10,
+    width: '100%',
+    maxWidth: READING_MAX_WIDTH,
+    alignSelf: 'center',
   },
   back: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   title: { ...DISPLAY.md, color: COLORS.black },
