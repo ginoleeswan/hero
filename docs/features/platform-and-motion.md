@@ -159,7 +159,10 @@ Two traps:
   document flow and let the body scroll.
 - **Inputs need `font-size ≥ 16px`** or iOS Safari auto-zooms on focus.
   `app/+html.tsx` enforces `max(16px, 1em)` globally — don't undercut it with
-  an inline style.
+  an inline style. This floor is the **only** auto-zoom defence: the viewport
+  meta tag must never carry `maximum-scale=1` or `user-scalable=no`, which
+  block pinch-zoom (WCAG 1.4.4). Native `TextInput` sizes (some 12–15) are
+  untouched; on web every input/textarea/select computes to at least 16px.
 
 ## Motion
 
