@@ -13,9 +13,13 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        {/* No maximum-scale / user-scalable here: locking zoom blocks pinch-zoom
+            (WCAG 1.4.4). The reason such locks usually exist, iOS Safari's
+            auto-zoom on a focused sub-16px input, is handled by the 16px input
+            floor in the style block below instead. */}
         <meta
           name="viewport"
-          content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no, viewport-fit=cover"
+          content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
         />
         {/* Tints the iOS status-bar / browser chrome to match the deep-navy backdrop
             so the system UI blends with the page instead of flashing white. */}
@@ -146,9 +150,10 @@ html, body { background-color: #0b1820; overscroll-behavior-y: none; }
    through every loading phase. */
 :root { color-scheme: dark; }
 /* iOS Safari auto-zooms the page when a focused control's EFFECTIVE font-size
-   is under 16px (it ignores maximum-scale=1 since 16). Enforce the floor from
-   the very first paint — the runtime copy in _layout.web.tsx is the belt, this
-   is the suspenders. */
+   is under 16px. This floor is what prevents it — the viewport meta tag
+   deliberately does NOT lock zoom (a zoom lock blocks pinch-zoom, a WCAG
+   1.4.4 failure). Enforce it from the very first paint — the runtime copy in
+   _layout.web.tsx is the belt, this is the suspenders. */
 input, textarea, select { font-size: max(16px, 1em) !important; }
 /* Root view-transition pacing: a quick cross-fade between routes, not the
    browser's slower default. Named-element morphs (portrait → detail portrait,

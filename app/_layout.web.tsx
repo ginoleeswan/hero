@@ -246,10 +246,11 @@ export default function WebRootLayout() {
     document.body.style.backgroundColor = '#0b1820';
     // The iOS Safari status-bar tint (theme-color meta) is owned by
     // WebChromeProvider, which tracks it to the page's current top colour.
-    // iOS Safari 16+ ignores maximum-scale=1 in the viewport meta tag and still
-    // auto-zooms when a focused input has font-size < 16 px.  Enforce the 16 px
-    // floor globally so every text field — search bars, auth forms, filters — is
-    // immune to the zoom, while still letting larger inherited sizes win.
+    // iOS Safari auto-zooms when a focused input has font-size < 16 px, and the
+    // viewport meta deliberately does not lock zoom (that would block
+    // pinch-zoom, WCAG 1.4.4). Enforce the 16 px floor globally so every text
+    // field — search bars, auth forms, filters — is immune to the zoom, while
+    // still letting larger inherited sizes win.
     const noZoomStyle = document.createElement('style');
     noZoomStyle.textContent = 'input,textarea,select{font-size:max(16px,1em)!important}';
     document.head.appendChild(noZoomStyle);
