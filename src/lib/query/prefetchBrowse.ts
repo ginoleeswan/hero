@@ -35,7 +35,10 @@ function warmGridImages(page: unknown): void {
 }
 
 /** Warm /universe/[slug]'s first page. Safe to call repeatedly (deduped). */
-export function prefetchUniverse(slug: string): void {
+export function prefetchUniverse(
+  slug: string,
+  countMode: 'estimated' | 'planned' = 'estimated',
+): void {
   const term = publisherBySlug(slug)?.query ?? decodeURIComponent(slug);
   const filters = paramsToFilters(null, {});
   void queryClient
@@ -48,6 +51,7 @@ export function prefetchUniverse(slug: string): void {
           page: pageParam as number,
           pageSize: CATEGORY_PAGE_SIZE,
           withCount: pageParam === 0,
+          countMode,
           ...filters,
         }).then((page) => {
           warmGridImages(page);
@@ -86,8 +90,11 @@ export function prefetchCategory(slug: CategorySlug): void {
 export function idlePrefetchTopUniverses(): void {
   if (typeof window === 'undefined') return;
   const kick = () => {
-    prefetchUniverse('marvel');
-    prefetchUniverse('dc');
+    // Nobody has asked for these pages yet, so don't make the database count
+    // them: on a cold cache the count was most of each request (0.5-1s). Both
+    // lists are far past the 1,000 rows where the two modes agree.
+    prefetchUniverse('marvel', 'planned');
+    prefetchUniverse('dc', 'planned');
   };
   if ('requestIdleCallback' in window) {
     (window as { requestIdleCallback: (cb: () => void, o?: object) => void }).requestIdleCallback(

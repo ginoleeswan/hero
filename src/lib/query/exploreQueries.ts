@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, usePrefetchQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   assembleSpotlight,
   type Hero,
@@ -29,6 +29,8 @@ import {
 import { type NewComic } from '../db/comics';
 import { type DebutIssue } from '../db/anniversaries';
 import { getTodaysMatchupFromPool, type TodaysMatchup } from '../matchup';
+import { loadDailyOpening, primeMatchupTally } from '../matchupOpening';
+import { todayIso } from '../db/dailyDebate';
 import { useRecentlyViewed } from '../../hooks/useRecentlyViewed';
 import { BROWSE_PODS } from '../../components/home/CategoryPodGrid';
 import { useAuth } from '../../hooks/useAuth';
@@ -41,6 +43,17 @@ import type { FavouriteHero } from '../../types';
 const SPOTLIGHT_POOL = 10;
 
 const BROWSE_SLUGS = BROWSE_PODS.map((p) => p.slug as CategorySlug);
+
+// Long enough to be collected when a slow bundle lands, short enough that a
+// later matchup refetch always re-reads the row.
+const OPENING_STALE_MS = 60_000;
+
+const matchupOpeningQuery = (date: string, onPair?: (heroAId: string, heroBId: string) => void) =>
+  queryOptions({
+    queryKey: exploreKeys.matchupOpening(date),
+    queryFn: () => loadDailyOpening(date, onPair),
+    staleTime: OPENING_STALE_MS,
+  });
 
 export interface ExploreData {
   /** True once the bundle has settled (success or terminal error) — both views
@@ -99,13 +112,14 @@ const EMPTY: never[] = [];
  * whole staleTime. One request can't race itself; a failure now fails the whole
  * bundle, so RQ keeps the last-good snapshot and retries with backoff.
  *
- * Only three fetches remain outside the bundle: the daily-matchup verdict
- * (derived client-side from the bundled iconic pool + one cached-verdict read)
- * and the personalised rows (keyed by userId; disabled when logged out).
+ * What stays outside the bundle: the Pulse candidates, the daily matchup's own
+ * reads (pair, verdict, tally — started alongside the bundle, not after it) and
+ * the personalised rows (keyed by userId; disabled when logged out).
  */
 export function useExploreData(): ExploreData {
   const { user } = useAuth();
   const userId = user?.id;
+  const client = useQueryClient();
 
   const bundle = useQuery({
     queryKey: exploreKeys.bundle,
@@ -161,13 +175,20 @@ export function useExploreData(): ExploreData {
     return auto ? [auto] : EMPTY;
   }, [b, ranked]);
 
-  // Daily matchup: the pair comes from the bundled iconic pool (first 24, same
-  // as getTodaysMatchup's own pool); only the per-pair cached verdict costs a
-  // round trip.
+  // Daily matchup: the heroes come from the bundled iconic pool (first 24, same
+  // as getTodaysMatchup's own pool). Which two, their verdict and the vote tally
+  // are separate reads that need nothing from the bundle, so they start with it.
+  // The tally is primed on this first load only; a refetch leaves the mounted
+  // card's own tally alone.
+  usePrefetchQuery(matchupOpeningQuery(todayIso(), primeMatchupTally));
   const iconic = b?.iconic ?? EMPTY;
   const matchup = useQuery({
     queryKey: exploreKeys.matchup,
-    queryFn: () => getTodaysMatchupFromPool(iconic.slice(0, 24)),
+    queryFn: async () =>
+      getTodaysMatchupFromPool(
+        iconic.slice(0, 24),
+        await client.fetchQuery(matchupOpeningQuery(todayIso())),
+      ),
     enabled: iconic.length >= 2,
   });
 

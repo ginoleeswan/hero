@@ -58,6 +58,9 @@ export const exploreKeys = {
   /** Every anonymous section in one get_explore_bundle RPC round trip. */
   bundle: ['explore', 'bundle'] as const,
   matchup: ['explore', 'matchup'] as const,
+  /** Today's curated pair + cached verdict, read alongside the bundle. Under
+   *  'matchup' so it is never persisted and is invalidated with it. */
+  matchupOpening: (date: string) => ['explore', 'matchup', 'opening', date] as const,
   /** Pulse candidates — live events, trailer drops and new issues in one read. */
   pulse: ['explore', 'pulse'] as const,
   debateYesterday: ['explore', 'debateYesterday'] as const,

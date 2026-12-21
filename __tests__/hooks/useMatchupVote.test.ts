@@ -8,6 +8,7 @@ import {
 } from '../../src/lib/db/matchupVotes';
 import { getVoterKey } from '../../src/lib/voterKey';
 import { useAuth } from '../../src/hooks/useAuth';
+import { primeMatchupTally } from '../../src/lib/matchupOpening';
 
 jest.mock('../../src/lib/db/matchupVotes', () => ({
   getMatchupTallyV2: jest.fn(),
@@ -72,6 +73,16 @@ describe('useMatchupVote', () => {
     expect(mockGetMatchupTallyV2).toHaveBeenCalledWith(HERO_A, HERO_B, VOTER_KEY);
     expect(result.current.pickedId).toBe(HERO_B);
     expect(result.current.tally?.total).toBe(5);
+  });
+
+  it('collects a tally Explore already started instead of asking again', async () => {
+    mockGetMatchupTallyV2.mockResolvedValue({ votesA: 3, votesB: 2, total: 5, myPick: null });
+    primeMatchupTally(HERO_A, HERO_B);
+    const { result } = renderHook(() => useMatchupVote(HERO_A, HERO_B));
+
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.tally?.total).toBe(5);
+    expect(mockGetMatchupTallyV2).toHaveBeenCalledTimes(1);
   });
 
   it('a second castVote is a no-op once a pick exists', async () => {

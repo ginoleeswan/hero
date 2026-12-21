@@ -13,6 +13,7 @@ import { useAuth } from './useAuth';
 import { matchupVoteKey, type MatchupSide } from '../lib/home/matchupVote';
 import { getMatchupTallyV2, castMatchupVoteV2, type MatchupTally } from '../lib/db/matchupVotes';
 import { getVoterKey } from '../lib/voterKey';
+import { dropPrimedTally, takePrimedTally } from '../lib/matchupOpening';
 import { track } from '../lib/analytics';
 import { recordDebateCompletionIfDaily } from '../lib/db/dailies';
 
@@ -53,8 +54,11 @@ export function useMatchupVote(heroAId: string, heroBId: string): MatchupVoteSta
     setTally(null);
     setLoaded(false);
     /* eslint-enable react-hooks/set-state-in-effect */
-    getVoterKey()
-      .then((vk) => getMatchupTallyV2(heroAId, heroBId, vk))
+    // Explore starts this read before the card mounts; collect it if it did.
+    const pending =
+      takePrimedTally(heroAId, heroBId) ??
+      getVoterKey().then((vk) => getMatchupTallyV2(heroAId, heroBId, vk));
+    pending
       .then(async (t) => {
         if (!active) return;
         if (t) {
@@ -83,6 +87,7 @@ export function useMatchupVote(heroAId: string, heroBId: string): MatchupVoteSta
       const picked = side === 'a' ? heroAId : heroBId;
       // Optimistic local reveal — instant, no account required.
       setPickedId(picked);
+      dropPrimedTally(heroAId, heroBId);
       AsyncStorage.setItem(key, side).catch(() => {});
       track('matchup_vote', { authed: !!user });
       getVoterKey()

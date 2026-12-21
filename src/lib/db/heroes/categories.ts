@@ -454,12 +454,20 @@ function applyListFacets(
  */
 export async function getUniversePage(
   term: string,
-  options: { page: number; pageSize?: number; withCount?: boolean } & CategoryFilters,
+  options: {
+    page: number;
+    pageSize?: number;
+    withCount?: boolean;
+    /** 'planned' skips the row count 'estimated' starts with. Same answer for a
+     *  list of over 1,000; a rough guess for a shorter one. */
+    countMode?: 'estimated' | 'planned';
+  } & CategoryFilters,
 ): Promise<{ heroes: Hero[]; total: number }> {
   const {
     page,
     pageSize = 48,
     withCount = true,
+    countMode = 'estimated',
     alignment,
     gender,
     hasStats,
@@ -482,7 +490,7 @@ export async function getUniversePage(
 
   let q: any = supabase
     .from('heroes')
-    .select(selectCols, withCount ? { count: 'estimated' } : undefined)
+    .select(selectCols, withCount ? { count: countMode } : undefined)
     .ilike('publisher', `%${term}%`);
 
   if (tagIds) q = q.in('id', tagIds);

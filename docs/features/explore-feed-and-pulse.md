@@ -48,6 +48,18 @@ both, or browse-grid requests miss the cache and go the slow path.
 pools are structurally always populated, so empty means the read broke. Don't
 "fix" that throw into a fallback.
 
+### What loads beside it
+
+Today's Matchup needs three small reads: the curated pair (`daily_debate`), its
+cached verdict, and the vote tally the "Who would win?" buttons wait on. They
+start at mount, in parallel with the bundle (`src/lib/matchupOpening.ts`); only
+the heroes themselves come from the bundle's `iconic` pool. They used to run one
+after another once the bundle had landed, so the buttons appeared three round
+trips after the rest of the page.
+
+**Trap:** keep the opening's query key under `['explore', 'matchup', …]`. That
+second segment is what stops yesterday's pair being persisted on native.
+
 ## The feed
 
 Sixteen `FeedRow` variants, declared in `app/(tabs)/explore.tsx` (the web file
