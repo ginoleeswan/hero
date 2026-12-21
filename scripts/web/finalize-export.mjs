@@ -57,7 +57,9 @@ function main() {
 
   const notFound = path.join(dist, '+not-found.html');
   if (!fs.existsSync(notFound)) {
-    console.error('finalize-export: +not-found.html is missing — unknown URLs would get no app page');
+    console.error(
+      'finalize-export: +not-found.html is missing — unknown URLs would get no app page',
+    );
     process.exit(1);
   }
   fs.copyFileSync(notFound, path.join(dist, '404.html'));

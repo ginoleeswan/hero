@@ -55,7 +55,9 @@ describe('vercel.json routing', () => {
 
   it('finds the dynamic routes in app/', () => {
     // Guards the walker itself: if this drops to zero the next test passes vacuously.
-    expect(dynamicRoutes).toEqual(expect.arrayContaining(['/character/[id]', '/compare/[hero]/[opponent]']));
+    expect(dynamicRoutes).toEqual(
+      expect.arrayContaining(['/character/[id]', '/compare/[hero]/[opponent]']),
+    );
   });
 
   it.each(dynamicRoutes)('rewrites %s to its pre-rendered template', (route) => {
@@ -91,7 +93,9 @@ describe('vercel.json routing', () => {
   });
 
   it('runs the export finaliser in the build', () => {
-    expect(config.buildCommand).toMatch(/expo export -p web[^&]*&& node scripts\/web\/finalize-export\.mjs/);
+    expect(config.buildCommand).toMatch(
+      /expo export -p web[^&]*&& node scripts\/web\/finalize-export\.mjs/,
+    );
   });
 });
 
@@ -102,7 +106,10 @@ describe('scripts/web/finalize-export.mjs', () => {
       `<html><head>${title}<title>Mythique — Every universe. Every icon.</title></head><body></body></html>`;
     fs.writeFileSync(path.join(dist, 'index.html'), page('<title data-rh="true"></title>'));
     fs.mkdirSync(path.join(dist, 'character'));
-    fs.writeFileSync(path.join(dist, 'character', '[id].html'), page('<title data-rh="true">Hulk</title>'));
+    fs.writeFileSync(
+      path.join(dist, 'character', '[id].html'),
+      page('<title data-rh="true">Hulk</title>'),
+    );
     fs.writeFileSync(path.join(dist, '+not-found.html'), page('<title data-rh="true"></title>'));
 
     execFileSync('node', [path.join(ROOT, 'scripts/web/finalize-export.mjs'), dist]);
