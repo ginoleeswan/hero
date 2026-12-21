@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressScale } from '../ui/PressScale';
 import { COLORS } from '../../constants/colors';
+import { coverImageSource } from '../../constants/heroImages';
 import type { NewComic } from '../../lib/db/comics';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -61,7 +62,7 @@ export function ComicCoverRail({
             <PressScale style={s.card} onPress={() => onIssuePress(item.id)}>
               {item.coverUrl ? (
                 <Image
-                  source={{ uri: item.coverUrl }}
+                  source={coverImageSource(item.coverUrl, CARD_W)}
                   contentFit="cover"
                   style={StyleSheet.absoluteFill}
                 />

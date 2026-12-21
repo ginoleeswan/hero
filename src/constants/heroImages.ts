@@ -117,6 +117,22 @@ export function heroGridImageSource(
   return { uri: withResize(uri, width, 'scale_medium') };
 }
 
+/**
+ * Source for art drawn at a known size that is NOT a hero portrait: comic covers,
+ * feed cards. `drawnWidth` is the width on screen in points/CSS px.
+ *
+ * Ingested covers point at ComicVine's `original` scan, 0.6-1.3 MB each, and a raw
+ * `{ uri }` hands that to a 208px card. A typical cover comes back 412px wide at
+ * scale_small (~120 KB) and 618px at scale_medium (~240 KB); each is used up to the
+ * width it still covers at about 2x. Hosts we cannot resize pass through unchanged.
+ */
+export function coverImageSource(url: string, drawnWidth: number): { uri: string } {
+  const variant: ComicVineVariant =
+    drawnWidth <= 210 ? 'scale_small' : drawnWidth <= 340 ? 'scale_medium' : 'scale_large';
+  const cloudWidth = [400, GRID_WIDTH].find((w) => w >= drawnWidth * 2) ?? DETAIL_WIDTH;
+  return { uri: withResize(url, cloudWidth, variant) };
+}
+
 // Avatars are flat icon marks, so they stay legible far smaller than a portrait.
 // 128px covers a 34pt node at 3x with headroom; the stored PNG is 1024px/~500KB,
 // which must never reach a 30px slot.

@@ -1,4 +1,5 @@
 import {
+  coverImageSource,
   hasRealArt,
   heroNodeTextureSource,
   withHeadDiscTransform,
@@ -66,5 +67,26 @@ describe('heroNodeTextureSource', () => {
     expect(
       hasRealArt('https://comicvine.gamespot.com/a/uploads/scale_large/1/15776/9971293-hulk.jpg'),
     ).toBe(true);
+  });
+});
+
+describe('coverImageSource', () => {
+  const scan = 'https://comicvine.gamespot.com/a/uploads/original/11161/111615891/1-cover.jpg';
+
+  it('never hands a card the original ComicVine scan', () => {
+    expect(coverImageSource(scan, 208).uri).toContain('/uploads/scale_small/11161/');
+    expect(coverImageSource(scan, 300).uri).toContain('/uploads/scale_medium/11161/');
+    expect(coverImageSource(scan, 600).uri).toContain('/uploads/scale_large/11161/');
+  });
+
+  it('sizes a Cloudinary portrait to about twice the drawn width', () => {
+    expect(coverImageSource(PORTRAIT, 168).uri).toContain('/upload/f_auto,q_auto,w_400/');
+    expect(coverImageSource(PORTRAIT, 260).uri).toContain('/upload/f_auto,q_auto,w_600/');
+    expect(coverImageSource(PORTRAIT, 450).uri).toContain('/upload/f_auto,q_auto,w_900/');
+  });
+
+  it('leaves a host it cannot resize alone', () => {
+    const poster = 'https://image.tmdb.org/t/p/w500/poster.jpg';
+    expect(coverImageSource(poster, 150).uri).toBe(poster);
   });
 });

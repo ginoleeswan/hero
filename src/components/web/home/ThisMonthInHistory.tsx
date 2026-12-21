@@ -2,6 +2,7 @@ import { View, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 're
 import { Text } from '../../ui/Text';
 import { Image } from 'expo-image';
 import { COLORS, EYEBROW, pageGutter, INK_TEXT } from '../../../constants/colors';
+import { coverImageSource } from '../../../constants/heroImages';
 import { HeroImage } from '../../HeroImage';
 import { HeroAvatar } from '../../HeroAvatar';
 import type { DebutIssue, DebutCharacter } from '../../../lib/db/anniversaries';
@@ -51,6 +52,7 @@ export function ThisMonthInHistory({
     }
   }
 
+  const leadCover = coverUri(lead);
   const COVER_W = isDesktop ? 190 : 130;
   const COVER_H = Math.round(COVER_W * 1.5);
   const AVATAR = isDesktop ? 52 : 44;
@@ -79,7 +81,7 @@ export function ThisMonthInHistory({
           }
         >
           <Image
-            source={coverUri(lead) ? { uri: coverUri(lead) } : undefined}
+            source={leadCover ? coverImageSource(leadCover, COVER_W) : undefined}
             contentFit="cover"
             style={{ position: 'absolute', inset: 0 } as object}
           />

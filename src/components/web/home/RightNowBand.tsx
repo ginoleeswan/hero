@@ -19,6 +19,7 @@ import {
   type WikiTrendingHero,
 } from '../../../lib/db/trending';
 import type { NewComic } from '../../../lib/db/comics';
+import { coverImageSource } from '../../../constants/heroImages';
 import { TrendingMovers } from './TrendingMovers';
 import { ThisMonthInHistory } from './ThisMonthInHistory';
 import type { DebutIssue } from '../../../lib/db/anniversaries';
@@ -410,7 +411,7 @@ function ComicCoverRail({
             >
               {comic.coverUrl ? (
                 <Image
-                  source={{ uri: comic.coverUrl }}
+                  source={coverImageSource(comic.coverUrl, 184)}
                   contentFit="cover"
                   contentPosition="top"
                   style={{ position: 'absolute', inset: 0 } as object}

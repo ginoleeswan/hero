@@ -146,6 +146,21 @@ one changes — export with a clean cache when testing a different value locally
 To see what a chunk holds, export with `--source-maps` and attribute each
 chunk's bytes to its sources from the map — the numbers above came from that.
 
+## Image weight
+
+Images outweigh everything else on most pages, and a raw `source={{ uri }}` is
+how they get heavy: stored URLs point at originals (0.6–1.6 MB each).
+
+| Drawing                               | Use (`src/constants/heroImages.ts`)      |
+| ------------------------------------- | ---------------------------------------- |
+| A hero portrait                       | `heroImageSource`, `heroGridImageSource` |
+| A comic cover or feed card            | `coverImageSource(url, drawnWidth)`      |
+| Biography images on web (raw HTML)    | `src/lib/biographyWebImages.ts`          |
+
+The helpers resize Cloudinary and ComicVine URLs and pass other hosts through.
+Biography HTML gets `loading="lazy"`, a `sizes` hint and a reserved
+`aspect-ratio`; without them Hulk's page fetched ~90 originals at load (39 MB).
+
 ## Web chrome: the constant-ink system
 
 iOS Safari tints its status bar and toolbar from the **document background**,

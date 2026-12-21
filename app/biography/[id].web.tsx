@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { View, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
 import { Text } from '../../src/components/ui/Text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,6 +11,7 @@ import {
 import { COLORS, SURFACE, ORANGE_INK, PAPER_TEXT } from '../../src/constants/colors';
 import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { heroImageSource } from '../../src/constants/heroImages';
+import { lazyBiographyImages } from '../../src/lib/biographyWebImages';
 import { HeroImage } from '../../src/components/HeroImage';
 import { useScreenChrome } from '../../src/hooks/useScreenChrome';
 import { PageEndCap } from '../../src/components/web/PageEndCap';
@@ -302,6 +303,7 @@ export default function WebBiographyScreen() {
   // HTML cleanup, table flattening, heading extraction and link resolution all
   // live in the shared hook, so this view and its native twin can't drift.
   const { hero, processedHtml, toc, hasBiography, failed, retry } = useBiography(id);
+  const webHtml = useMemo(() => lazyBiographyImages(processedHtml), [processedHtml]);
 
   // Mobile gets the docked reading pill; desktop already has the sticky rail
   // and the gutter to put it in, so a second contents affordance there would
@@ -356,7 +358,7 @@ export default function WebBiographyScreen() {
     hasBiography ? (
       <>
         <style>{HTML_STYLES}</style>
-        <div ref={bioContentRef} dangerouslySetInnerHTML={{ __html: processedHtml }} />
+        <div ref={bioContentRef} dangerouslySetInnerHTML={{ __html: webHtml }} />
       </>
     ) : (
       <Text style={styles.empty}>No biography available.</Text>
