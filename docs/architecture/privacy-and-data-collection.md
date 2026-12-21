@@ -86,7 +86,7 @@ one would break a declaration rather than a feature.
 
 ### Diagnostics — Crash data
 
-**Collected, not linked to identity.** Sentry (`src/lib/sentry.ts`), with
+**Collected, not linked to identity.** Sentry (`src/lib/sentry.ts`, `sentry.web.ts`), with
 `sendDefaultPii: false` and `tracesSampleRate: 0`. Inert without
 `EXPO_PUBLIC_SENTRY_DSN`.
 

@@ -89,13 +89,13 @@ they are testable. The markup can stay forked — it is genuinely platform-speci
 The web export is split by route: `asyncRoutes: { web: true }` on the
 `expo-router` plugin (`app.config.ts`) makes every route its own chunk, fetched
 when visited. Native stays one eager bundle. Until this, web shipped ONE 10 MB
-entry file (2.8 MB gzipped) to every visitor; a page now loads about 5.1 MB
-(1.34 MB gzipped) before its own route chunk.
+entry file (2.8 MB gzipped) to every visitor; a page now loads about 3.2 MB
+(~810 KB gzipped) before its own route chunk.
 
 Expo's splitter has one rule worth knowing before adding anything heavy: **any
 module that two or more lazy chunks import goes into `__common`, and every page
 loads `__common`.** Lazy-loading a heavy dependency in two places therefore
-does nothing — it is shared, so it is hoisted. Three consequences shape the
+does nothing — it is shared, so it is hoisted. These consequences shape the
 code:
 
 - **Native twins compile to an empty stub on web.** Metro does not filter
@@ -128,6 +128,20 @@ code:
   thousandth of a pixel. `metro.transformer.js` rounds each SVG to 1/5000 of
   its viewBox (≤ 0.1 px at a 500 px render) before svgr runs, which cut the
   logos by ~30%.
+
+- **A runtime `isWeb` check does not keep a package out of the web bundle.**
+  Metro bundles every `import`/`require` it can see, whether or not the branch
+  around it can run. PostHog (native only) and Sentry (no DSN set) were both
+  downloaded by every web visitor and never started. Use a platform file:
+  `analytics/posthog.web.ts` returns null, `urlPolyfill.web.ts` is empty, and
+  `sentry.web.ts` fetches the SDK as its own chunk only when
+  `EXPO_PUBLIC_SENTRY_DSN` is set, queueing errors raised while it loads.
+- **`@expo/vector-icons` resolves to a two-family stub on web**
+  (`src/web-stubs/VectorIcons.js`). The real index pulls in every family's name
+  table and font. See [Fonts](#fonts) before adding an icon.
+
+`EXPO_PUBLIC_*` values are compiled in, and Metro can reuse cached output after
+one changes — export with a clean cache when testing a different value locally.
 
 To see what a chunk holds, export with `--source-maps` and attribute each
 chunk's bytes to its sources from the map — the numbers above came from that.
@@ -592,10 +606,24 @@ don't reintroduce them:
 
 ## Fonts
 
-`app/_layout.web.tsx` splits loading into a **critical pass** (Flame faces +
-the two common Nunito weights, gating first paint) and a **deferred pass**
-(heavy display weights + Righteous, resolving in the background) — roughly a
-third of font bytes off the critical path.
+`app/_layout.web.tsx` loads fonts in three passes: **critical** (Flame faces +
+the two common Nunito weights; the boot gate waits for these), **early** (the
+two icon fonts and Nunito ExtraBold; preloaded, nothing waits) and **deferred**
+(Nunito Black, Righteous). expo-font preloads whatever is registered during
+render, so the deferred pass runs in an effect — a `useFonts` call there would
+put it back on the critical path.
+
+**Web ships its own font files**, from `assets/fonts/web/`; `metro.config.js`
+swaps them in for the originals. Native uses the full TTFs. Text fonts are the
+same glyphs re-encoded as WOFF2. The icon fonts are cut down to the icons the
+source names (1.7 MB → 61 KB).
+
+**After using an icon for the first time, run `yarn fonts:web` and commit the
+result.** Otherwise it is blank on web only; `__tests__/webFonts.test.ts` fails
+first and names the command. The generator matches string literals in `app/` and
+`src/`, so an icon name that came from the database, or was assembled from
+pieces (other than `…-outline`), would not be seen. Only Ionicons and
+MaterialCommunityIcons exist on web; the same test covers a third family.
 
 Restating the CLAUDE.md rule because it bites constantly: **any clamped Flame
 text (`numberOfLines` set) needs `lineHeight ≥ 1.22× fontSize`**, or descenders
