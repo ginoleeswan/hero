@@ -77,23 +77,61 @@ still reads `description`.
 
 ## Mental model (read this first)
 
-One hook, two thick views. `src/hooks/useHeroDetail.ts` owns every fetch and
-derived value; `app/character/[id].tsx` (native, ~2,300 lines) and
-`[id].web.tsx` (web, ~4,300 lines) are two renderings of its output. The views
+One hook, two views. `src/hooks/useHeroDetail.ts` owns every fetch and
+derived value; `app/character/[id].tsx` (native, ~1,700 lines) and
+`[id].web.tsx` (web, ~630 lines) are two renderings of its output. The views
 keep only UI state — sheets, lightbox, scroll, animations.
 
-**The honest warning:** these two files have drifted far past the repo's "thin
-view layer" rule. The data layer is genuinely shared, but each view carries
-thousands of lines of platform-specific presentation (native: worklet dials and
-a floating chip nav; web: a dot-rail, a desktop side rail, View Transitions).
-Any change to _what_ the page shows must land in both files, and nothing warns
-you when they diverge. Prefer pushing new logic into the hook or into
+**The honest warning:** the native file has drifted far past the repo's "thin
+view layer" rule. The data layer is genuinely shared, but each platform carries
+thousands of lines of its own presentation (native: worklet dials and a
+floating chip nav; web: a dot-rail, a desktop side rail, View Transitions).
+Any change to _what_ the page shows must land on both platforms, and nothing
+warns you when they diverge. Prefer pushing new logic into the hook or into
 `src/components/` — do not grow the views further.
+
+### Web file map
+
+The web route is a composition layer. It calls `useHeroDetail`, derives the
+page's values (theme, alias, power score, SEO, the morph-arrival synthetic
+data), owns every piece of UI state, and assembles them into one
+`CharacterPageModel` (`src/components/web/character/types.ts`) that each section
+receives as props. Each section declares the slice it reads with
+`Pick<CharacterPageModel, …>`. There is no context: data flows down as props,
+and state setters (`setEditTarget`, `setLightboxImages`, …) are passed the same
+way.
+
+Everything lives in `src/components/web/character/`, scroll order:
+
+| File                                                                | What it renders                                                                        |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `DesktopStage.tsx`                                                  | desktop identity band: blurred backdrop, name, traits, credit, alignment + stat strip  |
+| `DesktopMainColumn.tsx`                                             | desktop main column: composes the sections below, plus summary, events, Legend, links  |
+| `PowerProfile.tsx`                                                  | `DesktopPowerProfile` / `MobilePowerProfile`; owns `STAT_CONFIG` + `STAT_MEDIANS`      |
+| `WebAbilitiesCard.tsx`                                              | desktop Abilities card (signature tiles + categorized groups)                          |
+| `Relations.tsx`                                                     | `DesktopRelations` / `MobileRelations` — enemy/ally/team strips, social web, teams     |
+| `OnScreen.tsx`                                                      | `DesktopOnScreen` / `MobileOnScreen` — film + TV `MovieStrip`s                         |
+| `InPrint.tsx`                                                       | `DesktopInPrint` / `MobileInPrint` — this week's issues + gallery                      |
+| `DesktopSideColumn.tsx`                                             | sticky side rail: overlapping portrait, favourite, `QuickFactsCard`, debut             |
+| `QuickFactsCard.tsx`                                                | fact tiles, and the editable field list while its pencil is on                         |
+| `MobileHero.tsx`                                                    | mobile immersive portrait header (the curtain); owns `M_HERO_VH`, `VitalCount`         |
+| `MobileSheet.tsx`                                                   | the beige sheet: composes every mobile section in order                                |
+| `MobileDossier.tsx`                                                 | the collapsible mobile Dossier                                                         |
+| `ContributeFooter.tsx`                                              | "Contribute to this character" menu                                                    |
+| `CharacterSkeleton.tsx`                                             | cold-load skeleton (both layouts) — must stay pixel-aligned with the live page         |
+| `EditAffordances.tsx`                                               | `WebSectionPencil`, `StatEditList`, and the shared edit-row styles                     |
+| `sectionStyles.tsx`                                                 | the section grammar used across files: `card`, `cardTitle`, `mSection*`, `linksFooter` |
+| `LegendBand`, `PowerStatCell`, `SectionDotRail`, `SocialWebPreview` | (pre-existing) leaf components                                                         |
+
+Each file owns the `StyleSheet` for the JSX it renders. A style used by more
+than one file lives in `sectionStyles.tsx` — defined once, so `yarn check:ui`
+counts each literal once. It is a `.tsx` for exactly that reason: the checker
+scans `.tsx` only.
 
 The page's signature move is the **curtain scroll**: the portrait pins to the
 top (native: parallax at ~0.3× scroll with overscroll zoom; web: fixed) while a
 beige content sheet rises over it with a rounded lip (`SHEET_TOP` /
-`SHEET_OVERLAP` in the native file; the `.web.tsx` styles literally call it
+`SHEET_OVERLAP` in the native file; the web `MobileHero` styles literally call it
 "the curtain"). Everything below lives on that sheet.
 
 ## Arrival transitions
