@@ -28,6 +28,7 @@ describe('shouldPersistQuery', () => {
   // Restoring yesterday's matchup as today's is worse than showing nothing.
   it('drops the daily loop', () => {
     expect(ok(['explore', 'matchup'])).toBe(false);
+    expect(ok(['explore', 'matchup', 'opening', '2026-07-12'])).toBe(false);
     expect(ok(['explore', 'debateYesterday'])).toBe(false);
   });
 

@@ -17,6 +17,8 @@ jest.mock('../../src/lib/db/heroes', () => ({
 jest.mock('../../src/lib/db/verdicts', () => ({
   getCachedVerdict: (...a: unknown[]) => mockGetCachedVerdict(...a),
 }));
+// matchupOpening reaches this for the tally; the real one needs Supabase.
+jest.mock('../../src/lib/db/matchupVotes', () => ({ getMatchupTallyV2: jest.fn() }));
 jest.mock('../../src/lib/api', () => ({
   generateVerdict: (...a: unknown[]) => mockGenerateVerdict(...a),
 }));
@@ -161,6 +163,23 @@ describe('getTodaysMatchupFromPool', () => {
 
     expect(result?.heroA.id).toBe(pool[iA].id);
     expect(result?.heroB.id).toBe(pool[iB].id);
+  });
+
+  it('uses an opening the caller already read, without reading it again', async () => {
+    const debate = { heroAId: pool[3].id, heroBId: pool[9].id, hookText: null };
+    const result = await getTodaysMatchupFromPool(pool, { debate, verdict: 'Already read' });
+
+    expect(result?.heroA.id).toBe(pool[3].id);
+    expect(result?.verdict).toBe('Already read');
+    expect(mockGetDailyDebate).not.toHaveBeenCalled();
+    expect(mockGetCachedVerdict).not.toHaveBeenCalled();
+  });
+
+  it('looks the seeded pair up itself — the opening only covers the curated pair', async () => {
+    const result = await getTodaysMatchupFromPool(pool, { debate: null, verdict: null });
+
+    expect(mockGetCachedVerdict).toHaveBeenCalledTimes(1);
+    expect(result?.verdict).toBe('Cached verdict');
   });
 
   it('returns null when the pool has fewer than two heroes and there is no server row', async () => {

@@ -2,7 +2,8 @@ import { getIconicHeroes, getHeroById, type HeroRow } from './db/heroes';
 import { getCachedVerdict } from './db/verdicts';
 import { compareStats } from './compare';
 import { generateVerdict } from './api';
-import { getDailyDebate, todayIso } from './db/dailyDebate';
+import { todayIso } from './db/dailyDebate';
+import { loadDailyOpening, type DailyOpening } from './matchupOpening';
 
 export interface MatchupHero {
   id: string;
@@ -57,10 +58,12 @@ const toMatchupHero = (h: HeroRow): MatchupHero => ({
   speed: h.speed,
 });
 
-async function buildMatchup(a: HeroRow, b: HeroRow): Promise<TodaysMatchup> {
+/** `known` is an already-read cache result (null = nothing cached); leave it out
+ *  to look the pair up here. */
+async function buildMatchup(a: HeroRow, b: HeroRow, known?: string | null): Promise<TodaysMatchup> {
   const cmp = compareStats(a.name, statsString(a), b.name, statsString(b));
 
-  let verdict = await getCachedVerdict(a.id, b.id);
+  let verdict = known === undefined ? await getCachedVerdict(a.id, b.id) : known;
   if (!verdict) {
     verdict = await generateVerdict({
       heroAId: a.id,
@@ -112,7 +115,9 @@ async function resolveDebatePair(
  * generated via the AI edge function on first request with a graceful fallback).
  */
 export async function getTodaysMatchup(): Promise<TodaysMatchup | null> {
-  return getTodaysMatchupFromPool(await getIconicHeroes(24));
+  // Together, not in turn: the curated pair does not depend on the pool.
+  const [pool, opening] = await Promise.all([getIconicHeroes(24), loadDailyOpening(todayIso())]);
+  return getTodaysMatchupFromPool(pool, opening);
 }
 
 /**
@@ -125,12 +130,18 @@ export async function getTodaysMatchup(): Promise<TodaysMatchup | null> {
  * — it's checked first and takes the pair over the seeded pick. Absent a
  * server row (or an unresolvable pair), this falls through unchanged to the
  * deterministic per-day seed over the pool.
+ *
+ * `opening` is that row and its cached verdict, when the caller already has them
+ * in flight — see matchupOpening.ts.
  */
-export async function getTodaysMatchupFromPool(pool: HeroRow[]): Promise<TodaysMatchup | null> {
-  const dd = await getDailyDebate(todayIso());
-  if (dd) {
-    const pair = await resolveDebatePair(pool, dd);
-    if (pair) return buildMatchup(pair[0], pair[1]);
+export async function getTodaysMatchupFromPool(
+  pool: HeroRow[],
+  opening?: DailyOpening,
+): Promise<TodaysMatchup | null> {
+  const { debate, verdict } = opening ?? (await loadDailyOpening(todayIso()));
+  if (debate) {
+    const pair = await resolveDebatePair(pool, debate);
+    if (pair) return buildMatchup(pair[0], pair[1], verdict);
   }
 
   if (pool.length < 2) return null;
