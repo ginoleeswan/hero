@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Pressable, StyleSheet, ActivityIndicator, Alert, Switch } from 'react-native';
+import { View, Pressable, StyleSheet, ActivityIndicator, Switch } from 'react-native';
 import { Text } from '../src/components/ui/Text';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +14,7 @@ import {
 import { useProfile } from '../src/hooks/useProfile';
 import { useCachedAdminFlag } from '../src/hooks/useCachedAdminFlag';
 import { useBlockedUsers } from '../src/hooks/useBlockedUsers';
+import { ConfirmSheet, type ConfirmRequest } from '../src/components/ui/ConfirmSheet';
 import { ChangePasswordModal } from '../src/components/ui/ChangePasswordModal';
 import { providerMeta } from '../src/lib/profile/provider';
 import { openKofi } from '../src/lib/support/kofi';
@@ -215,6 +216,7 @@ export default function WebSettingsScreen() {
   const isAdmin = useCachedAdminFlag(profile);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [confirming, setConfirming] = useState<ConfirmRequest | null>(null);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const { toast, showToast } = useToast();
   // This screen already redirects signed-out visitors to /explore below, so
@@ -227,26 +229,16 @@ export default function WebSettingsScreen() {
     router.replace('/explore');
   };
 
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete Account',
-      'This will permanently delete your account and all your data. This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete Account',
-          style: 'destructive',
-          onPress: async () => {
-            setDeletingAccount(true);
-            const { error } = await deleteAccount();
-            if (error) {
-              setDeletingAccount(false);
-              Alert.alert('Error', error.message);
-            }
-          },
-        },
-      ],
-    );
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    // Success signs out, and the redirect below takes it from there.
+    const { error } = await deleteAccount().catch(() => ({
+      error: new Error('Could not delete your account. Check your connection and try again.'),
+    }));
+    if (error) {
+      setDeletingAccount(false);
+      showToast(error.message);
+    }
   };
 
   const handleChangePassword = async (current: string, next: string) => {
@@ -350,7 +342,15 @@ export default function WebSettingsScreen() {
             icon="trash-outline"
             label="Delete account"
             tone="danger"
-            onPress={handleDeleteAccount}
+            onPress={() =>
+              setConfirming({
+                title: 'Delete Account',
+                message:
+                  'This will permanently delete your account and all your data. This action cannot be undone.',
+                confirmLabel: 'Delete Account',
+                onConfirm: () => void handleDeleteAccount(),
+              })
+            }
             busy={deletingAccount}
             busyLabel="Deleting account…"
           />
@@ -406,6 +406,7 @@ export default function WebSettingsScreen() {
       {/* Close the paper sheet onto the ink floor (constant-ink chrome). */}
       <PageEndCap />
 
+      <ConfirmSheet request={confirming} onClose={() => setConfirming(null)} />
       <ChangePasswordModal
         visible={showChangePassword}
         onClose={() => setShowChangePassword(false)}

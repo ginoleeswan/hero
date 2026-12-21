@@ -94,6 +94,18 @@ Each file owns the `StyleSheet` for the JSX it renders. Mobile and desktop
 versions of a section sit side by side and stay separate where their sizes or
 hover states differ; only blocks identical in markup and styles are shared.
 
+### Confirmations on web
+
+`Alert.alert` is an empty function in react-native-web, so a confirmation built on
+it silently does nothing. Web screens hold a `ConfirmRequest | null` in state and
+render `src/components/ui/ConfirmSheet.tsx`; Profile uses it for removing the
+photo, cover, a favourite or a take, and Settings for deleting the account.
+`__tests__/webAlert.test.ts` fails if a web-only file calls `Alert.alert`. Native
+screens keep the system alert.
+
+Removing a favourite is a long press on its card. The handler belongs on
+`WebHeroCard` itself: the card claims the touch, so a wrapper never sees it.
+
 ## Tablets: the content column is capped
 
 Both `app/(tabs)/profile.tsx` and `app/(tabs)/profile.web.tsx` wrap the

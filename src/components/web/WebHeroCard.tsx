@@ -19,6 +19,9 @@ interface WebHeroCardProps {
   featured?: boolean;
   publisher?: string;
   onPress: () => void;
+  /** Goes on the card itself: a wrapper's own long press never fires, because
+   *  the card claims the touch first. */
+  onLongPress?: () => void;
   /** Morph the card art into the detail portrait on tap. Default true; opt out
    *  for cards that don't navigate to /character (or inside modals). */
   morph?: boolean;
@@ -32,6 +35,7 @@ export function WebHeroCard({
   featured = false,
   publisher,
   onPress,
+  onLongPress,
   morph = true,
 }: WebHeroCardProps) {
   const brand = featured ? brandForPublisher(publisher) : undefined;
@@ -44,6 +48,7 @@ export function WebHeroCard({
   return (
     <Pressable
       onPress={() => run(onPress)}
+      onLongPress={onLongPress}
       style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) =>
         [
           styles.card,

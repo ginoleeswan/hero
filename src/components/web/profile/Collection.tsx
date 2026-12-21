@@ -86,7 +86,6 @@ export function MobileCollection({
             <Pressable
               key={hero.id}
               onPress={() => router.push(`/character/${hero.id}`)}
-              onLongPress={() => handleUnfavourite(hero)}
               style={[mob.thumb, { width: thumbSize, height: thumbSize * 1.25 }]}
             >
               <WebHeroCard
@@ -95,6 +94,7 @@ export function MobileCollection({
                 imageUrl={hero.image_url}
                 portraitUrl={hero.portrait_url}
                 onPress={() => router.push(`/character/${hero.id}`)}
+                onLongPress={() => handleUnfavourite(hero)}
               />
             </Pressable>
           ))}
@@ -142,7 +142,6 @@ export function DesktopCollection({
             <Pressable
               key={hero.id}
               onPress={() => router.push(`/character/${hero.id}`)}
-              onLongPress={() => handleUnfavourite(hero)}
               style={({ hovered }: { pressed: boolean; hovered?: boolean }) =>
                 [desk.cardWrap, hovered && (desk.cardWrapHover as object)] as object
               }
@@ -153,6 +152,7 @@ export function DesktopCollection({
                 imageUrl={hero.image_url}
                 portraitUrl={hero.portrait_url}
                 onPress={() => router.push(`/character/${hero.id}`)}
+                onLongPress={() => handleUnfavourite(hero)}
               />
             </Pressable>
           ))}
