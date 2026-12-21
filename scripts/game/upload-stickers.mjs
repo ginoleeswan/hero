@@ -31,7 +31,7 @@ const overwrite = String(flag === '--overwrite');
 async function upload(kind, file) {
   const publicId = `game-stickers/${kind}/${file.replace(/\.webp$/, '')}`;
   const timestamp = Math.floor(Date.now() / 1000);
-  const signature = createHash('sha1')
+  const signature = createHash('sha256')
     .update(`invalidate=${overwrite}&overwrite=${overwrite}&public_id=${publicId}&timestamp=${timestamp}${secret}`)
     .digest('hex');
   const form = new FormData();
