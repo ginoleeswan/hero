@@ -63,6 +63,37 @@ Signed-out users get `GuestProfileScreen` (defined inside
 anon-friendly, but favourites, takes, contributions, and profile edits require
 auth — check `useAuth().user` and route to `/(auth)/login`.
 
+## Web file map
+
+The web route (`app/(tabs)/profile.web.tsx`) is a composition layer. It calls
+`useAuth`, `useProfile` and `useProfileData`, derives the page's values (taste
+lines, badges, fan tier, stats, onboarding steps), owns every piece of UI state
+and the modals, and assembles one `ProfilePageModel`
+(`src/components/web/profile/types.ts`) that the sections receive as props. Each
+section declares the slice it reads with `Pick<ProfilePageModel, …>`. There is
+no context. Signed-out visitors get `GuestProfile` instead, after every hook has
+run.
+
+Everything lives in `src/components/web/profile/`, scroll order:
+
+| File | What it renders |
+| --- | --- |
+| `ProfileCover.tsx` | `MobileCover` / `DesktopCover`, plus the read-only guest covers |
+| `MobileSheet.tsx` | composes everything below the mobile cover, in order |
+| `DesktopColumns.tsx` | composes the sticky sidebar and the main column |
+| `MobileIdentity.tsx`, `DesktopIdentity.tsx` | avatar, upload error, name, stats, share button |
+| `FanTier.tsx` | `TierPill`, `TierProgress` — shared by both layouts |
+| `YourUniverse.tsx` | `MobileUniverse` / `DesktopUniverse` — the taste section |
+| `Collection.tsx` | `MobileCollection` / `DesktopCollection` — favourites grid, empty state, skeletons |
+| `BadgeWall.tsx` | `MobileBadges` / `DesktopBadges` |
+| `AccountCards.tsx` | Settings and Ko-fi rows, disclaimer; the mobile Ko-fi row also serves the guest page |
+| `GuestProfile.tsx` | the signed-out page, both layouts |
+| `pageStyles.tsx` | styles used by more than one file: `root`, `scroll`, `shellGutter`, `contentOuter` |
+
+Each file owns the `StyleSheet` for the JSX it renders. Mobile and desktop
+versions of a section sit side by side and stay separate where their sizes or
+hover states differ; only blocks identical in markup and styles are shared.
+
 ## Tablets: the content column is capped
 
 Both `app/(tabs)/profile.tsx` and `app/(tabs)/profile.web.tsx` wrap the
