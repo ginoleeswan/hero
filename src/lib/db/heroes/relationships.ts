@@ -197,18 +197,24 @@ export async function getHeroesByPowerRange(
  * evenly-distributed integer column, within ~0.3% of exact — plenty for a
  * flavour stat. (Keep heroes ANALYZEd, which autovacuum does, so the estimate
  * stays sharp.)
+ *
+ * `limit(1)` still matters on a count-only query: a HEAD request still runs the row
+ * query and discards it, so without a limit each count read up to 1,000 whole
+ * hero rows (~1s, and the 500s above came back). The count ignores the limit.
  */
 export async function getPowerPercentile(total: number): Promise<number | null> {
   if (!total || total <= 0) return null;
   const ranked = supabase
     .from('heroes')
-    .select('*', { count: 'planned', head: true })
-    .gt('powerstats_total', 0);
+    .select('id', { count: 'planned', head: true })
+    .gt('powerstats_total', 0)
+    .limit(1);
   const below = supabase
     .from('heroes')
-    .select('*', { count: 'planned', head: true })
+    .select('id', { count: 'planned', head: true })
     .gt('powerstats_total', 0)
-    .lt('powerstats_total', total);
+    .lt('powerstats_total', total)
+    .limit(1);
   const [rankedRes, belowRes] = await Promise.all([ranked, below]);
   if (rankedRes.error || belowRes.error || !rankedRes.count) return null;
   // Clamp to 100: `below` is a subset of `ranked` so the exact ratio is always
@@ -239,13 +245,15 @@ export async function getPublisherCounts(): Promise<PublisherCounts> {
   const [marvelRes, dcRes, totalRes] = await Promise.all([
     supabase
       .from('heroes')
-      .select('*', { count: 'estimated', head: true })
-      .ilike('publisher', '%marvel%'),
+      .select('id', { count: 'estimated', head: true })
+      .ilike('publisher', '%marvel%')
+      .limit(1),
     supabase
       .from('heroes')
-      .select('*', { count: 'estimated', head: true })
-      .ilike('publisher', '%dc%'),
-    supabase.from('heroes').select('*', { count: 'estimated', head: true }),
+      .select('id', { count: 'estimated', head: true })
+      .ilike('publisher', '%dc%')
+      .limit(1),
+    supabase.from('heroes').select('id', { count: 'estimated', head: true }).limit(1),
   ]);
   const marvel = marvelRes.count ?? 0;
   const dc = dcRes.count ?? 0;

@@ -36,6 +36,11 @@ import { postAuthTarget } from '../src/lib/loginRedirect';
 import AnalyticsProvider from '../src/components/Analytics';
 import { recordClientError, installGlobalErrorCapture } from '../src/lib/db/clientErrors';
 import { initSentry } from '../src/lib/sentry';
+import {
+  canReloadForRelease,
+  isMissingChunkError,
+  reloadForRelease,
+} from '../src/lib/staleRelease';
 // No online bridge here: on web React Query's own navigator.onLine/online-offline
 // wiring already feeds the onlineManager, so the banner has a correct signal to
 // read without NetInfo (which must stay out of the web bundle entirely).
@@ -48,11 +53,19 @@ initSentry();
 // Expo Router renders this in place of the tree if a render throws, instead of a
 // blank white screen — a graceful, on-brand recovery surface for production.
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
-  // Log the render crash to the self-hosted error feed (admin-read-only) before
-  // showing the recovery surface.
+  // A route file that went missing means a deploy replaced this tab's release.
+  // Reload into the new one instead of showing an error (see staleRelease.ts).
+  const missingChunk = isMissingChunkError(error);
+  const [recovering] = useState(() => missingChunk && canReloadForRelease());
+
+  // Otherwise log the render crash to the self-hosted error feed
+  // (admin-read-only) before showing the recovery surface.
   useEffect(() => {
-    recordClientError('boundary', error.message, { stack: error.stack });
-  }, [error]);
+    if (recovering) reloadForRelease();
+    else recordClientError('boundary', error.message, { stack: error.stack });
+  }, [error, recovering]);
+
+  if (recovering) return <View style={eb.root} />;
 
   return (
     <View style={eb.root}>
@@ -62,7 +75,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         the app.
       </Text>
       {__DEV__ ? <Text style={eb.detail}>{error.message}</Text> : null}
-      <Pressable onPress={retry} style={eb.btn}>
+      <Pressable onPress={missingChunk ? () => reloadForRelease() : retry} style={eb.btn}>
         <Text style={eb.btnText}>Try again</Text>
       </Pressable>
     </View>

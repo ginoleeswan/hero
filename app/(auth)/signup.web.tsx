@@ -101,26 +101,28 @@ export default function WebSignupScreen() {
         </View>
       )}
 
-      <AppleSignInButton
-        onPress={async () => {
-          setAppleLoading(true);
-          setError(null);
-          const { error } = await signInWithApple();
-          if (error) setError(error.message);
-          setAppleLoading(false);
-        }}
-        loading={appleLoading}
-      />
-      <GoogleSignInButton
-        onPress={async () => {
-          setGoogleLoading(true);
-          setError(null);
-          const { error } = await signInWithGoogle();
-          if (error) setError(error.message);
-          setGoogleLoading(false);
-        }}
-        loading={googleLoading}
-      />
+      <View style={styles.socialRow}>
+        <AppleSignInButton
+          onPress={async () => {
+            setAppleLoading(true);
+            setError(null);
+            const { error } = await signInWithApple();
+            if (error) setError(error.message);
+            setAppleLoading(false);
+          }}
+          loading={appleLoading}
+        />
+        <GoogleSignInButton
+          onPress={async () => {
+            setGoogleLoading(true);
+            setError(null);
+            const { error } = await signInWithGoogle();
+            if (error) setError(error.message);
+            setGoogleLoading(false);
+          }}
+          loading={googleLoading}
+        />
+      </View>
 
       <SocialDivider label="or continue with email" />
 
@@ -274,6 +276,8 @@ export default function WebSignupScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Square tiles, centred as a pair: the row SocialAuthButton is drawn for.
+  socialRow: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
   // ── Mobile ─────────────────────────────────────────────────────────────
   mobileRoot: {
     minHeight: '100lvh',

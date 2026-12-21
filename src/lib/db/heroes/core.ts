@@ -205,7 +205,8 @@ export async function getHeroCount(): Promise<number> {
   // stays sharp.
   const { count, error } = await supabase
     .from('heroes')
-    .select('*', { count: 'estimated', head: true });
+    .select('id', { count: 'estimated', head: true })
+    .limit(1); // HEAD still runs the row query; see getPowerPercentile
   if (error) throw new Error(error.message);
   return count ?? 0;
 }
