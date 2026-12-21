@@ -166,7 +166,7 @@ export function buildInbox(input: InboxInput): InboxItem[] {
       id: `streak-broken:${streak.previous}`,
       kind: 'streak-broken',
       title: `Your ${streak.previous}-day streak ended`,
-      body: 'Today’s hero is up — start another.',
+      body: 'Today’s packet is waiting. Start another.',
       url: '/play',
       at: now - 2,
       unread: true,

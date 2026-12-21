@@ -34,6 +34,8 @@ export interface EventMap {
   // ── the daily loop, which is the whole retention story ──
   daily_opened: { streak: number };
   daily_guess: { attempt: number; correct: boolean };
+  /** A sticker taken off by hand, rather than lost to a wrong guess. */
+  daily_peel: { clue: string; left: number };
   daily_finished: { won: boolean; attempts: number; streak: number };
   daily_shared: Record<string, never>;
 

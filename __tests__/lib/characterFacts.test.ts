@@ -67,13 +67,4 @@ describe('every consumer agrees on what counts as blank', () => {
     }
     expect(isBlankValue('Gotham City')).toBe(false);
   });
-
-  it('the daily game hides the same placeholders', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { isBlank } = require('../../src/lib/game/reveal');
-    for (const junk of ['Unknown', 'None', 'undefined', '–']) {
-      expect(isBlank(junk)).toBe(true);
-    }
-    expect(isBlank('Metropolis')).toBe(false);
-  });
 });

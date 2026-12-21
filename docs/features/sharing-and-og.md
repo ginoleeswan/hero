@@ -31,7 +31,7 @@ button misbehaves, start at system 1. They share brand tokens
 | --- | --- | --- |
 | VS poster (matchup) | `src/hooks/useMatchupShareImage.tsx` → `src/lib/shareMatchupImage[.web].ts` | `src/components/compare/ShareableMatchupCard.tsx` |
 | "My Universe" poster (profile) | `src/hooks/useUniverseShareImage.tsx` → `src/lib/shareUniverseImage[.web].ts` | `src/components/profile/ShareableUniverseCard.tsx` |
-| Daily-game emoji grid | `buildShareGrid` in `src/lib/game/shareGrid.ts`, wired by `src/hooks/useDailyHero.ts` | (text only — Wordle-style spoiler-free row) |
+| Daily-game emoji grid | `buildShareGrid` in `src/lib/game/shareGrid.ts`, wired by `src/hooks/useDailyPacket.ts` | (text only — Wordle-style spoiler-free row) |
 
 Two decisions worth keeping: the VS poster's split uses the **stat scorecard**
 (`winsA`/`winsB`), not the live crowd tally — a freshly shared matchup has ~1

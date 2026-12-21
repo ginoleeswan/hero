@@ -9,15 +9,15 @@
 
 There are three daily rituals, each with its own game loop, and **one shared
 retention backbone**: a per-user completion calendar on the server. Completing
-*any* surface counts the day; the streak is computed from distinct days, not
+_any_ surface counts the day; the streak is computed from distinct days, not
 per-surface. The surfaces know nothing about streaks — they each call one
 fire-and-forget recorder and move on.
 
-| Surface | Key | Where it lives | Daily selection |
-| --- | --- | --- | --- |
-| Guess-the-Hero puzzle | `puzzle` | `/play` (`app/play.tsx` + `.web.tsx`) → `src/components/game/DailyGame.tsx` → `src/hooks/useDailyHero.ts` | `get_daily_hero` RPC — 500-hero pool, stable-hash shuffle, indexed by day |
-| Daily debate | `debate` | Today's Matchup on Explore; votes via `src/hooks/useMatchupVote.ts` | `daily_debate` table row per date |
-| Team battle | `team_battle` | Arena; `src/hooks/useTeamBattle.ts` | `pickDailyTeamPair` in `src/lib/db/teams.ts`, deterministic client-side |
+| Surface               | Key           | Where it lives                                                                                               | Daily selection                                                                    |
+| --------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Guess-the-Hero puzzle | `puzzle`      | `/play` (`app/play.tsx` + `.web.tsx`) → `src/components/game/PacketGame.tsx` → `src/hooks/useDailyPacket.ts` | `src/lib/game/packets.json` — a fixed calendar of 462 heroes, shipped with the app |
+| Daily debate          | `debate`      | Today's Matchup on Explore; votes via `src/hooks/useMatchupVote.ts`                                          | `daily_debate` table row per date                                                  |
+| Team battle           | `team_battle` | Arena; `src/hooks/useTeamBattle.ts`                                                                          | `pickDailyTeamPair` in `src/lib/db/teams.ts`, deterministic client-side            |
 
 **Everything is anchored to the UTC calendar day.** The server stamps
 `current_date` (UTC on Supabase), the debate roll runs at 00:05 UTC, and the
@@ -27,24 +27,79 @@ the trap.
 
 ## The puzzle
 
-Wordle for superheroes: one recognisable hero per day, same for everyone. The
-`get_daily_hero` RPC (`20260619140000_daily_hero_puzzle.sql`) returns the
-**answer itself** plus pre-shuffled tap options (answer + decoys,
-`20260619150000_daily_hero_options.sql`); guesses are checked client-side.
-Honour-system on purpose — the puzzle is not a server secret, and that posture
-is repeated everywhere downstream.
+**"Who's inside?"** — a sealed foil sticker packet, one a day, the same one for
+everyone. Five stickers are stuck to the front, and they do two jobs at once:
 
-The game state lives in `src/hooks/useDailyHero.ts`, not the view:
-**`MAX_GUESSES = 4`**. Each wrong guess sharpens the blurred holographic card
-(`MysteryPortrait`, both platform files) and peels another `ClueSticker`
-(`src/components/game/ClueSticker.tsx`). On game over:
+- **They are the clues.** Each is a true fact about the hero inside: era, home,
+  origin, weakness, signature. Peel one and it reads itself out.
+- **They are the lives.** A wrong guess costs a sticker too. With none left
+  there is one last guess, or "Give up".
 
-- `record_daily_result` / `get_daily_distribution` (`src/lib/db/dailyStats.ts`)
-  store an anonymous per-day tally and power the "you beat X%" percentile.
-- `buildShareGrid` (`src/lib/game/shareGrid.ts`) builds the spoiler-free share
-  text — a single row of emoji squares plus `Guess the Hero #N 2/4`.
-- The **local** streak updates in AsyncStorage (`src/lib/game/streak.ts`, key
-  `dh_streak_v1`) — this is the logged-out streak, and the original one.
+So there is one object, one action and one question, and the score is a thing you
+can see: how many stickers are still on. Every lost sticker also tears a hole in
+the foil, least telling part of the painting first; the face stays covered until
+the packet opens. Name the hero and it bursts, the painting turns over and comes
+back as a die-cut sticker for the album. More stickers left means a rarer finish
+(five gold, three or four foil, otherwise plain).
+
+### Where things live
+
+| Piece                                                                | File                                                                                                                                    |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| The puzzles and their calendar                                       | `src/lib/game/packets.json`, read through `packets.ts` (lazily, via `packetData.ts`, because Metro will not serve bare JSON as a chunk) |
+| Rules: moves, what a wrong guess proves, suggestions, finishes, copy | `src/lib/game/packetRules.ts`                                                                                                           |
+| Where everything goes on any screen                                  | `src/lib/game/packetLayout.ts`                                                                                                          |
+| Game state, saving, streak, stats, album, analytics                  | `src/hooks/useDailyPacket.ts`                                                                                                           |
+| The screen: words, field, buttons                                    | `src/components/game/PacketGame.tsx` + `packet/`                                                                                        |
+| The packet and stickers in 3D                                        | `src/components/game/packet/engine.ts` in `PacketScene.dom.tsx`                                                                         |
+| The album                                                            | `src/lib/game/album.ts`, `src/hooks/useStickerAlbum.ts`, `src/components/game/StickerAlbum.tsx`, `/album`                               |
+| Way in from Explore                                                  | `DailyChallengeBanner.tsx`, `src/hooks/useTodaysPacket.ts`                                                                              |
+
+**The scene and the screen never measure each other.** Both are handed boxes by
+`packetLayout`, a pure function of the window and the number of stickers gone.
+It is tested on ten screen sizes for the things that make a layout look balanced
+(centred, equal margins, nothing touching, 44px targets), so change a number
+there and the tests say what broke.
+
+**The scene is one implementation on three platforms**: a `'use dom'` component,
+so web runs it in the page and native in a webview. It is exported from
+`src/components/three/scenes` like every other three.js consumer. If WebGL is
+missing or the download fails, `FlatPacket` plays the same game with pictures.
+`assets/game/packet.webp` is a photograph of the empty packet from the live
+scene. It holds the packet's place while the scene loads, and is the packet in
+the album and on Explore; retake it if the foil's look changes.
+
+### The puzzles are data in the repo
+
+There is no puzzle table. `packets.json` ships with the app, which makes the game
+work offline and signed out, and makes every past day playable for good. Like
+Wordle, that means the answers are in the bundle. The game is honour-system and
+the anonymous tally treats it that way.
+
+`first` is the first date and `order` the running order, indexed by UTC day.
+Mondays are easy and Sundays hard, a few dates are fixed (25 December is not a
+coincidence), and it runs to **27 February 2028**, then starts over. The old
+`get_daily_hero` RPC is still in the database for app versions that predate this.
+
+Sticker art is on Cloudinary under `game-stickers/clue/<name>` and
+`game-stickers/hero/<heroId>`. To add heroes: cut them out of their portraits,
+`scripts/game/cut-stickers.mjs`, then `scripts/game/upload-stickers.mjs`.
+
+### What is saved
+
+On the device, all in AsyncStorage: `dh_packet_v1_<date>` (the moves, replayed
+through the rules on load), `dh_album_v1`, `dh_stats_v2`, `dh_streak_v1` (the
+logged-out streak, and the original one), `dh_sound_v1`. **Only today's packet
+counts** for the streak, the stats and the server; an older one fills its place
+in the album and nothing else.
+
+When today's packet ends:
+
+- `record_daily_result` stores an anonymous tally, `guesses` being stickers lost
+  plus one, so 1 is a perfect game. `get_daily_distribution` reads it back for
+  the bars on the ending, shown once at least 20 people have won. Below that the
+  bars are the player's own history.
+- `buildShareGrid` (`src/lib/game/shareGrid.ts`) builds the spoiler-free text.
 
 ## The debate
 
@@ -52,18 +107,18 @@ The game state lives in `src/hooks/useDailyHero.ts`, not the view:
 `a <= b`), an optional `hook_text` line, and — once resolved — yesterday's
 frozen result. Writes are RPC-only:
 
-| RPC | Who | Does |
-| --- | --- | --- |
-| `set_daily_debate` | admin (command-center `DebatePickerPanel`) | Upsert a curated pair for a date, clearing any prior resolution |
-| `pick_daily_debate` | service role | Auto-pick when no one curated (real people excluded — `20260714140939_exclude_real_people_daily_debate.sql`) |
-| `resolve_daily_debate` | service role | Freeze yesterday's `final_votes_a/b` and crown the top take |
+| RPC                    | Who                                        | Does                                                                                                         |
+| ---------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `set_daily_debate`     | admin (command-center `DebatePickerPanel`) | Upsert a curated pair for a date, clearing any prior resolution                                              |
+| `pick_daily_debate`    | service role                               | Auto-pick when no one curated (real people excluded — `20260714140939_exclude_real_people_daily_debate.sql`) |
+| `resolve_daily_debate` | service role                               | Freeze yesterday's `final_votes_a/b` and crown the top take                                                  |
 
 The pg_cron job `daily-debate-roll` (00:05 UTC,
 `20260712120000_matchup_takes_daily_debate.sql`) runs resolve then pick, so
 yesterday closes and today opens in one pass. `getYesterdayResult`
 (`src/lib/db/dailyDebate.ts`) reads the frozen split + top take.
 
-**Trap:** the vote hook (`useMatchupVote`) serves *every* matchup surface, and
+**Trap:** the vote hook (`useMatchupVote`) serves _every_ matchup surface, and
 compare pages vote on arbitrary pairs. That's why completion goes through
 `recordDebateCompletionIfDaily` (`src/lib/db/dailies.ts`), which checks the
 voted pair against today's `daily_debate` row — order-insensitively — before
@@ -82,12 +137,12 @@ completion on vote.
 
 `20260716090000_daily_streaks.sql` is the whole backbone:
 
-| Piece | What it is |
-| --- | --- |
-| `user_daily_completions (user_id, day, surface)` | The calendar. Own-row select only; writes are RPC-only |
-| `record_daily_completion(p_surface)` | Auth-required, always stamps the current UTC day — no backfilling |
-| `get_my_daily_streak()` | `{ current, longest, today: {puzzle, debate, team_battle} }` |
-| `get_streaks_at_risk(p_min)` | Service-role only — streaks ending exactly yesterday, nothing yet today |
+| Piece                                            | What it is                                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------------- |
+| `user_daily_completions (user_id, day, surface)` | The calendar. Own-row select only; writes are RPC-only                  |
+| `record_daily_completion(p_surface)`             | Auth-required, always stamps the current UTC day — no backfilling       |
+| `get_my_daily_streak()`                          | `{ current, longest, today: {puzzle, debate, team_battle} }`            |
+| `get_streaks_at_risk(p_min)`                     | Service-role only — streaks ending exactly yesterday, nothing yet today |
 
 `current` counts the consecutive-day island whose last day is today **or
 yesterday** — the standard grace, because today isn't over yet.

@@ -3,8 +3,7 @@
 // Web paints its atmospheric orbs with `radial-gradient(circle, …)`. Native has
 // no such thing in a style, and the two obvious substitutes both fail visibly:
 // a flat `backgroundColor` disc stops at a hard edge, and stacking three
-// translucent discs leaves seams where they meet (DailyGame's `GLOW` comment
-// records that experiment). `react-native-svg`'s RadialGradient is a real
+// translucent discs leaves seams where they meet. `react-native-svg`'s RadialGradient is a real
 // gradient on every platform, so the bloom fades to nothing.
 //
 // Static by design. SpotlightGlow does the same thing with a crossfade for the

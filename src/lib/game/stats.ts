@@ -45,18 +45,3 @@ export interface DailyDistribution {
   losses: number;
   dist: { g: number; c: number }[];
 }
-
-/**
- * Share of today's players you beat: everyone who lost, plus winners who needed
- * more guesses than you. Null when you lost or there aren't enough players yet.
- */
-export function beatPercent(
-  d: DailyDistribution | null,
-  won: boolean,
-  guessCount: number,
-): number | null {
-  if (!won || !d || d.total <= 1) return null;
-  let beaten = d.losses;
-  for (const { g, c } of d.dist) if (g > guessCount) beaten += c;
-  return Math.round((beaten / d.total) * 100);
-}

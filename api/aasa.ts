@@ -45,6 +45,7 @@ const PATHS = [
   '/universe/*',
   '/franchise/*',
   '/play',
+  '/album',
   '/versus',
   '/explore',
   // Deliberately excluded: '/', '/privacy', '/terms', '/support', '/admin/*'.

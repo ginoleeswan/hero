@@ -69,8 +69,8 @@ the whole tree before assuming the pair was the extent of it** — the fix that
 only unified the two files would have left the character page as the one screen
 saying something different.
 
-The placeholder list had spread the same way: four copies, in
-`contribute/missingFields.ts`, `family/parseRelatives.ts`, `game/reveal.ts` and
+The placeholder list had spread the same way: four copies, among them
+`contribute/missingFields.ts`, `family/parseRelatives.ts` and
 `RelatedHeroStrip.tsx`. `missingFields.ts` was the instructive one — its comment
 claimed to use "the same sentinels the character screen treats as empty" while
 knowing only half of them, so a field the reader saw hidden was never offered
@@ -323,7 +323,7 @@ half-frame of skeleton.
     door. A notification with no notification.
 
   Both are DERIVED, not fetched — the date is the date, and the daily's result
-  is already in AsyncStorage (`dh_v3_<date>`, written by `useDailyHero`). That
+  is already in AsyncStorage (`dh_packet_v1_<date>`, written by `useDailyPacket`). That
   is the only reason either is allowed near a splash: it resolves in a couple
   of milliseconds, offline, on the first frame. The ember is held back until
   the read lands rather than shown in the fallback colour and swapped
@@ -572,7 +572,7 @@ into a dozen variants.
 | `src/components/ui/PressScale.tsx`         | any tappable **card/row/tile**                 | bare `Pressable` with no feedback; hand-rolled press springs. Forwards a11y + testID props, so adopting it never costs a label.                                                                                                                                                                                                                                                                                        |
 | `src/components/ui/EmptyState.tsx`         | "nothing here" surfaces                        | plain grey text. `tone` picks the canvas (dark stage / beige paper); `compact` for inline sections.                                                                                                                                                                                                                                                                                                                    |
 | `src/components/ui/SectionHeader.tsx`      | section eyebrow + title (+ "See all")          | eleven different eyebrow sizes and letter-spacings outside `home/`.                                                                                                                                                                                                                                                                                                                                                    |
-| `src/components/ui/Sheet.tsx`              | any bottom sheet                               | `ReportSheet`/`ContributeSheet`/`StatsSheet` each hand-rolled the same Modal + backdrop + grabber + safe-area foot — three backdrop alphas, two grabber colours, and only one remembering to lift above the keyboard. `tone` picks paper/ink and carries the grabber and scrim with it; `avoidKeyboard` opts into the `KeyboardAvoidingView` (it changes layout even with no keyboard, so input-less sheets stay out). |
+| `src/components/ui/Sheet.tsx`              | any bottom sheet                               | `ReportSheet`/`ContributeSheet` and others each hand-rolled the same Modal + backdrop + grabber + safe-area foot — three backdrop alphas, two grabber colours, and only one remembering to lift above the keyboard. `tone` picks paper/ink and carries the grabber and scrim with it; `avoidKeyboard` opts into the `KeyboardAvoidingView` (it changes layout even with no keyboard, so input-less sheets stay out). |
 | `src/components/ui/FloatingBackButton.tsx` | back chevron on a screen with no native header | see the iOS 26 scroll-edge note below.                                                                                                                                                                                                                                                                                                                                                                                 |
 | `src/components/ui/OverscrollBleed.tsx`    | a dark band as the first child of a ScrollView | the beige root showing through on rubber-band. See "Overscroll must never show the canvas" below.                                                                                                                                                                                                                                                                                                                      |
 | `src/lib/nativeMotion.ts`                  | every duration, easing, spring                 | ~25 ad-hoc `withTiming` durations and 6 spring configs.                                                                                                                                                                                                                                                                                                                                                                |
@@ -1228,15 +1228,11 @@ will render a stretched phone at tablet widths until it is. When you touch a
 screen that hasn't been adapted, assume it needs to be, not that it already
 was.
 
-### The daily game goes two-panel
+### The daily game is laid out by one function
 
-`DailyGame`'s wide layout was gated on `isWeb && width >= 960`, so a landscape
-iPad — wider than most laptops the layout was designed for — rendered the phone
-column with a small card marooned in 1194pt. It is a width question, not a
-platform one, so the gate is now width alone. Portrait iPads stay single-column:
-one column suits a tall window, and the two-panel stage needs horizontal room.
-
-The stage's atmosphere (beam, pool, reflection, vignette) is **web-only CSS** —
-gradients, clip paths, blur filters, mask images — so each is applied behind an
-`isWeb` check. On a tablet the layout holds; the theatre lighting does not
-render.
+Every box in the game comes from `src/lib/game/packetLayout.ts`, a pure function
+of the window (width, height, safe areas) with no platform check in it. A tall
+window puts the words under the packet; a wide one flanks the packet with them.
+It is a question of shape rather than width, so a landscape iPad and a laptop
+agree, and `__tests__/lib/game/packetLayout.test.ts` holds ten screen sizes to
+the same margins.

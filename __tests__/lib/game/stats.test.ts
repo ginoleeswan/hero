@@ -1,10 +1,4 @@
-import {
-  EMPTY_STATS,
-  recordStats,
-  winPct,
-  beatPercent,
-  type DailyDistribution,
-} from '../../../src/lib/game/stats';
+import { EMPTY_STATS, recordStats, winPct } from '../../../src/lib/game/stats';
 
 describe('recordStats', () => {
   it('tallies a win into the distribution and is idempotent per day', () => {
@@ -23,27 +17,5 @@ describe('recordStats', () => {
     expect(b.wins).toBe(1);
     expect(b.dist[1]).toBe(1);
     expect(winPct(b)).toBe(50);
-  });
-});
-
-describe('beatPercent', () => {
-  const dist: DailyDistribution = {
-    total: 10,
-    wins: 7,
-    losses: 3,
-    dist: [
-      { g: 1, c: 1 },
-      { g: 2, c: 2 },
-      { g: 3, c: 4 },
-    ],
-  };
-  it('counts losers + slower winners as beaten', () => {
-    // won in 2: beat the 3 losers + the 4 who took 3 guesses = 7/10
-    expect(beatPercent(dist, true, 2)).toBe(70);
-  });
-  it('is null on a loss or with too few players', () => {
-    expect(beatPercent(dist, false, 4)).toBeNull();
-    expect(beatPercent({ total: 1, wins: 1, losses: 0, dist: [] }, true, 1)).toBeNull();
-    expect(beatPercent(null, true, 2)).toBeNull();
   });
 });

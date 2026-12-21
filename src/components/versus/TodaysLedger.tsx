@@ -61,7 +61,7 @@ export function TodaysLedger({
       key: 'puzzle',
       label: 'Guess',
       icon: 'help-circle',
-      note: 'Six guesses',
+      note: 'Five clues, one hero',
       onPress: onPuzzle,
     },
   ];
