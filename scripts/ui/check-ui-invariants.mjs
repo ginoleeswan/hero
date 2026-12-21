@@ -57,7 +57,7 @@ const parseColor = (raw) => {
 // ── deliberate exceptions ───────────────────────────────────────────────────
 // `file:styleKeyOrLine` → why. Keep these few and keep the reasons real.
 const ALLOW = {
-  'app/(tabs)/explore.web.tsx:backdropName':
+  'src/components/web/home/PortraitStripSpotlight.tsx:backdropName':
     'Colossal ghost watermark behind the feed — decorative type, exempt under WCAG 1.4.3.',
   'src/components/web/home/HomeFooter.tsx:wordmarkBackdrop':
     'Ghost wordmark behind the footer — decorative.',

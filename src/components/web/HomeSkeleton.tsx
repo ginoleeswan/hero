@@ -4,7 +4,7 @@ import { COLORS, pageGutter } from '../../constants/colors';
 import { spotlightLayout } from '../../constants/spotlightLayout';
 import { TOPBAR_HEIGHT } from './TopBar';
 
-// Matches MOBILE_STAGE_TOP in explore.web.tsx — the stage's phone clearance,
+// Matches MOBILE_STAGE_TOP in home/SpotlightPlate.tsx — the stage's phone clearance,
 // which the bleeding masthead cancels.
 const MOBILE_STAGE_TOP = TOPBAR_HEIGHT - 4;
 
