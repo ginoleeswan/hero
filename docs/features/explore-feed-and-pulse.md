@@ -80,6 +80,41 @@ Rows that were built for Explore and then cut in the curation pass are
 catalogued in `docs/parked-explore-modules.md` — check there before rebuilding
 an "Origins" wall or an era timeline from scratch.
 
+### Web file map
+
+The web route (`app/(tabs)/explore.web.tsx`) is a composition layer. It calls
+`useExploreData`, owns the page's hooks and navigation handlers, and lists the
+sections in scroll order inside their `Reveal`s. Data flows down as props; there
+is no context. Props that come from the feed are typed with
+`Pick<ExploreData, …>`.
+
+Everything lives in `src/components/web/home/`. The files the route is built
+from:
+
+| File                                  | What it renders                                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `ArrivalLead.tsx`                     | the character whose social post brought this visitor in                                               |
+| `PortraitStripSpotlight.tsx`          | the billboard: owns the active index, autoplay, pause and swipe, and picks the layout below           |
+| `SpotlightPlate.tsx`                  | billboard under 720px — the full-bleed plate; owns its CSS keyframes and `MOBILE_STAGE_TOP`           |
+| `SpotlightStrip.tsx`                  | billboard from 720px — the card deck and its width morph                                              |
+| `SpotlightPanel.tsx`                  | billboard from 720px — the glass info panel, stat chips, CTA and dots                                 |
+| `PublisherPods.tsx`                   | publisher doorways                                                                                    |
+| `EngageRow.tsx`                       | `TodaysMatchup` beside the `DailyChallengeBanner`                                                     |
+| `PulseTicker.tsx`, `RightNowBand.tsx` | the ticker strip and the dark editorial band                                                          |
+| `HomeRow.tsx`                         | a carousel rail (Jump Back In, Picked For You, Newly Added, Your Favourites): hover arrows and header |
+| `RowCard.tsx`                         | the rail's portrait card; owns `ROW_CARD_HEIGHT`                                                      |
+| `HallOfFame.tsx`                      | Most Iconic                                                                                           |
+| `LibrarySection.tsx`                  | "Browse the Universe" heading + `CategoryBrowseGrid`                                                  |
+| `ArenaSection.tsx`                    | "Greatest Rivalries" heading + `FeaturedRivalry` + the link to `/versus`                              |
+| `FavouritesInvite.tsx`                | what fills the favourites slot when the shelf is empty                                                |
+| `HomeFooter.tsx`                      | the closing ink footer                                                                                |
+| `sectionStyles.tsx`                   | the chapter heading shared by the Library and Arena sections                                          |
+
+Each file owns the `StyleSheet` for the JSX it renders; a style used by more
+than one file is defined once in `sectionStyles.tsx` (a `.tsx` because
+`yarn check:ui` scans `.tsx` only). The stage, the beige canvas and its seams
+are page layout, so those styles stay in the route.
+
 ### The bounce colours live INSIDE the content
 
 Explore is two-tone at the rubber-band: the top over-scroll reveals the
