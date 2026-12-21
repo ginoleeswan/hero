@@ -120,6 +120,35 @@ directory's requirement crashing the other's functions is exactly the incident
 below. The site-wide brand card is snapshotted to `public/og.png` by
 `scripts/fetch-og-site.mjs`.
 
+### Where `api/` gets its dependencies
+
+`api/` is **not** its own package: there is no package.json inside `api/`, and there
+should not be one. Vercel runs a single `yarn install` (Yarn 4, from the root
+`package.json` and `yarn.lock`) and then bundles each function by tracing its
+imports out of the root `node_modules`. Vercel's docs say the Node builder
+installs from "the package.json closest to the function", so a nested one would
+start a second install, which Yarn 4 refuses in a folder outside the project.
+It would also never reach `/var/task` (see the incident below).
+
+So the root manifest is split by **who loads the package**, not by whether it
+reaches production:
+
+- `dependencies` are what the app bundle or the native binary imports.
+- `devDependencies` are everything else: build tooling, `scripts/`, the Expo
+  config plugins, and the crawler functions. `@vercel/og` (only `api/og`) is
+  here, along with `sharp` (the `withAndroidIconPadding` config plugin and
+  `scripts/brand/`), `dotenv` (`app.config.ts` and `scripts/`), and
+  `node-addon-api`. That last one lets an older `sharp` that `@vercel/og` pulls
+  in fall back to a source build on a machine with a system libvips (added for
+  EAS in `b9b81bc`).
+
+This is safe because every environment that builds or deploys runs a plain
+`yarn install`, and Yarn 4 has no production-only install. That covers Vercel,
+EAS Build, the EAS Update workflow, and CI. Each Vercel build log shows it:
+the function builder reports `Using TypeScript … (local user-provided)`, and
+`typescript` is a devDependency. If an install command ever changes to
+`yarn workspaces focus --production`, these packages have to move back first.
+
 ## The trap: `api/` has two runtimes, and nothing watches it
 
 In July 2026 **every Node function in `api/` was crashing at load in
