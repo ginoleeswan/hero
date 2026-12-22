@@ -47,7 +47,6 @@ export function DuelDock({ b, act, expanded, onToggle, onPrimary, onBack, onRand
               side="A"
               tint={FACTION_A}
               roster={b.aHeroes}
-              synergy={b.synergyA}
               publisher={b.publisherA}
               active={b.active === 'A'}
               onActivate={() => b.setActive('A')}
@@ -66,7 +65,6 @@ export function DuelDock({ b, act, expanded, onToggle, onPrimary, onBack, onRand
                   side="B"
                   tint={FACTION_B}
                   roster={b.bHeroes}
-                  synergy={b.synergyB}
                   publisher={b.publisherB}
                   active={b.active === 'B'}
                   flip
@@ -218,7 +216,6 @@ function ManageSide({
   side,
   tint,
   roster,
-  synergy,
   publisher,
   active,
   flip = false,
@@ -230,7 +227,6 @@ function ManageSide({
   side: Side;
   tint: string;
   roster: PickedHero[];
-  synergy: number;
   publisher: 'marvel' | 'dc' | null;
   active: boolean;
   flip?: boolean;
@@ -246,9 +242,6 @@ function ManageSide({
           <Text style={[s.sideLabel, { color: active ? tint : 'rgba(245,235,220,0.55)' }]}>
             {side === 'A' ? 'Your Squad' : 'Challenger'}
           </Text>
-          {roster.length >= 2 ? (
-            <Text style={[s.syn, { color: tint }]}>SYN +{synergy}%</Text>
-          ) : null}
           {publisher ? (
             <Text style={s.pub}>{publisher === 'dc' ? 'all-DC' : 'all-Marvel'}</Text>
           ) : null}
@@ -343,7 +336,6 @@ const s = StyleSheet.create({
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
-  syn: { fontFamily: 'Nunito_700Bold', fontSize: 10 },
   pub: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 9,

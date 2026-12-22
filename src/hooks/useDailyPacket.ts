@@ -10,6 +10,7 @@
 // the streak and the stats: catching up must not be able to buy back a streak.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useGameSound } from './useGameSound';
 import { track } from '../lib/analytics';
 import { dailyRecordKey } from '../lib/bootSignal';
 import { recordDailyCompletion } from '../lib/db/dailies';
@@ -56,7 +57,6 @@ interface SavedPacket {
 }
 const recordedKey = (date: string) => `dh_rec_v1_${date}`;
 export const ALBUM_KEY = 'dh_album_v1';
-export const SOUND_KEY = 'dh_sound_v1';
 const STREAK_KEY = 'dh_streak_v1';
 const STATS_KEY = 'dh_stats_v2';
 /** The old game's stats. Its totals carry over; its chart counted something else. */
@@ -109,19 +109,18 @@ export function useDailyPacket(requested?: string) {
   const [streak, setStreak] = useState<StreakState>(EMPTY_STREAK);
   const [stats, setStats] = useState<GameStats>(EMPTY_STATS);
   const [album, setAlbum] = useState<Album>({});
-  const [sound, setSound] = useState(true);
+  const { sound, toggleSound } = useGameSound();
   const [distribution, setDistribution] = useState<DailyDistribution | null>(null);
 
   useEffect(() => {
     let active = true;
     const load = async () => {
-      const [packets, saved, streakNow, statsNow, albumNow, soundRaw] = await Promise.all([
+      const [packets, saved, streakNow, statsNow, albumNow] = await Promise.all([
         loadPackets(),
         read(dailyRecordKey(date)),
         loadStreak(),
         loadStats(),
         loadAlbum(),
-        read(SOUND_KEY),
       ]);
       if (!active) return;
       const hero = heroForDate(packets, date);
@@ -134,7 +133,6 @@ export function useDailyPacket(requested?: string) {
       setStreak(streakNow);
       setStats(statsNow);
       setAlbum(albumNow);
-      setSound(soundRaw !== 'false');
       setDistribution(null);
       setLoadedDate(date);
       if (date === today) track('daily_opened', { streak: streakNow.current });
@@ -241,13 +239,6 @@ export function useDailyPacket(requested?: string) {
   );
 
   const giveUp = useCallback(() => void commit({ type: 'open' }), [commit]);
-
-  const toggleSound = useCallback(() => {
-    setSound((on) => {
-      void write(SOUND_KEY, !on);
-      return !on;
-    });
-  }, []);
 
   // Send today's result to the shared pool once, then read back how everyone did.
   const score = resultScore(state);

@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   recordDailyCompletion,
   recordDebateCompletionIfDaily,
-  recordTeamBattleCompletionIfDaily,
   getMyDailyStreak,
   subscribeToDailies,
 } from '../../../src/lib/db/dailies';
@@ -23,18 +22,12 @@ jest.mock('../../../src/lib/db/dailyDebate', () => ({
   getDailyDebate: (...args: unknown[]) => mockGetDailyDebate(...args),
 }));
 
-const mockGetTodaysTeamBattle = jest.fn();
-jest.mock('../../../src/lib/db/teams', () => ({
-  getTodaysTeamBattle: (...args: unknown[]) => mockGetTodaysTeamBattle(...args),
-}));
-
 // AsyncStorage is mapped to its official jest mock by jest.config — cleared
 // between tests so one test's local tick cannot satisfy the next one's read.
 beforeEach(async () => {
   await AsyncStorage.clear();
   mockRpc.mockClear();
   mockGetDailyDebate.mockReset();
-  mockGetTodaysTeamBattle.mockReset();
   mockSession = { user: { id: 'u1' } };
 });
 
@@ -84,17 +77,6 @@ describe('recordDebateCompletionIfDaily', () => {
   it('does nothing when there is no debate row today', async () => {
     mockGetDailyDebate.mockResolvedValue(null);
     await recordDebateCompletionIfDaily('a1', 'b1');
-    expect(mockRpc).not.toHaveBeenCalled();
-  });
-});
-
-describe('recordTeamBattleCompletionIfDaily', () => {
-  it('records only for today’s deterministic pair', async () => {
-    mockGetTodaysTeamBattle.mockResolvedValue({ teamA: { id: 't1' }, teamB: { id: 't2' } });
-    await recordTeamBattleCompletionIfDaily('t2', 't1');
-    expect(mockRpc).toHaveBeenCalledWith('record_daily_completion', { p_surface: 'team_battle' });
-    mockRpc.mockClear();
-    await recordTeamBattleCompletionIfDaily('t1', 't9'); // a draft/deep-linked battle
     expect(mockRpc).not.toHaveBeenCalled();
   });
 });

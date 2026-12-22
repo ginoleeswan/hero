@@ -45,11 +45,11 @@ import { HeroPeek, type PeekHero } from '../../src/components/compare/HeroPeek';
 import { VsBadge } from '../../src/components/compare/VsBadge';
 import { PressScale } from '../../src/components/ui/PressScale';
 import { useBattleBuilder } from '../../src/hooks/useBattleBuilder';
-import { usePresetTeams } from '../../src/hooks/usePresetTeams';
+import { PresetRail } from '../../src/components/versus/PresetRail';
 import { FACTION_A, FACTION_B } from '../../src/components/versus/factionColors';
 import { COLORS, PAPER_TEXT, STAGE_INK } from '../../src/constants/colors';
 import { EYEBROW_TYPE, SEAM } from '../../src/design';
-import { getTeamRoster } from '../../src/lib/db/teams';
+import { getDraftRoster } from '../../src/lib/db/teams';
 import { MAX_SIDE, type PickedHero, type Side } from '../../src/lib/battleBuilderState';
 import type { PublisherFilter, AlignmentFilter } from '../../src/lib/db/heroes/types';
 import { useDebouncedValue } from '../../src/hooks/useDebouncedValue';
@@ -106,7 +106,6 @@ export default function BattleBuilderScreen() {
   const insets = useSafeAreaInsets();
   const topInset = useStableTopInset();
   const b = useBattleBuilder();
-  const { teams } = usePresetTeams();
 
   const [query, setQuery] = useState('');
   const [publisher, setPublisher] = useState<PublisherFilter>('All');
@@ -142,9 +141,8 @@ export default function BattleBuilderScreen() {
     if (side !== b.active) Haptics.selectionAsync();
     b.setActive(side);
   };
-  const pickPreset = async (teamId: string) => {
-    const roster = (await getTeamRoster(teamId, MAX_SIDE)) as PickedHero[];
-    b.fillActive(roster);
+  const pickPreset = async (ids: string[]) => {
+    b.fillActive(await getDraftRoster(ids));
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
   const randomFill = () => {
@@ -202,25 +200,7 @@ export default function BattleBuilderScreen() {
         ))}
       </ScrollView>
 
-      {teams.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={s.railBleed}
-          contentContainerStyle={s.presets}
-        >
-          {teams.slice(0, 10).map((t) => (
-            <Pressable key={t.id} onPress={() => pickPreset(t.id)} style={s.presetPill}>
-              {t.logo_url ? (
-                <Image source={{ uri: t.logo_url }} style={s.presetLogo} contentFit="contain" />
-              ) : null}
-              <Text style={s.presetName} numberOfLines={1}>
-                {t.name}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : null}
+      <PresetRail inset={H_PAD} onPick={pickPreset} />
 
       {/* Education + destination in one quiet line: the gesture hint, and a
           solid tint pill (ink text on the faction colour — raw orange/blue TEXT
@@ -277,7 +257,6 @@ export default function BattleBuilderScreen() {
           side="A"
           tint={FACTION_A}
           roster={b.aHeroes}
-          synergy={b.synergyA}
           armed={b.active === 'A'}
           onArm={() => arm('A')}
           onRemove={remove}
@@ -292,7 +271,6 @@ export default function BattleBuilderScreen() {
           side="B"
           tint={FACTION_B}
           roster={b.bHeroes}
-          synergy={b.synergyB}
           armed={b.active === 'B'}
           onArm={() => arm('B')}
           onRemove={remove}
@@ -406,7 +384,6 @@ function SideRow({
   side,
   tint,
   roster,
-  synergy,
   armed,
   onArm,
   onRemove,
@@ -415,7 +392,6 @@ function SideRow({
   side: Side;
   tint: string;
   roster: PickedHero[];
-  synergy: number;
   armed: boolean;
   onArm: () => void;
   onRemove: (id: string) => void;
@@ -432,9 +408,7 @@ function SideRow({
         <Text style={[s.rowLabel, { color: armed ? tint : 'rgba(245,235,220,0.55)' }]}>
           Side {side}
         </Text>
-        <Text style={s.rowMeta}>
-          {roster.length >= 2 && synergy > 0 ? `+${synergy}%` : `${roster.length}/${MAX_SIDE}`}
-        </Text>
+        <Text style={s.rowMeta}>{`${roster.length}/${MAX_SIDE}`}</Text>
       </View>
 
       <View style={[s.slots, armed ? null : s.slotsIdle]}>
@@ -645,26 +619,6 @@ const s = StyleSheet.create({
     height: 16,
     backgroundColor: 'rgba(41,60,67,0.15)',
     marginHorizontal: 2,
-  },
-
-  presets: { flexDirection: 'row', gap: 8, paddingHorizontal: H_PAD },
-  presetPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 32,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(41,60,67,0.18)',
-    backgroundColor: 'rgba(255,255,255,0.55)',
-  },
-  presetLogo: { width: 16, height: 16 },
-  presetName: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 12,
-    color: PAPER_TEXT.muted,
-    maxWidth: 130,
   },
 
   captionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

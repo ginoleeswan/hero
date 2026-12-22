@@ -1,11 +1,5 @@
-import {
-  heroPowerTotal,
-  buildDreamMatches,
-  buildGoliathMatches,
-  buildTeamMatches,
-} from '../../src/lib/discovery';
+import { heroPowerTotal, buildDreamMatches, buildGoliathMatches } from '../../src/lib/discovery';
 import type { Hero } from '../../src/lib/db/heroes';
-import type { FeaturedTeam } from '../../src/lib/db/teams';
 
 const hero = (id: string, publisher: string | null, total: number): Hero =>
   ({
@@ -21,14 +15,6 @@ const hero = (id: string, publisher: string | null, total: number): Hero =>
     power: 0,
     combat: 0,
   }) as unknown as Hero;
-
-const team = (id: string): FeaturedTeam => ({
-  id,
-  name: id,
-  publisher: 'Marvel',
-  logo_url: null,
-  popularity: 1,
-});
 
 describe('heroPowerTotal', () => {
   it('sums the six stats and treats null as 0', () => {
@@ -71,15 +57,5 @@ describe('buildGoliathMatches', () => {
     expect(out).toHaveLength(1);
     expect(out[0].a.id).not.toBe(out[0].b.id);
     expect(buildGoliathMatches(pool, 5)).toEqual(out);
-  });
-});
-
-describe('buildTeamMatches', () => {
-  it('yields distinct consecutive team pairs', () => {
-    const out = buildTeamMatches([team('avengers'), team('jla'), team('xmen'), team('brood')], 5);
-    expect(out.map((m) => [m.a.id, m.b.id])).toEqual([
-      ['avengers', 'jla'],
-      ['xmen', 'brood'],
-    ]);
   });
 });
