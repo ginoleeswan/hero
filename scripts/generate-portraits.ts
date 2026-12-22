@@ -30,6 +30,7 @@ import { tmpdir } from 'os';
 import { execFileSync } from 'child_process';
 import { createHash } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+import { askForRoom } from './cloudinary/allowance.ts';
 
 import 'dotenv/config';
 
@@ -1014,6 +1015,7 @@ async function phase2(filterHeroId?: string): Promise<void> {
     }
   }
 
+  if (!dryRun) await askForRoom(workingSet.length);
   console.log(`Processing ${workingSet.length} heroes with concurrency=${CONCURRENCY}\n`);
 
   await withConcurrency(workingSet, CONCURRENCY, async (hero, idx) => {

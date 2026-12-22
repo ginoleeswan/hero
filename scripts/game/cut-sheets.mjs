@@ -12,6 +12,8 @@
  * 380 to a sticker and not enough for a phone, so the sheets were enlarged four
  * times (Cloudinary's `e_upscale`, in five pieces, since it refuses anything over
  * 4.2 megapixels) and cut from that. The paintings are kept at `game-stickers/sheets`.
+ * Do not enlarge there again: it costs a hundred conversions a piece, and those 21
+ * sheets used most of a month's allowance. See docs/architecture/images.md.
  */
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
