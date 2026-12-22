@@ -1,5 +1,5 @@
-// The week as a sticker chart: seven days, three games a day, a sticker in every
-// slot that has been played. Pure. What it is built from is already on the
+// The week as a chart: seven days, three games a day, and every slot filled in
+// once it has been played. Pure. What it is built from is already on the
 // device, so the chart is right for somebody who has never signed in.
 import {
   clashFor,
@@ -22,27 +22,31 @@ const DAY_MS = 86_400_000;
 export const GAMES = ['packet', 'battle', 'debate'] as const;
 export type Game = (typeof GAMES)[number];
 
-/** Somebody to put in a slot. With `photo`, there is no die-cut sticker of them. */
+/** Somebody to put in a slot. */
 export interface Face {
   id: string;
   name: string;
-  photo?: string | null;
+  /** Their painting, and the colour behind it. A hero you caught is a sticker instead. */
+  art?: string | null;
+  tint?: string;
 }
 
 export interface Slot {
   game: Game;
   /** Rooted path to play it, or to look at it again. */
   href: string;
-  /** Played: there is a sticker in it. */
+  /** Played, so it is filled in. */
   done: boolean;
-  /** The sticker when it is done, and who is printed on the page until then. */
+  /** The hero you caught, or the two who are up against each other. */
   faces: Face[];
+  /** Which of the two you were with, once it is done. */
+  mine: 0 | 1 | null;
   /** A sealed packet is printed as itself: who is inside is the question. */
   packet: PacketHero | null;
   /** The packet was opened without naming them, so there is a gap in their shape. */
   away: boolean;
   finish: Finish;
-  /** One line under the sticker. */
+  /** One line underneath. */
   note: string | null;
   /** The whole slot, read aloud. */
   label: string;
@@ -120,23 +124,30 @@ export function clashResult(squads: [Squad, Squad], saved: SavedClash | undefine
   return { mine, theirs, score };
 }
 
-const face = (f: { id: string; name: string }): Face => ({ id: f.id, name: f.name });
+const caught = (h: PacketHero): Face => ({ id: h.id, name: h.name });
+const captain = ({ fighters: [f] }: Squad): Face => ({
+  id: f.id,
+  name: f.name,
+  art: f.art,
+  tint: f.tint,
+});
 
 function packetSlot(date: string, today: boolean, input: WeekInput): Slot | null {
   const hero = input.packets && heroForDate(input.packets, date);
   if (!hero) return null;
   const entry = input.album[date];
-  const caught = !!entry?.finish;
+  const named = !!entry?.finish;
   return {
     game: 'packet',
     href: today ? '/play' : `/play?date=${date}`,
-    done: caught,
-    faces: entry ? [face(hero)] : [],
+    done: named,
+    faces: entry ? [caught(hero)] : [],
+    mine: null,
     packet: entry ? null : hero,
-    away: !!entry && !caught,
+    away: !!entry && !named,
     finish: entry?.finish ?? 'plain',
-    note: entry ? (caught ? hero.name : 'Got away') : null,
-    label: caught
+    note: entry ? (named ? hero.name : 'Got away') : null,
+    label: named
       ? `Guess the Hero. You named ${hero.name}`
       : entry
         ? `Guess the Hero. ${hero.name} got away`
@@ -151,6 +162,7 @@ function battleSlot(date: string, today: boolean, input: WeekInput): Slot {
   const base = {
     game: 'battle' as const,
     href: today ? '/versus/team/today' : `/versus/team/${clashSlug(squads)}`,
+    faces: squads.map(captain),
     packet: null,
     away: false,
     finish: 'plain' as Finish,
@@ -159,7 +171,7 @@ function battleSlot(date: string, today: boolean, input: WeekInput): Slot {
     return {
       ...base,
       done: false,
-      faces: squads.map((s) => face(s.fighters[0])),
+      mine: null,
       note: null,
       label: `Team battle. ${pair}, still open`,
     };
@@ -169,7 +181,7 @@ function battleSlot(date: string, today: boolean, input: WeekInput): Slot {
   return {
     ...base,
     done: true,
-    faces: [face(result.mine.fighters[0])],
+    mine: result.mine === squads[0] ? 0 : 1,
     finish: mine === 5 ? 'gold' : 'plain',
     note: `${word} ${mine}–${theirs}`,
     label: `Team battle. ${pair}. You ${word.toLowerCase()} ${mine} to ${theirs} with ${result.mine.name}`,
@@ -178,18 +190,20 @@ function battleSlot(date: string, today: boolean, input: WeekInput): Slot {
 
 function debateSlot(debate: WeekDebate): Slot {
   const { a, b, picked } = debate;
-  const mine = picked === a.id ? a : picked === b.id ? b : null;
+  const mine = picked === a.id ? 0 : picked === b.id ? 1 : null;
+  const said = mine === null ? null : [a, b][mine].name;
   return {
     game: 'debate',
     href: `/compare/${a.id}/${b.id}`,
     done: mine !== null,
-    faces: mine ? [mine] : [a, b],
+    faces: [a, b],
+    mine,
     packet: null,
     away: false,
     finish: 'plain',
-    note: mine ? mine.name : null,
-    label: mine
-      ? `Debate. ${a.name} against ${b.name}. You said ${mine.name}`
+    note: said,
+    label: said
+      ? `Debate. ${a.name} against ${b.name}. You said ${said}`
       : `Debate. ${a.name} against ${b.name}, still open`,
   };
 }
@@ -217,15 +231,16 @@ export function buildWeek(input: WeekInput): WeekDay[] {
   });
 }
 
-export const stickersOn = (week: WeekDay[]): number =>
+/** How many slots have been filled in. */
+export const playedIn = (week: WeekDay[]): number =>
   week.reduce((n, d) => n + d.slots.filter((s) => s.done).length, 0);
 
 /** The line under the title. */
 export function weekLine(week: WeekDay[]): string {
-  const got = stickersOn(week);
+  const got = playedIn(week);
   const all = week.reduce((n, d) => n + d.slots.length, 0);
   const left = week[0]?.slots.filter((s) => !s.done && !s.away).length ?? 0;
-  if (got === 0) return 'Three games a day. Play one and its sticker goes on the chart.';
+  if (got === 0) return 'Three games a day. Play one and it fills in below.';
   if (got === all) return 'Every slot filled. That is a perfect week.';
   if (left === 0) return 'All done today. The gaps are still open.';
   return left === 1 ? 'One left today.' : `${left === 2 ? 'Two' : 'Three'} left today.`;

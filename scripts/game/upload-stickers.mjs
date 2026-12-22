@@ -1,12 +1,14 @@
 /**
- * Upload the Guess the Hero stickers to Cloudinary.
+ * Upload the games' cut-outs to Cloudinary.
  *
  *   node scripts/game/upload-stickers.mjs <dir> [--overwrite]
  *
- * <dir> holds `hero/<heroId>.webp` (a character die-cut from its own portrait)
- * and `clue/<name>.webp` (the generic clue stickers). They land at
- * `game-stickers/hero/<heroId>` and `game-stickers/clue/<name>`, which is where
- * `src/lib/game/packets.ts` builds its URLs from.
+ * <dir> holds any of `hero/<heroId>.webp` (a character die-cut from its own
+ * portrait), `clue/<name>.webp` (every other sticker), `vs/<kind>-<piece>.webp`
+ * (from `cut-vs.mjs`), `icon/<name>.webp` (a sticker with no white border, for
+ * use as a small label) and `figure/<heroId>.webp` (a character with no border).
+ * They land at `game-stickers/hero`, `game-stickers/clue`, `game-stickers/versus`,
+ * `game-icons` and `game-figures/hero`, where the app builds its URLs from.
  *
  * Without --overwrite an image that is already hosted is left alone, so a run
  * that stopped half way can simply be run again.
@@ -26,10 +28,17 @@ if (!dir || !cloud || !key || !secret) {
   console.error('Usage: node --env-file=.env.local scripts/game/upload-stickers.mjs <dir>');
   process.exit(1);
 }
+const FOLDER = {
+  hero: 'game-stickers/hero',
+  clue: 'game-stickers/clue',
+  vs: 'game-stickers/versus',
+  icon: 'game-icons',
+  figure: 'game-figures/hero',
+};
 const overwrite = String(flag === '--overwrite');
 
 async function upload(kind, file) {
-  const publicId = `game-stickers/${kind}/${file.replace(/\.webp$/, '')}`;
+  const publicId = `${FOLDER[kind]}/${file.replace(/\.webp$/, '')}`;
   const timestamp = Math.floor(Date.now() / 1000);
   const signature = createHash('sha256')
     .update(
@@ -55,8 +64,8 @@ async function upload(kind, file) {
 }
 
 const queue = [];
-for (const kind of ['hero', 'clue']) {
-  for (const file of await readdir(join(dir, kind))) {
+for (const kind of Object.keys(FOLDER)) {
+  for (const file of await readdir(join(dir, kind)).catch(() => [])) {
     if (file.endsWith('.webp')) queue.push([kind, file]);
   }
 }

@@ -1,19 +1,22 @@
 // Where everything on the debate stage goes, as numbers, so the balance is
 // something a test can check (the packet and the battle do the same).
 //
-// The two stand nose to nose about the centre line. The six tests wait in a row
-// under them, and when a side is picked each one goes over to whoever wins it:
-// out beside them on a wide screen, underneath on a phone.
+// One picture, shared: the two paintings meet along a slanted edge in the
+// middle of it, names along the bottom. The six tests wait in a row underneath,
+// and when a side is picked each one is stuck on the painting of whoever wins
+// it, down the outside edge, behind their head. The row it leaves is where the
+// button comes.
 import type { Box } from '../game/packetLayout';
+import { FLAME_LINE, fitNames } from '../game/fit';
+import { vsBox } from './painting';
 
 export interface DebateLayoutInput {
+  names: readonly [string, string];
   width: number;
   /** The window's, not the stage's. */
   height: number;
   /** Already taken at the top: the site header, or the notch. */
   top: number;
-  /** Width over height of each sticker. */
-  shapes: [number, number];
   /** Tests on show, and how many each side takes. */
   tests: number;
   wins: [number, number];
@@ -26,151 +29,189 @@ export interface DebateLayout {
   titleSize: number;
   title: Box;
   line: Box;
-  shots: [Box, Box];
+  /** The two paintings. */
+  panel: Box & { radius: number };
   names: [Box, Box];
+  /** How far above the panel the two heads come out over the top of it. */
+  pop: number;
   nameSize: number;
-  /** The sticker and its label, at full size. Every cell is one of these. */
+  nameLines: [number, number];
+  /** The VS, on the centre line, clear of both faces and both names. */
+  vs: Box;
+  /** A test's sticker and its label. Every cell is one of these. */
   cell: { w: number; h: number; art: number };
   /** Before a side is picked. */
   row: Box[];
   /** Afterwards, by side and then in the order they were won. */
   won: [Box[], Box[]];
-  /** The button, once there is one. */
+  /** The buttons, once there are any. */
   foot: Box;
 }
 
 const WIDE_FROM = 900;
-/** Most stickers are about this shape. The stage's height must not wait for theirs. */
-const SHAPE = 0.72;
+/** How much smaller a name is set when it takes two lines. */
+const STACKED = 0.82;
 
 const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-/** `n` cells in rows of `across`, centred on `cx`, the last row centred too. */
-function grid(n: number, across: number, cx: number, y: number, w: number, h: number): Box[] {
-  return Array.from({ length: n }, (_, i) => {
-    const row = Math.floor(i / across);
-    const inRow = Math.min(across, n - row * across);
-    return box(cx + ((i % across) - inRow / 2) * w, y + row * h, w, h);
-  });
+/** `n` cells in one row, centred on `cx`. */
+const line = (n: number, cx: number, y: number, w: number, h: number): Box[] =>
+  Array.from({ length: n }, (_, i) => box(cx + (i - n / 2) * w, y, w, h));
+
+/**
+ * What a side has won, standing on `floor` at the outside edge of the panel. A
+ * second column only if one will not go in the height there is. Given for the
+ * left; the right is its mirror image.
+ */
+function column(
+  n: number,
+  edge: number,
+  room: number,
+  floor: number,
+  cell: { w: number; h: number },
+): Box[] {
+  const deep = Math.max(1, Math.floor(room / cell.h));
+  const across = Math.ceil(n / deep);
+  const rows = Math.ceil(n / across);
+  return Array.from({ length: n }, (_, i) =>
+    box(
+      edge + (i % across) * cell.w,
+      floor - (rows - Math.floor(i / across)) * cell.h,
+      cell.w,
+      cell.h,
+    ),
+  );
 }
 
 export function debateLayout(input: DebateLayoutInput): DebateLayout {
   return input.width >= WIDE_FROM ? wideLayout(input) : tallLayout(input);
 }
 
-/** The pair, equally far from the centre line, standing on `floor`. */
-function pair(
-  width: number,
-  floor: number,
-  h: number,
-  gap: number,
-  most: number,
-  shapes: [number, number],
-): [Box, Box] {
-  const size = (ar: number) => {
-    const w = Math.min(most, h * ar);
-    return { w, h: w / ar };
-  };
-  const [a, b] = [size(shapes[0]), size(shapes[1])];
+function place(
+  { width, tests, wins, names: called }: DebateLayoutInput,
+  panel: Box,
+  name: { inset: number; size: number; foot: number },
+  cell: { w: number; h: number; art: number },
+  /** How big the VS is, and how far below the paintings it hangs. */
+  crest: { w: number; drop: number },
+) {
   const cx = width / 2;
-  return [box(cx - gap / 2 - a.w, floor - a.h, a.w, a.h), box(cx + gap / 2, floor - b.h, b.w, b.h)];
+  // One either side of the VS.
+  const nameW = panel.w / 2 - name.inset - crest.w / 2 - 10;
+  const { size: nameSize, lines: nameLines } = fitNames(
+    called,
+    nameW,
+    name.size,
+    name.size * STACKED,
+  );
+  const [tallA, tallB] = nameLines.map((n) => Math.ceil(n * nameSize * FLAME_LINE));
+  const nameFloor = panel.y + panel.h - name.foot;
+  const names: [Box, Box] = [
+    box(panel.x + name.inset, nameFloor - tallA, nameW, tallA),
+    box(panel.x + panel.w - name.inset - nameW, nameFloor - tallB, nameW, tallB),
+  ];
+  // The sticker, not the space its label needs, lines up with the name.
+  const edge = names[0].x - (cell.w - cell.art) / 2 + 2;
+  const ceiling = panel.y + 12;
+  // Level with each other, whichever name is the taller.
+  const nameTop = Math.min(names[0].y, names[1].y) - 8;
+  const stuck = (n: number) => column(n, edge, nameTop - ceiling, nameTop, cell);
+  const won: [Box[], Box[]] = [
+    stuck(wins[0]),
+    stuck(wins[1]).map((b) => ({ ...b, x: width - b.x - b.w })),
+  ];
+  const seat = vsBox(panel.w, crest.w, panel.h + crest.drop);
+  return {
+    names,
+    nameSize,
+    nameLines,
+    won,
+    vs: { ...seat, x: panel.x + seat.x, y: panel.y + seat.y },
+    row: (y: number, w: number) => line(tests, cx, y, w, cell.h),
+  };
 }
 
-function wideLayout({ width, height, top, shapes, tests, wins }: DebateLayoutInput): DebateLayout {
-  const room = clamp(height - 72, 600, 880);
-  // A laptop has room for three rows of these only if they are smaller.
-  const cell = room < 720 ? { w: 84, h: 72, art: 46 } : { w: 96, h: 92, art: 64 };
-  const words = 660;
-  const title = box((width - words) / 2, top + 14, words, 62);
+function wideLayout(input: DebateLayoutInput): DebateLayout {
+  const { width, height, top } = input;
+  const room = clamp(height - 40, 600, 900);
+  const small = room < 760;
+  const cell = small ? { w: 82, h: 70, art: 46 } : { w: 96, h: 90, art: 64 };
+  const words = 720;
+  const title = box((width - words) / 2, top + (small ? 8 : 14), words, 62);
   const line = box(title.x, title.y + title.h, words, 26);
-  const ceiling = line.y + line.h + 20;
-  // Room outside each of them for two columns of what they win.
-  const side = 36 + cell.w * 2 + 24;
-  const gap = 24;
-  const most = Math.min((width - side * 2 - gap) / 2, 480);
-  const nameH = 46;
-  const under = 10 + nameH + 16 + cell.h + 30;
-  // On a tall window they run out of width first, and the stage stops with them.
-  const full = Math.min(room, Math.round(ceiling + most / SHAPE + under));
-  const band = box(0, full - 30 - cell.h, width, cell.h);
-  const nameY = band.y - 16 - nameH;
-  const floor = nameY - 10;
-  const h = floor - ceiling;
-  const shots = pair(width, floor, h, gap, most, shapes);
-  // Centred under each of them, and no wider than reaches the centre line.
-  const names = shots.map((s) => {
-    const cx = s.x + s.w / 2;
-    const w = Math.min(width / 2 - side, Math.abs(width / 2 - cx) * 2 - 12);
-    return box(cx - w / 2, nameY, w, nameH);
-  }) as [Box, Box];
-  const won = wins.map((n, i) => {
-    const s = shots[i];
-    const cx = i === 0 ? s.x - 36 - cell.w : s.x + s.w + 36 + cell.w;
-    const across = n > 3 ? 2 : 1;
-    const deep = Math.ceil(n / across) * (cell.h + 10);
-    const mid = (ceiling + floor) / 2;
-    return grid(n, across, cx, mid - deep / 2 + 5, cell.w, cell.h + 10).map((c) => ({
-      ...c,
-      h: cell.h,
-    }));
-  }) as [Box[], Box[]];
+  const pop = small ? 34 : 50;
+  const y = line.y + line.h + pop + 2;
+  // The VS hangs over the bottom edge, and what comes next makes room for it.
+  const drop = small ? 16 : 24;
+  const gap = drop + 8;
+  const under = gap + cell.h + (small ? 14 : 22);
+  const most = Math.min(width - 64, 1160);
+  // Any wider for its height and the paintings are cropped to a strip of face.
+  const h = Math.min(room - under - y, most / 1.7);
+  const w = Math.min(most, h * 1.66);
+  const panel = { ...box((width - w) / 2, y, w, h), radius: 24 };
+  const { row, ...placed } = place(input, panel, { inset: 28, size: 40, foot: 20 }, cell, {
+    w: clamp(h * 0.36, 104, 176),
+    drop,
+  });
+  const band = panel.y + panel.h + gap;
   return {
     wide: true,
-    height: full,
+    height: Math.round(panel.y + panel.h + under),
     titleSize: 50,
     title,
     line,
-    shots,
-    names,
-    nameSize: 38,
+    panel,
+    ...placed,
+    pop,
     cell,
-    row: grid(tests, tests, width / 2, band.y, cell.w + 8, cell.h),
-    won,
-    foot: box((width - 360) / 2, band.y + (band.h - 52) / 2, 360, 52),
+    row: row(band, cell.w + 8),
+    foot: box((width - 360) / 2, band + (cell.h - 52) / 2, 360, 52),
   };
 }
 
-function tallLayout({ width, height, top, shapes, tests, wins }: DebateLayoutInput): DebateLayout {
+function tallLayout(input: DebateLayoutInput): DebateLayout {
+  const { width, height, top } = input;
   const tablet = width >= 600;
   const margin = tablet ? 40 : 14;
-  const titleSize = tablet ? 50 : 38;
   const title = box(margin, top + (tablet ? 24 : 8), width - margin * 2, tablet ? 62 : 48);
   const line = box(margin, title.y + title.h, width - margin * 2, tablet ? 28 : 24);
-  const gap = tablet ? 20 : 10;
-  const nameH = tablet ? 48 : 34;
-  const cellW = Math.min((width / 2 - margin - gap / 2) / 3, tablet ? 100 : 64);
-  const cell = tablet ? { w: cellW, h: 96, art: 68 } : { w: cellW, h: 62, art: 42 };
+  const cell = tablet
+    ? { w: 96, h: 92, art: 66 }
+    : { w: Math.min(62, (width - 12) / 6), h: 60, art: 40 };
   const footH = tablet ? 56 : 48;
-  const ceiling = line.y + line.h + (tablet ? 24 : 14);
-  const under = nameH + 12 + cell.h * 2 + 8 + footH + 20;
-  const most = (width - margin * 2 - gap) / 2;
-  // Show the top of the next thing on the page, but never at the stickers' expense.
-  const h = Math.min(most / SHAPE, Math.max(170, height - 36 - ceiling - under));
-  const floor = ceiling + h;
-  const shots = pair(width, floor, h, gap, most, shapes);
-  const nameY = floor + 6;
-  const names = shots.map((_, i) =>
-    box(i === 0 ? margin : width / 2 + gap / 2, nameY, most, nameH),
-  ) as [Box, Box];
-  const zone = nameY + nameH + 6;
-  const foot = box(margin, zone + cell.h * 2 + 8, width - margin * 2, footH);
-  const won = wins.map((n, i) => grid(n, 3, names[i].x + names[i].w / 2, zone, cell.w, cell.h)) as [
-    Box[],
-    Box[],
-  ];
+  const pop = tablet ? 54 : 0;
+  const y = line.y + line.h + (pop || 12);
+  // The VS hangs over the bottom edge, and what comes next makes room for it.
+  const drop = tablet ? 26 : 16;
+  const gap = drop + 6;
+  const under = gap + cell.h + 16;
+  // Right to the edges of a phone. A tablet has margins to spare.
+  const side = tablet ? 28 : 0;
+  const w = width - side * 2;
+  // Show the top of the next thing on the page, but never at the paintings' expense.
+  const h = clamp(height - 32 - y - under, 230, w * 1.14);
+  const panel = { ...box(side, y, w, h), radius: tablet ? 24 : 0 };
+  const { row, ...placed } = place(
+    input,
+    panel,
+    tablet ? { inset: 26, size: 38, foot: 20 } : { inset: 16, size: 25, foot: 14 },
+    cell,
+    { w: tablet ? 190 : clamp(h * 0.3, 92, width * 0.33), drop },
+  );
+  const band = panel.y + panel.h + gap;
   return {
     wide: false,
-    height: foot.y + footH + 20,
-    titleSize,
+    height: Math.round(panel.y + panel.h + under),
+    titleSize: tablet ? 50 : 38,
     title,
     line,
-    shots,
-    names,
-    nameSize: tablet ? 38 : 23,
+    panel,
+    ...placed,
+    pop,
     cell,
-    row: grid(tests, tests, width / 2, zone + (foot.y + footH - zone - cell.h) / 2, cell.w, cell.h),
-    won,
-    foot,
+    row: row(band, cell.w),
+    foot: box(margin, band + (cell.h - footH) / 2, width - margin * 2, footH),
   };
 }

@@ -1,4 +1,5 @@
 import { debateLayout, type DebateLayout } from '../../../src/lib/debate/debateLayout';
+import { flameWidth } from '../../../src/lib/game/fit';
 import type { Box } from '../../../src/lib/game/packetLayout';
 
 const SCREENS: [string, number, number, number][] = [
@@ -22,10 +23,11 @@ const SPLITS: [number, number][] = [
   [1, 5],
   [2, 2],
 ];
-const SHAPES: [number, number][] = [
-  [0.7, 0.7],
-  [0.52, 0.95],
-  [1.1, 0.6],
+
+const NAMES: [string, string][] = [
+  ['Aquaman', 'Colossus'],
+  ['Bane', 'Martian Manhunter'],
+  ['Contessa Erica Alexandra Del Portenza', 'Q'],
 ];
 
 const apart = (a: Box, b: Box) =>
@@ -33,34 +35,35 @@ const apart = (a: Box, b: Box) =>
   b.x + b.w <= a.x + 0.5 ||
   a.y + a.h <= b.y + 0.5 ||
   b.y + b.h <= a.y + 0.5;
+const within = (inner: Box, outer: Box) =>
+  inner.x >= outer.x - 0.5 &&
+  inner.x + inner.w <= outer.x + outer.w + 0.5 &&
+  inner.y >= outer.y - 0.5 &&
+  inner.y + inner.h <= outer.y + outer.h + 0.5;
 const middle = (b: Box) => b.x + b.w / 2;
 
 describe.each(SCREENS)('the debate on a %s', (_name, width, height, top) => {
-  const all: DebateLayout[] = SHAPES.flatMap((shapes) =>
-    SPLITS.map((wins) => debateLayout({ width, height, top, shapes, tests: 6, wins })),
+  const all: DebateLayout[] = NAMES.flatMap((names) =>
+    SPLITS.map((wins) => debateLayout({ names, width, height, top, tests: 6, wins })),
   );
 
   it('keeps everything on the stage', () => {
     for (const l of all) {
-      for (const b of [...l.shots, ...l.names, ...l.row, ...l.won.flat(), l.title, l.foot]) {
-        expect(b.x).toBeGreaterThanOrEqual(-0.5);
-        expect(b.x + b.w).toBeLessThanOrEqual(width + 0.5);
-        expect(b.y).toBeGreaterThanOrEqual(top);
-        expect(b.y + b.h).toBeLessThanOrEqual(l.height + 0.5);
-      }
+      const stage = { x: 0, y: top, w: width, h: l.height - top };
+      const boxes = [l.title, l.line, l.panel, ...l.names, ...l.row, ...l.won.flat(), l.foot];
+      expect(boxes.filter((b) => !within(b, stage))).toEqual([]);
     }
   });
 
-  it('stands the two of them equally far from the centre line, on one floor', () => {
-    for (const { shots } of all) {
-      const [a, b] = shots;
-      expect(width / 2 - (a.x + a.w)).toBeCloseTo(b.x - width / 2, 5);
-      expect(a.y + a.h).toBeCloseTo(b.y + b.h, 5);
+  it('keeps the names and what has been won on the paintings', () => {
+    for (const l of all) {
+      expect([...l.names, ...l.won.flat()].filter((b) => !within(b, l.panel))).toEqual([]);
     }
   });
 
-  it('centres the row of tests and the button', () => {
-    for (const { row, foot } of all) {
+  it('centres the paintings, the row of tests and the button', () => {
+    for (const { panel, row, foot } of all) {
+      expect(middle(panel)).toBeCloseTo(width / 2, 5);
       expect((row[0].x + row[5].x + row[5].w) / 2).toBeCloseTo(width / 2, 5);
       expect(middle(foot)).toBeCloseTo(width / 2, 5);
     }
@@ -68,29 +71,55 @@ describe.each(SCREENS)('the debate on a %s', (_name, width, height, top) => {
 
   it('never puts one thing on top of another', () => {
     for (const l of all) {
-      const before = [l.title, l.line, ...l.shots, ...l.names, ...l.row];
-      const after = [l.title, l.line, ...l.shots, ...l.names, ...l.won.flat(), l.foot];
-      for (const set of [before, after]) {
+      const before = [l.title, l.line, l.panel, ...l.row];
+      const after = [l.title, l.line, l.panel, l.foot];
+      const onPaintings = [...l.names, ...l.won.flat()];
+      for (const set of [before, after, onPaintings]) {
         set.forEach((a, i) => set.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
       }
     }
   });
 
-  it('mirrors what each side wins', () => {
-    const l = debateLayout({ width, height, top, shapes: [0.7, 0.7], tests: 6, wins: [3, 3] });
-    l.won[0].forEach((_, i) => {
-      // Both read left to right, so the mirror of a row is the row, not each cell.
-      const row = Math.floor(i / 3) * 3;
-      const [a, b] = l.wide ? [l.won[0][i], l.won[1][i]] : [l.won[0][row + 1], l.won[1][row + 1]];
-      expect(width / 2 - middle(a)).toBeCloseTo(middle(b) - width / 2, 5);
+  it('keeps the VS clear of both names and of the row under it', () => {
+    for (const l of all) {
+      expect(middle(l.vs)).toBeCloseTo(width / 2, 5);
+      for (const b of [...l.names, ...l.row]) expect(apart(l.vs, b)).toBe(true);
+    }
+  });
+
+  it('gives a name enough room for its size', () => {
+    all.forEach((l, i) => {
+      const names = NAMES[Math.floor(i / SPLITS.length)];
+      names.forEach((name, side) => {
+        const lines = l.nameLines[side];
+        expect(flameWidth(name) * l.nameSize).toBeLessThanOrEqual(l.names[side].w * lines);
+        expect(l.names[side].h / lines).toBeGreaterThanOrEqual(l.nameSize * 1.22);
+      });
     });
   });
 
-  it('is the same height whoever is on it', () => {
+  it('mirrors what each side wins', () => {
+    const l = debateLayout({ names: NAMES[0], width, height, top, tests: 6, wins: [3, 3] });
+    l.won[0].forEach((a, i) => {
+      const b = l.won[1][i];
+      expect(width / 2 - middle(a)).toBeCloseTo(middle(b) - width / 2, 5);
+      expect(a.y).toBeCloseTo(b.y, 5);
+    });
+  });
+
+  // Whoever is standing there is more use than what they have won.
+  it('leaves the middle of each painting clear', () => {
+    for (const { panel, won } of all) {
+      for (const b of won[0]) expect(b.x + b.w).toBeLessThan(panel.x + panel.w * 0.36);
+      for (const b of won[1]) expect(b.x).toBeGreaterThan(panel.x + panel.w * 0.64);
+    }
+  });
+
+  it('is the same height however it goes', () => {
     expect(new Set(all.map((l) => l.height)).size).toBe(1);
   });
 
-  it('keeps them big enough to be the point', () => {
-    for (const l of all) for (const s of l.shots) expect(s.h).toBeGreaterThan(120);
+  it('keeps the paintings big enough to be the point', () => {
+    for (const { panel } of all) expect(panel.h).toBeGreaterThan(225);
   });
 });

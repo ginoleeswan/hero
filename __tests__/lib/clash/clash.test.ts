@@ -31,6 +31,7 @@ const made = (id: string, rows: number[][]): Squad => ({
     stats,
     tint: '#000',
     ar: 1,
+    art: null,
   })),
 });
 

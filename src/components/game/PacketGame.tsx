@@ -221,7 +221,7 @@ export function PacketGame({ date }: { date?: string }) {
 
   const frame = { width, height, top: area.top };
   const bloom = Math.max(width, height) * 1.5;
-  const glowAt = opened && wide ? layout.end.prize : layout.packet;
+  const glowAt = opened ? layout.end.prize : layout.packet;
   const glow = {
     left: glowAt.x + glowAt.w / 2 - bloom / 2,
     top: glowAt.y + glowAt.h / 2 - bloom / 2,

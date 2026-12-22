@@ -3,6 +3,8 @@
 // soon as the page is and two people on the same day face the same line-up.
 //
 // How to add a squad or change the running order: docs/features/arena-and-matchups.md.
+import { figureOf } from '../game/figures';
+import { CLOUD } from '../game/packets';
 import data from './squads.json';
 
 /** What a round is decided on, in the order the stats are stored. */
@@ -16,10 +18,10 @@ export interface Fighter {
   stats: number[];
   /** The painting's own background, darkened, for the light behind them. */
   tint: string;
-  /** Width over height of the sticker. */
-  ar: number;
-  /** A picture to frame when there is no die-cut sticker of them. */
-  photo?: string | null;
+  /** Width over height of their figure, or null when nobody has cut one out. */
+  ar: number | null;
+  /** Their painting, or the best picture there is of them. */
+  art: string | null;
 }
 
 export interface Squad {
@@ -40,13 +42,26 @@ export interface Plan {
 }
 
 type RawSquad = { id: string; name: string; fighters: string[]; skip?: string };
-const FIGHTERS = data.fighters as Record<string, Omit<Fighter, 'id'>>;
+const FIGHTERS = data.fighters as Record<string, Pick<Fighter, 'name' | 'stats'> & { art: string }>;
+/** Behind anybody whose painting's own colour is not known. */
+export const PLAIN_TINT = '#24424f';
+
+function squadFighter(id: string): Fighter {
+  const { name, stats, art } = FIGHTERS[id];
+  return {
+    id,
+    name,
+    stats,
+    ...(figureOf(id) ?? { ar: null, tint: PLAIN_TINT }),
+    art: `${CLOUD}/${art}`,
+  };
+}
 
 export const SQUADS: Squad[] = (data.squads as RawSquad[]).map((s) => ({
   id: s.id,
   name: s.name,
   skip: s.skip as Test | undefined,
-  fighters: s.fighters.map((id) => ({ id, ...FIGHTERS[id] })),
+  fighters: s.fighters.map(squadFighter),
 }));
 const BY_ID = new Map(SQUADS.map((s) => [s.id, s]));
 

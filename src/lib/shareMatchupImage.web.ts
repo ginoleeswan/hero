@@ -9,6 +9,7 @@ import type { RefObject } from 'react';
 import type { View } from 'react-native';
 import { COLORS, SHARE_CARD } from '../constants/colors';
 import { MARK_ASPECT, mythiqueMarkDataUri } from '../constants/brandMark';
+import { VS_ASPECT, VS_S, VS_V, VS_W } from '../constants/vsMark';
 import { cardTextureDataUri } from '../constants/cardTexture';
 import { SHARE_CARD_SIZE } from '../components/compare/ShareableMatchupCard';
 
@@ -233,20 +234,22 @@ async function renderPoster(d: PosterData): Promise<HTMLCanvasElement> {
   drawName(d.nameA, lx + pw / 2, winB);
   drawName(d.nameB, rx + pw / 2, winA);
 
-  // VS badge
+  // The VS logo, on the seam
   const cx = N / 2;
   const cy = top + h / 2;
   ctx.save();
-  ctx.fillStyle = COLORS.orange;
-  ctx.strokeStyle = SHARE_CARD.ink;
-  ctx.lineWidth = 6;
+  ctx.fillStyle = SHARE_CARD.ink;
   ctx.beginPath();
-  ctx.arc(cx, cy, 60, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 62, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#fff';
-  ctx.font = '44px "Flame-Regular", serif';
-  ctx.fillText('VS', cx, cy + 15);
+  const markW = 84;
+  const unit = markW / VS_W;
+  ctx.translate(cx - markW / 2, cy - markW / VS_ASPECT / 2);
+  ctx.scale(unit, unit);
+  ctx.fillStyle = COLORS.orange;
+  ctx.fill(new Path2D(VS_V));
+  ctx.fillStyle = COLORS.blue;
+  ctx.fill(new Path2D(VS_S));
   ctx.restore();
 
   // Footer rows are pinned to explicit baselines (not derived from the portrait

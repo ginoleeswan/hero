@@ -55,7 +55,7 @@ export function WeekChart({
   slotHeight,
 }: {
   week: WeekDay[];
-  /** `date:game` of stickers that have not been seen landing, in the order they land. */
+  /** `date:game` of slots that have not been seen filling in, in the order they do. */
   fresh: string[];
   wide: boolean;
   slotHeight: number;

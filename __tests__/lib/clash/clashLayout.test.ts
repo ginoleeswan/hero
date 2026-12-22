@@ -85,4 +85,32 @@ describe.each(SIZES)('%s', (_, width, height, top, bottom) => {
       }
     }
   });
+
+  // They all face the same way, so whoever is in front may only cover the back
+  // of the next head. Faces are in the leading half.
+  it('shows every face, and the captain biggest and in the middle', () => {
+    const shapes = [
+      [0.72, 0.9, 1.05, 0.6, 0.8],
+      [1.1, 0.5, 0.5, 0.95, 1.05],
+      [0.7, 0.7, 0.7],
+      [0.62, 1.1, 0.8, 0.7],
+    ];
+    const [shot] = l.pick.shots;
+    for (const ratios of shapes) {
+      for (const mirror of [false, true]) {
+        const group = groupShot(shot, ratios, mirror);
+        group.forEach((p) => {
+          const over = group.filter((q) => q.z > p.z);
+          const lead = mirror
+            ? Math.min(...over.map((q) => q.x), right(p)) - p.x
+            : right(p) - Math.max(...over.map(right), p.x);
+          expect(lead / p.w).toBeGreaterThanOrEqual(0.55);
+        });
+        expect(Math.max(...group.map((p) => p.h))).toBeCloseTo(group[0].h, 5);
+        const front = (p: Box) => (mirror ? p.x : right(p));
+        const across = [...group].sort((a, b) => front(a) - front(b)).indexOf(group[0]);
+        expect(Math.abs(across - (group.length - 1) / 2)).toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
 });

@@ -1,10 +1,10 @@
 /**
- * Add stickers to src/lib/game/stickers.json, the list of every character who
- * has one. Run it after cut-stickers.mjs, with the same portraits.
+ * Add figures to src/lib/game/figures.json, the list of every character who
+ * has one. Run it after cut-figures.mjs, with the same portraits.
  *
- *   node scripts/game/list-stickers.mjs <stickers> <portraits>
+ *   node scripts/game/list-figures.mjs <figures> <portraits>
  *
- * <stickers> holds `<heroId>.webp`, <portraits> the `<heroId>.jpg` each was cut
+ * <figures> holds `<heroId>.webp`, <portraits> the `<heroId>.jpg` each was cut
  * from. Every entry is [width over height, tint]: the tint is the painting's own
  * background, darkened to sit on ink, for the light behind them.
  */
@@ -12,10 +12,10 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
 
-const LIST = new URL('../../src/lib/game/stickers.json', import.meta.url);
-const [stickers, portraits] = process.argv.slice(2);
-if (!stickers || !portraits) {
-  console.error('Usage: node scripts/game/list-stickers.mjs <stickers> <portraits>');
+const LIST = new URL('../../src/lib/game/figures.json', import.meta.url);
+const [figures, portraits] = process.argv.slice(2);
+if (!figures || !portraits) {
+  console.error('Usage: node scripts/game/list-figures.mjs <figures> <portraits>');
   process.exit(1);
 }
 
@@ -43,10 +43,10 @@ async function tintOf(file) {
 }
 
 const list = JSON.parse(await readFile(LIST, 'utf8').catch(() => '{}'));
-const files = (await readdir(stickers)).filter((f) => f.endsWith('.webp'));
+const files = (await readdir(figures)).filter((f) => f.endsWith('.webp'));
 for (const file of files) {
   const id = file.slice(0, -5);
-  const { width, height } = await sharp(join(stickers, file)).metadata();
+  const { width, height } = await sharp(join(figures, file)).metadata();
   list[id] = [Number((width / height).toFixed(3)), await tintOf(join(portraits, `${id}.jpg`))];
 }
 const rows = Object.keys(list)

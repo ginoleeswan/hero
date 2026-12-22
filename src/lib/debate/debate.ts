@@ -1,7 +1,7 @@
 // The daily debate, worked out: who each number favours, and what to say back to
 // somebody who has just picked a side.
-import { SQUADS, TESTS, type Fighter, type Test } from '../clash/clash';
-import { stickerOf } from '../game/stickers';
+import { PLAIN_TINT, SQUADS, TESTS, type Fighter, type Test } from '../clash/clash';
+import { figureOf } from '../game/figures';
 import type { CrowdSplit, MatchupSide } from '../home/matchupVote';
 import type { MatchupHero } from '../matchup';
 import type { HeroStats } from '../../types';
@@ -35,15 +35,22 @@ export const judge = (a: MatchupHero, b: MatchupHero): Round[] =>
 export const winsFor = (rounds: Round[], side: MatchupSide): number =>
   rounds.filter((r) => r.to === side).length;
 
-/** Somebody without a sticker is framed instead, at a trading card's shape. */
-const FRAMED = { ar: 0.78, tint: '#24424f' };
-
-/** A debater as the battle stage draws them. */
-export function fighterOf(hero: MatchupHero): Fighter {
-  const cut = stickerOf(hero.id);
-  const base = { id: hero.id, name: hero.name, stats: [], ...(cut ?? FRAMED) };
-  return cut ? base : { ...base, photo: hero.portrait_url ?? hero.image_url };
+/** As much of somebody as it takes to draw them. */
+export interface Drawable {
+  id: string;
+  name: string;
+  image_url?: string | null;
+  portrait_url?: string | null;
 }
+
+/** A debater, with everything needed to draw them. */
+export const fighterOf = (hero: Drawable): Fighter => ({
+  id: hero.id,
+  name: hero.name,
+  stats: [],
+  ...(figureOf(hero.id) ?? { ar: null, tint: PLAIN_TINT }),
+  art: hero.portrait_url ?? hero.image_url ?? null,
+});
 
 /** Somebody from the catalogue, as the stage wants them. */
 export function contender({ id, name, image, biography, powerstats }: HeroStats): MatchupHero {
@@ -97,7 +104,7 @@ export function debateWords(
 /** Everybody who can be dealt: the squads' fighters, once each. */
 const DECK: Fighter[] = [
   ...new Map(SQUADS.flatMap((s) => s.fighters.map((f) => [f.id, f] as const))).values(),
-].filter((f) => f.photo === undefined);
+];
 const TEAM_MATES = new Map<string, Set<string>>();
 for (const squad of SQUADS) {
   for (const f of squad.fighters) {

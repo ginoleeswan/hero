@@ -11,6 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, SHARE_CARD, INK_TEXT } from '../../constants/colors';
 import { MythiqueMark } from '../ui/MythiqueMark';
 import { SITE_DOMAIN } from '../../lib/share';
+import { VsMark } from '../vs/VsMark';
 import { CardTexture } from '../ui/CardTexture';
 
 const BG_COLORS = SHARE_CARD.bg.map((s) => s.color) as [string, string, string];
@@ -101,7 +102,7 @@ export function ShareableMatchupCard({
       <View style={s.stage}>
         <Side name={nameA} image={imageA} state={stateA} align="left" />
         <View style={s.vsBadge}>
-          <Text style={s.vsText}>VS</Text>
+          <VsMark width={82} still />
         </View>
         <Side name={nameB} image={imageB} state={stateB} align="right" />
       </View>
@@ -216,13 +217,10 @@ const s = StyleSheet.create({
     borderRadius: 60,
     marginHorizontal: -34,
     zIndex: 2,
-    backgroundColor: COLORS.orange,
+    backgroundColor: SHARE_CARD.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 6,
-    borderColor: SHARE_CARD.ink,
   },
-  vsText: { fontFamily: 'Flame-Regular', fontSize: 46, color: '#fff' },
 
   footer: { gap: 22, marginTop: 40 },
   barTrack: {

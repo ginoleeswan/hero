@@ -1,8 +1,8 @@
 // Any two people, one question, and a tap to answer it.
 //
-// Before you pick, the six tests wait underneath. Picking slaps your choice
-// forward and sends each test over to whoever wins it, so the argument against
-// you (or for you) arrives a piece at a time. Votes and the crowd come from
+// Before you pick, the six tests wait underneath. Picking pushes the edge between
+// the paintings over, and then sticks each test on to whoever wins it, so the
+// argument against you (or for you) arrives a piece at a time. Votes and the crowd come from
 // useMatchupVote, which the page holds; who wins what from lib/debate; where it
 // all goes from debateLayout. The Arena's daily debate (DebateStage) and every
 // fight page are this, on the web and in the app.
@@ -26,14 +26,19 @@ import { debateLayout, type DebateLayout } from '../../lib/debate/debateLayout';
 import type { Test } from '../../lib/clash/clash';
 import type { Box } from '../../lib/game/packetLayout';
 import { crowdSplit, type MatchupSide } from '../../lib/home/matchupVote';
+import { vsOrder } from '../../lib/debate/vs';
 import type { MatchupHero } from '../../lib/matchup';
-import { TEST_ART, fitLine, testIcon } from '../clash/clashArt';
-import { FighterSticker, type Spot } from '../clash/FighterSticker';
+import { fitLine } from '../../lib/game/fit';
+import { TEST_ART, testIcon, testSticker } from '../clash/clashArt';
 import { boxStyle } from '../game/packet/GuessField';
 import { BALANCED, Rise } from '../game/packet/Rise';
 import { playSound } from '../game/packet/sound';
 import { RadialBloom } from '../ui/RadialBloom';
 import { Text } from '../ui/Text';
+import { VS_TILT } from '../../lib/debate/painting';
+import { VsClash } from '../vs/VsClash';
+import { useVsKind } from '../vs/useVsKind';
+import { FacingPair, JOLT, SLAM_MS } from './FacingPair';
 
 const isWeb = Platform.OS === 'web';
 const SIDES: MatchupSide[] = ['a', 'b'];
@@ -44,13 +49,13 @@ const EACH_MS = 130;
 const FLY_MS = 480;
 /** How long to wait to hear whether this device has voted before showing it anyway. */
 const PATIENCE_MS = 900;
-/** A name that would have to be smaller than this goes on two lines. */
-const SMALLEST_NAME = 16;
 
 const FLASH = {
   from: { opacity: 0.8, transform: [{ scale: 0.4 }] },
   to: { opacity: 0, transform: [{ scale: 1.3 }] },
 };
+/** The same angle the cut between them was worked out for. */
+const TILTED = { transform: [{ rotate: `${VS_TILT}deg` }] };
 const LAND = cubicBezier(0.3, 1.32, 0.5, 1);
 
 const buzz = (hard: boolean) => {
@@ -60,19 +65,16 @@ const buzz = (hard: boolean) => {
   );
 };
 
-/** The same box, scaled about the middle of its floor and moved along. */
-const standing = (b: Box, k: number, dx = 0): Box => ({
-  x: b.x + dx + (b.w * (1 - k)) / 2,
-  y: b.y + b.h * (1 - k),
-  w: b.w * k,
-  h: b.h * k,
-});
+/** Nobody sticks a sticker on straight. */
+const TILT = [-7, 5, -3, 8, -5, 4];
 
 function TestCell({
   test,
   size,
   at,
   spare,
+  stuck,
+  tilt,
   delay,
   still,
 }: {
@@ -81,6 +83,9 @@ function TestCell({
   at: Box;
   /** Level on this one, so it goes to nobody. */
   spare: boolean;
+  /** On somebody's painting, rather than waiting. */
+  stuck: boolean;
+  tilt: number;
   delay: number;
   still: boolean;
 }) {
@@ -99,19 +104,45 @@ function TestCell({
         } as object,
       ]}
     >
-      <Image
-        source={{ uri: testIcon(test) }}
-        style={[{ width: size.art, height: size.art }, isWeb && styles.cellShadow]}
-        contentFit="contain"
-        accessible={false}
-      />
+      <View
+        style={[
+          { width: size.art, height: size.art },
+          isWeb && styles.cellShadow,
+          stuck && { transform: [{ rotate: `${tilt}deg` }] },
+        ]}
+      >
+        {/* A label until somebody wins it, and then a sticker. Both are there from
+            the start, so nothing is fetched while it is in the air. */}
+        {[testIcon(test), testSticker(test)].map((uri, i) => (
+          <Animated.View
+            key={uri}
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                opacity: stuck === (i === 1) ? 1 : 0,
+                transitionProperty: 'opacity',
+                transitionDuration: still ? 0 : 160,
+                transitionDelay: still ? 0 : delay,
+              } as object,
+            ]}
+          >
+            <Image
+              source={{ uri }}
+              style={StyleSheet.absoluteFill}
+              contentFit="contain"
+              accessible={false}
+            />
+          </Animated.View>
+        ))}
+      </View>
       <Text
         style={[
           styles.cellLabel,
           // Wider than its cell: only "Toughness" needs it, and its neighbours are short.
           { width: size.w + 30 },
-          size.w < 56 && styles.cellLabelSmall,
+          size.w < 58 && styles.cellLabelSmall,
           size.art > 50 && styles.cellLabelWide,
+          stuck && styles.cellLabelStuck,
         ]}
         numberOfLines={1}
       >
@@ -192,6 +223,9 @@ export function FightStage({
   const [live, setLive] = useState(false);
   const [judged, setJudged] = useState(false);
   const [waited, setWaited] = useState(false);
+  /** The paintings are in, so there is something to bring together. */
+  const [hung, setHung] = useState(false);
+  const [struck, setStruck] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
     const patience = setTimeout(() => setWaited(true), PATIENCE_MS);
@@ -210,11 +244,29 @@ export function FightStage({
         width,
         height,
         top,
-        shapes: [fighters.a.ar, fighters.b.ar],
+        names: [heroA.name, heroB.name],
         tests: rounds.length,
         wins: [winsFor(rounds, 'a'), winsFor(rounds, 'b')],
       }),
-    [width, height, top, fighters, rounds],
+    [width, height, top, rounds, heroA.name, heroB.name],
+  );
+
+  const fight = `${heroA.id}-${heroB.id}`;
+  const order = useMemo(
+    () => vsOrder(Object.fromEntries(rounds.map((r) => [r.test, r.a + r.b])), fight),
+    [rounds, fight],
+  );
+  const kind = useVsKind(order, fight);
+  const { panel, vs } = layout;
+  const seat = useMemo(() => ({ ...vs, x: vs.x - panel.x, y: vs.y - panel.y }), [vs, panel]);
+  /** It goes off in the middle of the picture and comes to rest below. */
+  const from = useMemo(
+    () => ({
+      x: panel.x + panel.w / 2 - vs.x - vs.w / 2,
+      y: panel.y + panel.h * 0.46 - vs.y - vs.h / 2,
+      scale: 1.75,
+    }),
+    [panel, vs],
   );
 
   // Moving from one fight to the next, the last one's pick is there for a moment.
@@ -246,6 +298,12 @@ export function FightStage({
     [castVote, sound, reduced, rounds.length, onVoted],
   );
 
+  const onStrike = useCallback(() => setStruck(true), []);
+  const hang = useCallback(() => {
+    setHung(true);
+    if (sound && !reduced) timers.current.push(setTimeout(() => playSound('slap', 0.5), SLAM_MS));
+  }, [sound, reduced]);
+
   const words =
     picked &&
     debateWords(
@@ -256,30 +314,23 @@ export function FightStage({
     );
   const title = done && words ? words.title : 'Who wins?';
   const line = done && words ? words.line : ask;
-  const oneLine = Math.min(
-    ...SIDES.map((s, i) => fitLine(names[s], layout.names[i].w, layout.nameSize)),
-  );
-  // "Contessa Erica Alexandra Del Portenza" is two lines, not one tiny one.
-  const nameLines = oneLine < SMALLEST_NAME ? 2 : 1;
-  const nameHeight = layout.names[0].h / nameLines;
-  const nameSize = nameLines === 1 ? oneLine : Math.min(18, Math.floor(nameHeight / 1.22));
   const ready = loaded || waited;
   const still = reduced || (picked !== null && !live);
 
   const cells = rounds.map(({ test, to }, i) => {
     const waiting = layout.row[i];
     if (picked === null || to === null) {
-      return { test, at: waiting, spare: picked !== null, i };
+      return { test, at: waiting, spare: picked !== null, stuck: false, i };
     }
     const before = winsFor(rounds.slice(0, i), to);
-    return { test, at: layout.won[to === 'a' ? 0 : 1][before], spare: false, i };
+    return { test, at: layout.won[to === 'a' ? 0 : 1][before], spare: false, stuck: true, i };
   });
 
   return (
     <View style={{ height: layout.height }}>
-      {SIDES.map((side, i) => {
-        const shot = layout.shots[i];
-        const size = shot.h * 2.1;
+      {/* The colours of both, thrown on the wall behind. */}
+      {SIDES.map((side) => {
+        const size = panel.w * 0.95;
         const out = picked !== null && picked !== side;
         return (
           <View
@@ -289,13 +340,13 @@ export function FightStage({
               styles.bloom,
               isWeb && styles.bloomMove,
               {
-                left: shot.x + shot.w / 2 - size / 2,
-                top: shot.y + shot.h / 2 - size / 2,
-                opacity: out ? 0.3 : hover === side ? 1 : 0.8,
+                left: panel.x + panel.w * (side === 'a' ? 0.2 : 0.8) - size / 2,
+                top: panel.y + panel.h / 2 - size / 2,
+                opacity: out ? 0.2 : 0.8,
               },
             ]}
           >
-            <RadialBloom color={fighters[side].tint} size={size} opacity={0.62} />
+            <RadialBloom color={fighters[side].tint} size={size} opacity={0.55} />
           </View>
         );
       })}
@@ -328,111 +379,122 @@ export function FightStage({
         </Text>
       </Rise>
 
-      {picked && live && !reduced ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.bloom,
-            {
-              left: layout.shots[picked === 'a' ? 0 : 1].x - layout.shots[0].h * 0.3,
-              top: layout.shots[picked === 'a' ? 0 : 1].y - layout.shots[0].h * 0.1,
-            },
-            {
-              animationName: FLASH,
-              animationDuration: 460,
-              animationTimingFunction: 'ease-out',
-              animationFillMode: 'both',
-            } as object as StyleProp<ViewStyle>,
-          ]}
-        >
-          <RadialBloom color={COLORS.beige} size={layout.shots[0].h * 1.2} opacity={0.9} />
-        </Animated.View>
-      ) : null}
-
-      {ready
-        ? SIDES.map((side, i) => {
-            const shot = layout.shots[i];
-            const inward = side === 'a' ? 1 : -1;
-            const won = picked === side;
-            const lost = picked !== null && !won;
-            const keen = picked === null && hover === side;
-            const wary = picked === null && hover !== null && !keen;
-            const spot: Spot = won
-              ? { ...standing(shot, live ? 0.98 : 1.03), rot: 0, z: 3 }
-              : lost
-                ? { ...standing(shot, 0.9, -inward * shot.w * 0.03), rot: -inward * 5, dim: true }
-                : keen
-                  ? { ...standing(shot, 1.04, inward * shot.w * 0.015), rot: inward * 2.5, z: 3 }
-                  : {
-                      ...standing(shot, wary ? 0.98 : 1),
-                      rot: inward * (wary ? -2.5 : -1.5),
-                      z: 2,
-                    };
-            return (
-              <FighterSticker
-                key={side}
-                fighter={fighters[side]}
-                spot={spot}
-                base={shot}
-                facing={side === 'a' ? 1 : -1}
-                way={{ x: inward, y: 0 }}
-                act={won && live ? 'win' : 'none'}
-                still={still}
-              />
-            );
-          })
-        : null}
-
-      {SIDES.map((side, i) => {
-        const shot = layout.shots[i];
-        const name = layout.names[i];
-        const x = side === 'a' ? Math.min(shot.x, name.x) : width / 2;
-        const right = side === 'a' ? width / 2 : Math.max(shot.x + shot.w, name.x + name.w);
-        return (
-          <Pressable
-            key={side}
-            role="button"
-            accessibilityLabel={
-              picked === null ? `${names[side]} wins` : `${names[side]}, ${opens}`
-            }
-            onPress={() => (picked === null ? vote(side) : onOpen(side))}
-            onHoverIn={() => setHover(side)}
-            onHoverOut={() => setHover((h) => (h === side ? null : h))}
-            disabled={!ready}
+      <Animated.View
+        style={[
+          styles.panel,
+          boxStyle(panel),
+          { borderRadius: panel.radius },
+          ready && styles.panelFull,
+          struck && !reduced && JOLT,
+        ]}
+      >
+        {ready ? (
+          <FacingPair
+            a={fighters.a}
+            b={fighters.b}
+            width={panel.w}
+            height={panel.h}
+            won={picked}
+            keen={picked === null ? hover : null}
+            apart={!hung}
+            still={still}
+            shaded
+            melt={layout.pop === 0}
+            pop={layout.pop}
+            seat={seat}
+            cut={struck || still ? kind : null}
+            onReady={hang}
+          />
+        ) : null}
+        {picked && live && !reduced ? (
+          <Animated.View
+            pointerEvents="none"
             style={[
-              styles.touch,
-              { left: x, width: right - x, top: shot.y, height: name.y + name.h - shot.y },
+              styles.bloom,
+              {
+                left: panel.w * (picked === 'a' ? 0.28 : 0.72) - panel.h * 0.7,
+                top: panel.h * 0.4 - panel.h * 0.7,
+              },
+              {
+                animationName: FLASH,
+                animationDuration: 460,
+                animationTimingFunction: 'ease-out',
+                animationFillMode: 'both',
+              } as object as StyleProp<ViewStyle>,
             ]}
           >
-            <Text
-              style={[
-                styles.name,
-                {
-                  left: name.x - x,
-                  top: name.y - shot.y,
-                  width: name.w,
-                  height: name.h,
-                  lineHeight: nameHeight,
-                  fontSize: nameSize,
-                },
-                picked === side && styles.namePicked,
-                picked !== null && picked !== side && styles.nameLost,
-              ]}
-              numberOfLines={nameLines}
+            <RadialBloom color={COLORS.beige} size={panel.h * 1.4} opacity={0.85} />
+          </Animated.View>
+        ) : null}
+        {SIDES.map((side, i) => {
+          const name = layout.names[i];
+          return (
+            <Pressable
+              key={side}
+              role="button"
+              accessibilityLabel={
+                picked === null ? `${names[side]} wins` : `${names[side]}, ${opens}`
+              }
+              onPress={() => (picked === null ? vote(side) : onOpen(side))}
+              onHoverIn={() => setHover(side)}
+              onHoverOut={() => setHover((h) => (h === side ? null : h))}
+              disabled={!ready}
+              style={[styles.touch, side === 'a' ? styles.touchLeft : styles.touchRight]}
             >
-              {names[side]}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <Text
+                style={[
+                  styles.name,
+                  {
+                    top: name.y - panel.y,
+                    width: name.w,
+                    height: name.h,
+                    lineHeight: Math.floor(name.h / layout.nameLines[i]),
+                    fontSize: layout.nameSize,
+                    textAlign: side === 'a' ? 'left' : 'right',
+                  },
+                  side === 'a'
+                    ? { left: name.x - panel.x }
+                    : { right: panel.x + panel.w - name.x - name.w },
+                  picked === side && styles.namePicked,
+                  picked !== null && picked !== side && styles.nameLost,
+                ]}
+                numberOfLines={layout.nameLines[i]}
+              >
+                {names[side]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </Animated.View>
+      {ready && hung && (picked === null || live) ? (
+        <View
+          key={fight}
+          pointerEvents="none"
+          style={[styles.vs, { left: vs.x, top: vs.y }, TILTED]}
+        >
+          <VsClash
+            order={order}
+            kind={kind}
+            width={vs.w}
+            from={from}
+            picked={picked}
+            keen={hover}
+            delay={SLAM_MS - 60}
+            loud
+            onStrike={onStrike}
+          />
+        </View>
+      ) : null}
 
-      {cells.map(({ test, at, spare, i }) => (
+      {cells.map(({ test, at, spare, stuck, i }) => (
         <TestCell
           key={test}
           test={test}
           size={layout.cell}
           at={at}
           spare={spare}
+          stuck={stuck}
+          tilt={TILT[i % TILT.length]}
           delay={live ? JUDGE_MS + i * EACH_MS : 0}
           still={still}
         />
@@ -471,12 +533,17 @@ const styles = StyleSheet.create({
     ...BALANCED,
   },
   lineWide: { fontSize: 18, lineHeight: 26 },
-  touch: { position: 'absolute', zIndex: 5 },
+  panel: { position: 'absolute', overflow: 'hidden', backgroundColor: 'rgba(245,235,220,0.05)' },
+  panelFull: { backgroundColor: 'transparent', overflow: 'visible' },
+  /** Over the paintings and the row under them both. */
+  vs: { position: 'absolute', zIndex: 5 },
+  touch: { position: 'absolute', top: 0, bottom: 0, width: '50%' },
+  touchLeft: { left: 0 },
+  touchRight: { right: 0 },
   name: {
     position: 'absolute',
     fontFamily: 'Flame-Regular',
     color: INK_TEXT.primary,
-    textAlign: 'center',
   },
   namePicked: { color: COLORS.orange },
   nameLost: { color: INK_TEXT.faint },
@@ -492,6 +559,13 @@ const styles = StyleSheet.create({
   },
   cellLabelSmall: { fontSize: 10 },
   cellLabelWide: { marginTop: 6, fontSize: 13, lineHeight: 18 },
+  /** Over a painting, whatever colour that is. */
+  cellLabelStuck: {
+    color: COLORS.beige,
+    textShadowColor: 'rgba(11,24,32,0.95)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
+  },
   button: {
     height: '100%',
     paddingHorizontal: 30,

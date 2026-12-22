@@ -1,5 +1,6 @@
 import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { VsBadge } from './VsBadge';
+import { vsOrder } from '../../lib/debate/vs';
+import { VsClash } from '../vs/VsClash';
 import { FighterAnchor, ANCHOR_H, ANCHOR_W } from './FighterAnchor';
 import type { PickSubject } from '../../hooks/usePickOpponents';
 
@@ -11,7 +12,7 @@ export interface AnchorPreview {
 }
 
 /**
- * The matchup anchor — the locked-in fighter glows on the left, a VS badge sits
+ * The matchup anchor — the locked-in fighter glows on the left, the VS sits
  * centered, and an empty seat waits on the right. Rendered on the navy "stage"
  * (`tone="stage"`) it reads as the arena before the fight; hovering a roster
  * card feeds `preview` so the seat — and its name — fill live before you commit.
@@ -33,13 +34,13 @@ export function VsAnchor({
   const stage = tone === 'stage';
   const { width } = useWindowDimensions();
 
-  // Two 128px anchors either side of a 48px badge with 16px gaps needs 336px,
+  // Two 128px anchors either side of a 72px VS with 10px gaps needs 348px,
   // and the spotlight behind them is 520 — both wider than a 320px phone's
   // content area, so the row spilled and the decorative glow made the document
   // scroll sideways. Give them the space that exists instead.
   const GUTTER = 32;
-  const BADGE = 48;
-  const gap = width < 380 ? 10 : 16;
+  const BADGE = width < 380 ? 56 : 72;
+  const gap = width < 380 ? 4 : 10;
   const room = Math.floor((width - GUTTER - BADGE - gap * 2) / 2);
   const anchorW = Math.max(92, Math.min(ANCHOR_W, room));
   const spotWidth = Math.min(520, Math.max(240, width));
@@ -59,7 +60,7 @@ export function VsAnchor({
         />
 
         <View style={styles.vsWrap}>
-          <VsBadge size={BADGE} variant={stage ? 'glass' : 'solid'} />
+          <VsClash order={vsOrder({}, subject?.id ?? name)} width={BADGE} />
         </View>
 
         <FighterAnchor

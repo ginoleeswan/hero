@@ -60,20 +60,16 @@ export function OnPaper({
                   {face ? (
                     <Image
                       source={{ uri: face }}
-                      style={[
-                        wide ? styles.faceWide : styles.face,
-                        f.photo !== undefined && styles.photo,
-                        side === 'b' && f.photo === undefined && styles.turned,
-                      ]}
-                      contentFit={f.photo === undefined ? 'contain' : 'cover'}
-                      contentPosition={f.photo === undefined ? 'bottom' : 'top'}
+                      style={[wide ? styles.faceWide : styles.face, side === 'b' && styles.turned]}
+                      contentFit="cover"
+                      contentPosition="top"
                       accessible={false}
                     />
                   ) : (
                     <HeroMonogram
                       seed={f.id}
                       name={f.name}
-                      style={[wide ? styles.faceWide : styles.face, styles.photo]}
+                      style={wide ? styles.faceWide : styles.face}
                     />
                   )}
                   <Text style={[styles.name, wide && styles.nameWide]} numberOfLines={2}>
@@ -142,9 +138,8 @@ const styles = StyleSheet.create({
   heads: { flexDirection: 'row', gap: 16, marginBottom: 6 },
   head: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   who: { alignItems: 'center', gap: 8 },
-  face: { width: 92, height: 92 },
-  faceWide: { width: 132, height: 132 },
-  photo: { width: 72, borderRadius: 12, overflow: 'hidden' },
+  face: { width: 76, height: 96, borderRadius: 12, overflow: 'hidden' },
+  faceWide: { width: 108, height: 136, borderRadius: 16, overflow: 'hidden' },
   turned: { transform: [{ scaleX: -1 }] },
   name: {
     fontFamily: 'Flame-Regular',

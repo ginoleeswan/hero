@@ -4,7 +4,7 @@
 // battle, and this works out where each one belongs at any moment: standing in
 // its squad, held in your hand, out on the stage, up on the scoreboard for a
 // round it won, or on the floor. Everything between those places is a transition
-// inside FighterSticker, so there is no sequence to keep in step.
+// inside FighterFigure, so there is no sequence to keep in step.
 //
 // Positions come from lib/clash/clashLayout, the rules from lib/clash/clash, and
 // the state from useClash. Shared by the daily battle and drafted ones.
@@ -31,7 +31,7 @@ import { useVisibleArea } from '../../hooks/useVisibleArea';
 import { statFor, type Squad } from '../../lib/clash/clash';
 import { clashLayout, groupShot, handSlots, type Label } from '../../lib/clash/clashLayout';
 import type { Box } from '../../lib/game/packetLayout';
-import { heroStickerUrl } from '../../lib/game/packets';
+import { figureUrl } from '../../lib/game/figures';
 import { shareLink } from '../../lib/share';
 import { boxStyle } from '../game/packet/GuessField';
 import { BALANCED, Rise } from '../game/packet/Rise';
@@ -39,9 +39,12 @@ import { playSound } from '../game/packet/sound';
 import { RadialBloom } from '../ui/RadialBloom';
 import { Text } from '../ui/Text';
 import { ClashEnding } from './ClashEnding';
-import { TEST_ART, faceUrl, fitLine, hitSticker, testIcon } from './clashArt';
+import { vsOrderFor } from '../../lib/debate/vs';
+import { VsClash } from '../vs/VsClash';
+import { TEST_ART, faceUrl, hitSticker, testIcon, testSticker } from './clashArt';
+import { fitLine } from '../../lib/game/fit';
 import { Climb, climbTime } from './Climb';
-import { FighterSticker, type Act, type Spot } from './FighterSticker';
+import { FRAMED, FighterFigure, type Act, type Spot } from './FighterFigure';
 
 /** The floating site header. Native has none, and the page starts at the notch. */
 const WEB_NAV = 64;
@@ -97,6 +100,10 @@ export interface ClashGameProps {
   onEdit?: () => void;
 }
 
+/** It goes off big, and settles where it is. */
+const VS_FROM = { x: 0, y: 0, scale: 1.5 };
+const SIDE_OF = ['a', 'b'] as const;
+
 export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -124,6 +131,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
 
   const fighting = picks.length > seen;
   const over = game.finished && !fighting;
+  const order = useMemo(() => vsOrderFor(...squads.map((s) => s.fighters)), [squads]);
   const phase = !set ? 'pick' : over ? 'done' : 'play';
   const round = Math.min(seen, rounds - 1);
 
@@ -233,7 +241,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
 
   // ── where all ten belong ──────────────────────────────────────────────────
   const shots = useMemo(() => {
-    const ratios = squads.map((s) => s.fighters.map((f) => f.ar));
+    const ratios = squads.map((s) => s.fighters.map((f) => f.ar ?? FRAMED));
     return {
       pick: [
         groupShot(layout.pick.shots[0], ratios[0], false),
@@ -272,9 +280,8 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
         y: shot.y - shot.h * (lift - 1),
         w: shot.w * lift,
         h: shot.h * lift,
-        rot: shot.rot,
         z: shot.z,
-        dim: out,
+        light: out ? 0.4 : LIT[Math.min(i, LIT.length - 1)],
         ms: 420,
         delay: i * 18,
       };
@@ -283,7 +290,10 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
     const lean = home === near ? -1 : 1;
     if (over) {
       const winners = won || game.score.mine === game.score.theirs ? set.side : other(set.side);
-      if (side === winners) return { ...shots.end[side][i], ms: 760, delay: 90 + i * 70 };
+      if (side === winners) {
+        const light = LIT[Math.min(i, LIT.length - 1)];
+        return { ...shots.end[side][i], light, ms: 760, delay: 90 + i * 70 };
+      }
       return { ...floor(home ? field.mine : field.theirs, lean), opacity: 0 };
     }
     const stage = home ? field.mine : field.theirs;
@@ -346,7 +356,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
   );
 
   const bigNames = wide && layout.hand.h - layout.hand.card.h > 40;
-  /** Somebody will fight twice, so a sticker cannot stay up on the scoreboard. */
+  /** Somebody will fight twice, so they cannot stay up on the scoreboard. */
   const again = squads.some((s) => s.fighters.length < rounds);
 
   const frame = { width, height, top: area.top };
@@ -481,8 +491,9 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
                         ? set.mine.fighters[picks[r]]
                         : set.theirs.fighters[set.plan.foes[r]],
                     )}
-                    style={[StyleSheet.absoluteFill, styles.kept]}
-                    contentFit="contain"
+                    style={styles.kept}
+                    contentFit="cover"
+                    contentPosition="top"
                     accessible={false}
                   />
                 ) : null}
@@ -500,9 +511,9 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
           pointerEvents="none"
         >
           <View style={styles.slot} />
-          {hover !== null && wide && set.mine.fighters[hover].photo === undefined ? (
+          {hover !== null && wide && set.mine.fighters[hover].ar !== null ? (
             <Image
-              source={heroStickerUrl(set.mine.fighters[hover].id, 640)}
+              source={figureUrl(set.mine.fighters[hover].id)}
               style={[StyleSheet.absoluteFill, styles.ghost, near ? null : styles.mirror]}
               contentFit="contain"
               contentPosition="bottom"
@@ -529,7 +540,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
           const way = wide ? { x: left ? 1 : -1, y: 0 } : left ? UP_AND_ACROSS : DOWN_AND_BACK;
           const facing = over ? endFacing : left ? 1 : -1;
           return squad.fighters.map((f, i) => (
-            <FighterSticker
+            <FighterFigure
               key={`${squad.id}${i}`}
               fighter={f}
               spot={spotFor(side, i)}
@@ -592,6 +603,22 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
       </Animated.View>
 
       <View style={[StyleSheet.absoluteFill, styles.over]} pointerEvents="box-none">
+        {opened && round === 0 && phase !== 'done' && !fighting ? (
+          <View
+            pointerEvents="none"
+            style={[styles.at, { left: layout.pick.vs.x, top: layout.pick.vs.y }]}
+          >
+            <VsClash
+              order={order}
+              width={layout.pick.vs.w}
+              from={VS_FROM}
+              picked={set && SIDE_OF[set.side]}
+              keen={leaning === null ? null : SIDE_OF[leaning]}
+              delay={420}
+              loud
+            />
+          </View>
+        ) : null}
         {phase === 'pick' && opened ? (
           <>
             <View
@@ -775,7 +802,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
                       style={[styles.card, fighting && styles.waiting]}
                     >
                       <Image
-                        source={testIcon(badge)}
+                        source={testSticker(badge)}
                         style={[styles.badge, wide && styles.badgeWide]}
                         contentFit="contain"
                         accessible={false}
@@ -840,6 +867,9 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
 const UP_AND_ACROSS = { x: 0.8, y: -0.6 };
 const DOWN_AND_BACK = { x: -0.8, y: 0.6 };
 
+/** The captain in full light, and a little less on everybody behind. */
+const LIT = [1, 0.94, 0.94, 0.86, 0.86];
+
 const other = (side: Side): Side => (side === 0 ? 1 : 0);
 const sizeOf = (size: number) => ({ fontSize: size, lineHeight: size * 1.16 });
 
@@ -859,8 +889,9 @@ function Corner({
   delay: number;
   children: React.ReactNode;
 }) {
-  const long = name.length > 12;
-  const size = long ? nameSize * 0.82 : nameSize;
+  // Two lines are fine. A word broken in half is not.
+  const longest = name.split(/[\s-]+/).reduce((a, b) => (b.length > a.length ? b : a), '');
+  const size = fitLine(longest, at.w, name.length > 12 ? nameSize * 0.82 : nameSize);
   return (
     <View
       pointerEvents="none"
@@ -903,7 +934,7 @@ const styles = StyleSheet.create({
   flame: { fontFamily: 'Flame-Regular', color: INK_TEXT.primary, textAlign: 'center' },
   test: { alignItems: 'center', justifyContent: 'center' },
   medal: { position: 'absolute', width: '100%', height: '100%', borderRadius: 999, opacity: 0.9 },
-  kept: { padding: 4 },
+  kept: { position: 'absolute', left: 3, top: 3, right: 3, bottom: 3, borderRadius: 999 },
   hit: { width: 0, height: 0, zIndex: 30 },
   hitShadow: { filter: 'drop-shadow(0 14px 22px rgba(0,0,0,0.5))' } as object,
   corner: { justifyContent: 'center' },

@@ -1,12 +1,13 @@
 // Everything a fight page needs, for the web and the app: the two of them, who
 // wins what, your vote, something to say about it, and the fight after this one.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Dimensions } from 'react-native';
 import { Image } from 'expo-image';
 import type { Fighter } from '../lib/clash/clash';
 import { getFighterArt } from '../lib/compareHandoff';
 import { relationshipBadge } from '../lib/db/heroes';
 import { contender, dealFight, fighterOf, judge, onPaper } from '../lib/debate/debate';
-import { heroStickerUrl } from '../lib/game/packets';
+import { paintingOf, paintingWidth } from '../lib/debate/painting';
 import type { MatchupSide } from '../lib/home/matchupVote';
 import { useHeroStats, useRelationship } from '../lib/query/heroQueries';
 import { useCompareMatchup } from './useCompareMatchup';
@@ -71,7 +72,9 @@ export function useFight(hero: string, opponent: string) {
     const dealt = dealFight([{ id: hero }, { id: opponent }]);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a random deal cannot be part of the pre-rendered page
     setNext(dealt);
-    void Image.prefetch(dealt.map((f) => heroStickerUrl(f.id, 640)));
+    // At the size the stage will ask for: half of it on a wide screen, more on a phone.
+    const file = paintingWidth(Dimensions.get('window').width >= 900 ? 540 : 310);
+    void Image.prefetch(dealt.flatMap((f) => paintingOf(f, file) ?? []));
   }, [hero, opponent]);
   useHeroStats(next?.[0].id);
   useHeroStats(next?.[1].id);

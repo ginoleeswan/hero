@@ -149,9 +149,13 @@ Fold **new SQL housekeeping here. Do not add new crons for it.**
 | `refresh-admin-community` | hourly at :15 | `refresh_admin_metrics('community')` — votes / takes / profiles                                                                                                           |
 
 - **`rebuild_hero_relationships()`** resolves the `enemies`/`friends`/`teams`
-  name arrays into ally/enemy/teammate **cards**. ~50 s, full TRUNCATE+rebuild
-  under an ACCESS EXCLUSIVE lock → **daily only**. Must run after any
-  enrich/merge that changes those arrays, or the cards stay empty.
+  name arrays into ally/enemy/teammate **cards**. 80 s or so of reading, so
+  **daily only**, but nobody waits for it: the new cards are built in a temp
+  table and MERGEd in, touching only the rows that differ. (It used to TRUNCATE
+  the live table and hold it until `nightly_maintenance()` committed, which took
+  rivalries and villains off the site for two to three minutes every night.) A
+  row put in by hand is still removed by the next run: change the arrays. Must
+  run after any enrich/merge that changes those arrays, or the cards stay empty.
 - **`link_tmdb_cast()`** writes `titles.cast_members` → `hero_media_appearances`
   (`source='tmdb_cast'`). Matches a credit segment against `heroes.name`, taking
   the most famous hero per name. Three segment shapes qualify: any segment after

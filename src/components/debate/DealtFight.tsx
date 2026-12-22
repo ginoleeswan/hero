@@ -1,31 +1,26 @@
-// A fight for somebody who has not got one in mind: two stickers dealt on to the
-// table, and as many other pairs as they care to shuffle through.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+// A fight for somebody who has not got one in mind: two paintings run into each
+// other, and as many other pairs as they care to shuffle through.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, INK_TEXT, SURFACE } from '../../constants/colors';
 import { useGameSound } from '../../hooks/useGameSound';
 import type { Fighter } from '../../lib/clash/clash';
 import { dealFight } from '../../lib/debate/debate';
-import { heroStickerUrl } from '../../lib/game/packets';
+import { VS_TILT, paintingOf, paintingSpan, paintingWidth, vsBox } from '../../lib/debate/painting';
+import { vsOrderFor } from '../../lib/debate/vs';
 import { BALANCED } from '../game/packet/Rise';
-import { slapStyle } from '../game/packet/slap';
 import { playSound } from '../game/packet/sound';
-import { RadialBloom } from '../ui/RadialBloom';
 import { Text } from '../ui/Text';
+import { VsClash } from '../vs/VsClash';
+import { useVsKind } from '../vs/useVsKind';
+import { FacingPair, JOLT, SLAM_MS } from './FacingPair';
 
-const isWeb = Platform.OS === 'web';
 const AWAY_MS = 260;
-const art = (f: Fighter) => heroStickerUrl(f.id, 640);
+const HEIGHT = { wide: 380, tall: 276 };
+const PAIR_WIDE = 520;
 
 export function DealtFight({
   wide,
@@ -44,21 +39,38 @@ export function DealtFight({
   // Dealt after mounting: a random pair in the pre-rendered page would not match.
   const [hand, setHand] = useState<{ pair: [Fighter, Fighter]; n: number } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [struck, setStruck] = useState(false);
   const next = useRef<[Fighter, Fighter] | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const prepare = useCallback((after: [Fighter, Fighter]) => {
-    next.current = dealFight(after);
-    void Image.prefetch(next.current.map(art));
-  }, []);
+  const height = wide ? HEIGHT.wide : HEIGHT.tall;
+  const [room, setRoom] = useState(0);
+  const width = wide ? PAIR_WIDE : room;
+  const vs = useMemo(() => vsBox(width, wide ? 116 : 88, height - 6), [width, height, wide]);
+  const from = useMemo(
+    () => ({ x: width / 2 - vs.x - vs.w / 2, y: height * 0.46 - vs.y - vs.h / 2, scale: 1.7 }),
+    [vs, width, height],
+  );
+  const order = useMemo(() => (hand ? vsOrderFor([hand.pair[0]], [hand.pair[1]]) : []), [hand]);
+  const kind = useVsKind(order, String(hand?.n));
+  const onStrike = useCallback(() => setStruck(true), []);
+  const prepare = useCallback(
+    (after: [Fighter, Fighter]) => {
+      next.current = dealFight(after);
+      const file = paintingWidth(paintingSpan(wide ? PAIR_WIDE : 390, height, 24));
+      void Image.prefetch(next.current.flatMap((f) => paintingOf(f, file) ?? []));
+    },
+    [wide, height],
+  );
   useEffect(() => {
-    const pair = dealFight();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the first deal is random, so it cannot be part of the pre-rendered page
-    setHand({ pair, n: 0 });
-    prepare(pair);
+    setHand({ pair: dealFight(), n: 0 });
     const pending = timers.current;
     return () => pending.forEach(clearTimeout);
-  }, [prepare]);
+  }, []);
+  useEffect(() => {
+    if (hand) prepare(hand.pair);
+  }, [hand, prepare]);
 
   const shuffle = () => {
     if (leaving || !hand) return;
@@ -70,50 +82,52 @@ export function DealtFight({
         const pair = next.current ?? dealFight(hand.pair);
         setHand({ pair, n: hand.n + 1 });
         setLeaving(false);
-        prepare(pair);
+        setStruck(false);
       }, wait),
-      setTimeout(() => sound && playSound('slap', 0.6), wait + 190),
-      setTimeout(() => sound && playSound('slap', 0.8), wait + 310),
+      setTimeout(() => sound && playSound('slap', 0.8), wait + SLAM_MS),
     );
   };
 
-  const size = wide ? 300 : 210;
   return (
     <View style={[styles.table, wide && styles.tableWide]}>
-      <View style={[styles.pair, { height: size }]}>
-        {hand?.pair.map((f, i) => (
-          <View key={i} style={[styles.half, i === 0 ? styles.first : styles.second]}>
-            <View pointerEvents="none" style={[styles.bloom, { left: '50%', marginLeft: -size }]}>
-              <RadialBloom color={f.tint} size={size * 2} opacity={0.6} />
-            </View>
-            <Animated.View
-              key={hand.n}
-              style={[
-                styles.fill,
-                reduced || hand.n === 0 ? null : slapStyle(i * 120),
-                {
-                  opacity: leaving ? 0 : 1,
-                  transform: [
-                    { translateX: leaving ? (i === 0 ? -90 : 90) : 0 },
-                    { rotate: `${(i === 0 ? -1 : 1) * (leaving ? 16 : 2)}deg` },
-                  ],
-                  transitionProperty: ['transform', 'opacity'],
-                  transitionDuration: leaving ? AWAY_MS : 0,
-                  transitionTimingFunction: cubicBezier(0.5, 0, 0.9, 0.5),
-                } as object as StyleProp<ViewStyle>,
-              ]}
-            >
-              <Image
-                source={{ uri: art(f) }}
-                style={[styles.fill, isWeb && styles.shadow, i === 1 && styles.turned]}
-                contentFit="contain"
-                contentPosition="bottom"
-                accessible={false}
-              />
-            </Animated.View>
+      <Animated.View
+        style={[styles.pair, wide && styles.pairWide, { height }, struck && !reduced && JOLT]}
+        onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
+      >
+        {hand && width > 0 ? (
+          <FacingPair
+            key={hand.n}
+            a={hand.pair[0]}
+            b={hand.pair[1]}
+            width={width}
+            height={height}
+            apart={leaving}
+            enter={hand.n > 0}
+            still={reduced}
+            seat={vs}
+            cut={struck || reduced ? kind : null}
+          />
+        ) : null}
+        {hand && width > 0 ? (
+          <View
+            key={`vs${hand.n}`}
+            pointerEvents="none"
+            style={[styles.vs, { left: vs.x, top: vs.y, transform: [{ rotate: `${VS_TILT}deg` }] }]}
+          >
+            <VsClash
+              order={order}
+              kind={kind}
+              width={vs.w}
+              from={from}
+              apart={leaving}
+              delay={hand.n > 0 ? SLAM_MS - 60 : 0}
+              // Not the first one: nobody asked for that.
+              loud={hand.n > 0}
+              onStrike={onStrike}
+            />
           </View>
-        ))}
-      </View>
+        ) : null}
+      </Animated.View>
       <View style={[styles.words, wide && styles.wordsWide]}>
         <View style={wide ? null : styles.titleRoom}>
           <Text
@@ -161,28 +175,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: 24,
     backgroundColor: SURFACE.ink,
-    paddingTop: 24,
     paddingBottom: 12,
-    paddingHorizontal: 16,
     gap: 18,
   },
-  tableWide: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 36,
-    paddingHorizontal: 48,
-    gap: 48,
-  },
-  pair: { flexDirection: 'row', justifyContent: 'center', gap: 8, flex: 1, flexBasis: 'auto' },
-  half: { flex: 1, height: '100%', maxWidth: 260 },
-  first: { alignItems: 'flex-end' },
-  second: { alignItems: 'flex-start' },
-  bloom: { position: 'absolute', top: '-50%' },
-  fill: { width: '100%', height: '100%' },
-  shadow: { filter: 'drop-shadow(0 10px 16px rgba(0,0,0,0.42))' } as object,
-  turned: { transform: [{ scaleX: -1 }] },
-  words: { alignItems: 'center', gap: 16 },
-  wordsWide: { flex: 1, alignItems: 'flex-start', gap: 22 },
+  tableWide: { flexDirection: 'row', alignItems: 'center', paddingBottom: 0, gap: 48 },
+  pair: { width: '100%', overflow: 'hidden' },
+  pairWide: { width: PAIR_WIDE },
+  vs: { position: 'absolute' },
+  words: { alignItems: 'center', gap: 16, paddingHorizontal: 16 },
+  wordsWide: { flex: 1, alignItems: 'flex-start', gap: 22, paddingLeft: 0, paddingRight: 48 },
   title: {
     fontFamily: 'Flame-Regular',
     fontSize: 30,

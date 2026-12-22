@@ -15,7 +15,8 @@ import { buildClashShare } from '../../lib/game/shareGrid';
 import { boxStyle } from '../game/packet/GuessField';
 import { BALANCED, Rise } from '../game/packet/Rise';
 import { Text } from '../ui/Text';
-import { TEST_ART, faceUrl, fitLine, stampSticker, testIcon } from './clashArt';
+import { TEST_ART, faceUrl, stampSticker, testIcon } from './clashArt';
+import { fitLine } from '../../lib/game/fit';
 
 const isWeb = Platform.OS === 'web';
 /** Past its size and back, the way a sticker is slapped on. */
@@ -60,7 +61,7 @@ export function ClashEnding({
   onAgain: (side: Side) => void;
   onBuild: () => void;
   buildLabel: string;
-  /** Present when finishing put a sticker on the week's chart. */
+  /** Present when finishing filled in a slot on the week's chart. */
   onWeek?: () => void;
 }) {
   const { end, wide } = layout;
@@ -184,7 +185,8 @@ export function ClashEnding({
                     <Image
                       source={faceUrl(mine)}
                       style={[styles.faceArt, o === 'loss' && styles.beaten]}
-                      contentFit="contain"
+                      contentFit="cover"
+                      contentPosition="top"
                       accessible={false}
                     />
                   </View>
@@ -211,7 +213,8 @@ export function ClashEnding({
                     <Image
                       source={faceUrl(foe)}
                       style={[styles.faceArt, styles.mirror, o === 'win' && styles.beaten]}
-                      contentFit="contain"
+                      contentFit="cover"
+                      contentPosition="top"
                       accessible={false}
                     />
                   </View>
@@ -290,12 +293,12 @@ const styles = StyleSheet.create({
   roundsTight: { marginTop: 8 },
   round: { flex: 1 },
   duel: { alignItems: 'center' },
-  face: { width: 50, height: 50, padding: 4, borderRadius: 999 },
+  face: { width: 50, height: 50, padding: 3, borderRadius: 999 },
   faceWide: { width: 66, height: 66 },
   faceTight: { width: 42, height: 42 },
   faceMine: { backgroundColor: COLORS.orange },
   faceTheirs: { backgroundColor: COLORS.blue },
-  faceArt: { width: '100%', height: '100%' },
+  faceArt: { width: '100%', height: '100%', borderRadius: 999, backgroundColor: '#24424f' },
   mirror: { transform: [{ scaleX: -1 }] },
   beaten: { opacity: 0.45 },
   score: {

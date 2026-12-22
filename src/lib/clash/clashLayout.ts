@@ -5,6 +5,7 @@
 // bottom left, each one's name and number in the corner the other leaves free.
 // Turn the page half way round and it is the same picture. Wide screens stand
 // them side by side, mirrored about the centre line.
+import { VS_SHAPE } from '../debate/painting';
 import { isWide, type Box } from '../game/packetLayout';
 
 export interface ClashLayoutInput {
@@ -25,7 +26,6 @@ export interface Label extends Box {
 }
 
 export interface Placed extends Box {
-  rot: number;
   z: number;
 }
 
@@ -45,6 +45,8 @@ export interface ClashLayout {
   /** Choosing a side. */
   pick: {
     title: Box & { size: number };
+    /** The VS, between the two teams and over none of their faces. */
+    vs: Box;
     /** Each half of the screen, for touch and for light. */
     halves: [Box, Box];
     shots: [Box, Box];
@@ -61,8 +63,8 @@ export interface ClashLayout {
 
 const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-/** Stickers are about this wide for their height. */
-const SHAPE = 0.74;
+/** Figures are about this wide for their height. */
+const SHAPE = 0.7;
 
 export function clashLayout(input: ClashLayoutInput): ClashLayout {
   return isWide(input.width, input.height) ? wideLayout(input) : tallLayout(input);
@@ -90,7 +92,7 @@ function tallLayout({ width, height, top, bottom, rounds }: ClashLayoutInput): C
   };
 
   const cardH = tablet ? 168 : small ? 82 : 108;
-  // Two lines of a name, under the sticker.
+  // Two lines of a name, under each of them.
   const nameRow = tablet ? 40 : 32;
   const column = Math.min(width - margin * 2, 620);
   const gap = tablet ? 14 : 6;
@@ -112,19 +114,25 @@ function tallLayout({ width, height, top, bottom, rounds }: ClashLayoutInput): C
   const side = span - fw - (tablet ? 20 : 10);
   const clear = stage.h - fh;
 
-  const titleH = tablet ? 120 : small ? 58 : 76;
+  // The VS, with the question under it.
+  const vsW = tablet ? 168 : small ? 72 : 104;
+  const vsH = vsW / VS_SHAPE;
+  const titleH = tablet ? 72 : small ? 30 : 38;
+  const bandH = vsH + titleH;
   const middle = top + (height - top) / 2;
+  const band = middle - bandH / 2;
+  const vs = box((width - vsW) / 2, band, vsW, vsH);
   const title = {
-    ...box(margin, middle - titleH / 2, width - margin * 2, titleH),
-    size: tablet ? 60 : clamp((width - margin * 2) / 10.6, 26, 36),
+    ...box(margin, band + vsH, width - margin * 2, titleH),
+    size: tablet ? 50 : small ? 23 : 28,
   };
   const pad = tablet ? 28 : small ? 6 : 14;
   const label = tablet ? 72 : small ? 38 : 50;
-  const half = title.y - top;
+  const half = band - top;
   const shotH = half - pad - label;
   const shotW = Math.min(width - margin * 2, shotH * 1.75);
   const shotX = (width - shotW) / 2;
-  const under = title.y + titleH;
+  const under = band + bandH;
   const names: [Box, Box] = [
     box(margin, top + pad, width - margin * 2, label),
     box(margin, height - pad - label, width - margin * 2, label),
@@ -163,6 +171,7 @@ function tallLayout({ width, height, top, bottom, rounds }: ClashLayoutInput): C
     hand,
     pick: {
       title,
+      vs,
       halves: [box(0, 0, width, middle), box(0, middle, width, height - middle)],
       shots: [box(shotX, names[0].y + label, shotW, shotH), box(shotX, under, shotW, shotH)],
       names,
@@ -205,8 +214,8 @@ function wideLayout({ width, height, top, bottom, rounds }: ClashLayoutInput): C
   const stageY = word.y + wordH + (small ? 8 : 18);
   const fh = hand.y - (small ? 12 : 22) - stageY;
   const fw = fh * SHAPE;
-  // Noses, not shoulders, should meet, and stickers have a white edge to overlap.
-  const lap = fw * 0.05;
+  // Noses, not shoulders, should meet.
+  const lap = fw * 0.02;
   const mine = box(cx - fw + lap, stageY, fw, fh);
   const theirs = box(cx - lap, stageY, fw, fh);
   const side = Math.min(360, mine.x - edge - 28);
@@ -224,6 +233,11 @@ function wideLayout({ width, height, top, bottom, rounds }: ClashLayoutInput): C
     box(width / 4 - room / 2 + edge * 0.15, shotY, room, shotH),
     box((width * 3) / 4 - room / 2 - edge * 0.15, shotY, room, shotH),
   ];
+
+  // Below their faces, where the two line-ups come closest.
+  const vsW = clamp(width * 0.12, small ? 104 : 130, 184);
+  const vsH = vsW / VS_SHAPE;
+  const vs = box(cx - vsW / 2, base - label / 2 - vsH * 0.72, vsW, vsH);
 
   const column2 = Math.min(560, width * 0.42);
   const inner = Math.min(width - edge * 2, 1320);
@@ -252,6 +266,7 @@ function wideLayout({ width, height, top, bottom, rounds }: ClashLayoutInput): C
     hand,
     pick: {
       title,
+      vs,
       halves: [box(0, 0, width / 2, height), box(width / 2, 0, width / 2, height)],
       shots,
       names: [
@@ -279,46 +294,59 @@ export function handSlots(hand: ClashLayout['hand'], count: number): Box[] {
   );
 }
 
-/** A squad as one group: captain in front, two behind each shoulder. */
-const GROUP = [
-  { x: 0.5, h: 0.94, z: 5, rot: 0 },
-  { x: 0.27, h: 0.82, z: 4, rot: -3 },
-  { x: 0.73, h: 0.82, z: 3, rot: 3 },
-  { x: 0.1, h: 0.66, z: 2, rot: -6 },
-  { x: 0.9, h: 0.66, z: 1, rot: 6 },
-];
+/** Who stands where, left to right, by place in the squad. The captain is 0. */
+const LINE_UP: Record<number, number[]> = {
+  1: [0],
+  2: [0, 1],
+  3: [1, 0, 2],
+  4: [3, 1, 0, 2],
+  5: [3, 1, 0, 2, 4],
+};
+/** How tall they are for the box, by how far they are from the captain. */
+const RISE = [1, 0.86, 0.72];
+/** How much of everybody but the first shows past whoever is in front of them. */
+const CLEAR = { least: 0.56, most: 0.8 };
 
 /**
- * Place up to five stickers (given as width over height) in `shot`, feet on its
- * bottom edge. The group is scaled down if the outside two would leave the box,
- * and mirrored for the side that faces left.
+ * Place up to five figures (given as width over height, captain first) in
+ * `shot`, feet on its bottom edge.
+ *
+ * Everybody faces the same way, so each one stands behind the shoulder of the
+ * one before and it is only ever the back of a head that is covered: every face
+ * shows. The captain is the tallest and in the middle. They close up as the box
+ * gets narrower, and once they are as close as they can be, they shrink.
+ * Mirrored for the side that faces left.
  */
 export function groupShot(shot: Box, ratios: number[], mirror: boolean): Placed[] {
-  const spots =
-    ratios.length === 1
-      ? [{ ...GROUP[0], x: 0.5 }]
-      : ratios.length === 2
-        ? [
-            { ...GROUP[0], x: 0.36, h: 0.92 },
-            { ...GROUP[2], x: 0.68 },
-          ]
-        : GROUP.slice(0, ratios.length);
-  const placed = spots.map((s, i) => {
-    const h = shot.h * s.h;
-    const w = Math.min(h * ratios[i], shot.w * 0.5);
-    const x = (mirror ? 1 - s.x : s.x) * shot.w;
-    return { cx: x, w, h: w / ratios[i], rot: mirror ? -s.rot : s.rot, z: s.z };
+  const order = LINE_UP[ratios.length] ?? ratios.map((_, i) => i);
+  const captain = order.indexOf(0);
+  // A wide captain in a narrow box sets the height for everybody, or they would
+  // not be the tallest.
+  const tall = Math.min(shot.h, (shot.w * 0.6) / ratios[0]);
+  const sizes = order.map((who, i) => {
+    const h = tall * RISE[Math.min(Math.abs(i - captain), RISE.length - 1)];
+    const w = Math.min(h * ratios[who], shot.w * 0.6);
+    return { w, h: w / ratios[who] };
   });
-  const lo = Math.min(...placed.map((p) => p.cx - p.w / 2));
-  const hi = Math.max(...placed.map((p) => p.cx + p.w / 2));
-  const k = Math.min(1, shot.w / (hi - lo));
-  const mid = (lo + hi) / 2;
-  return placed.map((p) => ({
-    x: shot.x + shot.w / 2 + (p.cx - mid) * k - (p.w * k) / 2,
-    y: shot.y + shot.h - p.h * k,
-    w: p.w * k,
-    h: p.h * k,
-    rot: p.rot,
-    z: p.z,
-  }));
+  const [first, ...rest] = sizes.map((z) => z.w);
+  const others = rest.reduce((sum, w) => sum + w, 0);
+  const fits = others > 0 ? (shot.w - first) / others : 1;
+  const clear = clamp(fits, CLEAR.least, CLEAR.most);
+  const span = first + others * clear;
+  const k = Math.min(1, shot.w / span);
+  const placed: Placed[] = [];
+  let front = (shot.w - span * k) / 2;
+  order.forEach((who, i) => {
+    const w = sizes[i].w * k;
+    const h = sizes[i].h * k;
+    front += i === 0 ? w : w * clear;
+    placed[who] = {
+      x: shot.x + (mirror ? shot.w - front : front - w),
+      y: shot.y + shot.h - h,
+      w,
+      h,
+      z: order.length - i,
+    };
+  });
+  return placed;
 }
