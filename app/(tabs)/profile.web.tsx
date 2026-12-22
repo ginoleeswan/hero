@@ -26,7 +26,10 @@ export default function WebProfileScreen() {
   }, [refresh]);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Only for a mouse. A phone moves the page itself and tells us afterwards, so anything
+    // we moved to match would always be a frame behind it, which looks like a shake.
+    const steady = '(prefers-reduced-motion: reduce), (pointer: coarse)';
+    if (window.matchMedia(steady).matches) return;
     const moved = () => {
       scroll.value = Math.min(900, Math.max(0, window.scrollY));
     };

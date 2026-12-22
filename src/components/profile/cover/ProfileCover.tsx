@@ -7,7 +7,7 @@ import { useReducedMotion, useSharedValue, withTiming } from 'react-native-reani
 import { SURFACE } from '../../../constants/colors';
 import type { CoverStar } from '../../../hooks/useCoverStar';
 import { useScreenFocused } from '../../../hooks/useScreenFocused';
-import { titleSpot } from '../../../lib/profile/star';
+import { crownAt, titleSpot } from '../../../lib/profile/star';
 import { Bench } from './Bench';
 import { StarPicker } from './StarPicker';
 import { StarStage, type Depth } from './StarStage';
@@ -15,6 +15,8 @@ import { StarStage, type Depth } from './StarStage';
 const isWeb = Platform.OS === 'web';
 /** Wide enough for something on each side of them. */
 export const WIDE = 900;
+/** How much of the picture goes on below their collar, into the dark. */
+const UNDER = 64;
 /** Long enough to nearly tell who it is. */
 const SHAPE_MS = 1900;
 
@@ -45,7 +47,8 @@ export function ProfileCover({
 
   const wide = width >= WIDE;
   const tablet = !wide && width >= 600;
-  const head = wide ? 172 : tablet ? 176 : Math.min(164, width * 0.4);
+  /** From the top of their head to their collar. */
+  const tall = wide ? 436 : tablet ? 440 : Math.min(380, Math.max(290, width * 0.92));
   const inset = wide ? 40 : 20;
   const largest = wide ? 240 : tablet ? 170 : 118;
   const spot = useMemo(
@@ -58,8 +61,8 @@ export function ProfileCover({
       }),
     [title, width, inset, top, wide, largest],
   );
-  // To the chin of somebody ordinary, and a little of their collar.
-  const height = Math.round(spot.base - spot.size * 0.3 + head * (wide ? 2.62 : 2.5));
+  const collar = Math.round(crownAt(spot) + tall);
+  const height = collar + UNDER;
 
   // Nobody yet: somebody else's shape every couple of seconds.
   const [turn, setTurn] = useState(0);
@@ -106,10 +109,8 @@ export function ProfileCover({
         spot={spot}
         width={width}
         height={height}
-        floor={head * 0.8}
-        head={head}
-        chin={height - head * (wide ? 0.5 : 0.42)}
-        fill={!wide && !tablet}
+        floor={wide ? 150 : 124}
+        collar={collar}
         still={still}
         depth={depth}
       />
@@ -122,7 +123,7 @@ export function ProfileCover({
           <View style={[styles.side, styles.end]}>{right}</View>
         </View>
       ) : (
-        <View style={[styles.under, { paddingHorizontal: inset, marginTop: -head * 0.34 }]}>
+        <View style={[styles.under, { paddingHorizontal: inset, marginTop: 6 - UNDER }]}>
           {left}
           {right}
         </View>
@@ -163,7 +164,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   side: { width: 290 },
-  end: { alignItems: 'flex-end' },
+  // A long name, and Save beside it.
+  end: { width: 350, alignItems: 'flex-end' },
   under: { gap: 18 },
   bench: { marginTop: 16 },
   benchWide: { marginTop: -46 },

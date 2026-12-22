@@ -53,7 +53,7 @@ const CUTOUTS = cutouts as unknown as Record<string, Cutout | undefined>;
  * nobody's idea of light, so it goes to amber instead, as a painter would have it.
  */
 export function tintOf(id: string | undefined): string {
-  const hex = (id && (figureOf(id)?.tint ?? FACES[id]?.[4])) || PLAIN_TINT;
+  const hex = (id && (FACES[id]?.[4] ?? figureOf(id)?.tint)) || PLAIN_TINT;
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const yellow = r > b * 1.6 && g > b * 1.6 && g > r * 0.55 && r > g * 0.85;
   if (!yellow) return hex;
@@ -62,8 +62,7 @@ export function tintOf(id: string | undefined): string {
 }
 
 /** How much of your name is behind the top of their head. */
-const BEHIND = 0.2;
-const MOST_BEHIND = 0.42;
+const BEHIND = 0.24;
 /** Of a line of Flame: where the tops of its capitals are, and its baseline. */
 const CAPS = 0.2;
 const BASE = 0.84;
@@ -73,12 +72,19 @@ const TAIL = 0.24;
 const LEADING = 0.9;
 /** This near the edge of their painting, they go off it. */
 const EDGE = 0.03;
-/** From the eyes to the top of the hair, when nobody has measured it. */
-const CROWN = 1.03;
-/** From the eyes to the end of the chin. */
-const CHIN = 1.15;
-/** From the middle of a head to the end of its nose. */
-const NOSE = 0.92;
+/**
+ * Every painting is of a head and shoulders, and every chin in one is above here. So all
+ * of them are shown from the top of the hair to this, and nobody loses any of their face.
+ */
+const COLLAR = 0.87;
+/** The top of a head nobody has cut out. */
+const CROWN = 0.05;
+/**
+ * From the middle of the screen to the end of a nose, for the height of what is shown.
+ * It puts the middle of what you see of them under the middle of the name. Measured on
+ * all of the cut-outs: that is 0.31 to 0.36 for half of them, and 0.3 for the famous.
+ */
+const NOSE = 0.31;
 
 export interface TitleSpot {
   size: number;
@@ -150,62 +156,47 @@ export interface StarSpot {
   cropped: { left: boolean; right: boolean };
   /** The painting stops before the sides of the screen, and has to fade out. */
   short: { left: boolean; right: boolean };
-  /** The end of their chin, which nothing should be written over. */
-  chin: number;
 }
 
+/** Where the top of somebody's head comes to, up in the title. */
+export const crownAt = (title: TitleSpot) => title.base - title.size * BEHIND;
+
 /**
- * Where they stand so that the top of their head comes up into the title, with every
- * head about the same size.
+ * Where they stand: the top of their head up in the title, and their collar at `collar`.
+ * They were all painted to the same plan, so that is every head at about the same size.
  */
 export function starSpot(
   id: string,
   {
     width,
     title,
-    head,
-    chin,
-    fill,
-  }: { width: number; title: TitleSpot; head: number; chin: number; fill: boolean },
+    collar,
+  }: {
+    width: number;
+    title: TitleSpot;
+    collar: number;
+  },
 ): StarSpot {
   const face = FACES[id];
-  const [at, eyes, size, shape] = (face ?? [620, 340, 280, 700]).slice(0, 4).map((v) => Number(v) / 1000); // prettier-ignore
+  const [at, , , shape] = (face ?? [620, 340, 280, 700]).slice(0, 4).map((v) => Number(v) / 1000);
   const mirror = at < 0;
   const nose = mirror ? 1 + at : at;
   const cut = figureOf(id) && face ? CUTOUTS[id]?.map((v) => v / 1000) : undefined;
   if (cut && mirror) cut[0] = 1 - cut[0] - cut[2];
-  const trim = (face?.[5] ?? 0) / 1000 || TRIM.x;
-  const crown = cut ? eyes - cut[1] : size * CROWN;
-  // Without a cut-out nothing can be in front of the name, so they stand below it. Ears
-  // and horns can go further up it than hair does: they are thin.
-  const tall = cut ? Math.max(0, crown / size - 1.2) : 0;
-  const over = cut
-    ? title.base - title.size * Math.min(MOST_BEHIND, BEHIND + tall * 0.5)
-    : title.base + title.size * 0.1;
-  // As large as everybody else, and on a phone large enough for the painting to reach
-  // both sides, unless that would lose the end of their chin.
-  const fits = (chin - over) / (crown + size * CHIN);
-  const covers = width / (shape * (1 - trim * 2));
-  const h = fill ? Math.min(Math.max(head / size, covers), fits) : Math.min(head / size, fits);
+  // Without a cut-out nothing can be in front of the name, so they stand below it.
+  const over = cut ? crownAt(title) : title.base + title.size * 0.1;
+  const crown = cut ? cut[1] : CROWN;
+  const h = (collar - over) / (COLLAR - crown);
   const w = shape * h;
   const cropped = { left: !!cut && cut[0] < EDGE, right: !!cut && cut[0] + cut[2] > 1 - EDGE };
-  const y = over - (eyes - crown) * h;
-  const middle = width / 2 + NOSE * size * h - nose * w;
-  // Too small to reach both sides, they keep to the side they were painted off.
-  const x = !fill
-    ? middle
-    : h >= covers
-      ? Math.min(-trim * w, Math.max(width - (1 - trim) * w, middle))
-      : cropped.left
-        ? -trim * w
-        : Math.min(middle, width - (1 - trim) * w);
+  const y = over - crown * h;
+  const x = width / 2 + NOSE * (collar - over) - nose * w;
   return {
     painting: { x, y, w, h },
     figure: cut ? { x: x + cut[0] * w, y: y + cut[1] * h, w: cut[2] * w, h: cut[3] * h } : null,
     mirror,
     cropped,
     short: { left: x > 0, right: x + w < width },
-    chin: y + (eyes + size * CHIN) * h,
   };
 }
 
