@@ -345,7 +345,14 @@ export function createPacket(options: PacketOptions) {
   let view = { w: 1, h: 1, px: 1 };
   let slots: Box[] = [];
   const landed: Vinyl[] = [];
-  let prize: { piece: Vinyl; box: Box; settled: boolean } | null = null;
+  let prize: { piece: Vinyl; settled: boolean } | null = null;
+  // Where the prize goes, as of now. The last guess is made with the keyboard up,
+  // and the page grows again while the packet is still bursting.
+  let prizeAt: Box = { x: 0, y: 0, w: 1, h: 1 };
+  const prizeSpot = ({ w, h }: Vinyl) => ({
+    position: toScene(prizeAt.x + prizeAt.w / 2, prizeAt.y + prizeAt.h / 2),
+    scale: Math.max(0, Math.min(prizeAt.w / w, prizeAt.h / h) / view.px),
+  });
   const toScene = (x: number, y: number) =>
     new THREE.Vector3((x - view.w / 2) / view.px, (view.h / 2 - y) / view.px, 0);
   const slotAt = (piece: Vinyl, slot: Box) => ({
@@ -354,14 +361,15 @@ export function createPacket(options: PacketOptions) {
   });
 
   /** A sticker presses down: a quick squash, a settling curl, a tap. */
-  async function press(piece: Vinyl, scale: number, volume: number) {
+  async function press(piece: Vinyl, scale: () => number, volume: number) {
     sound('slap', volume);
     await tween(
       420,
-      (k) => piece.group.scale.setScalar(scale * (1 - 0.09 * Math.sin(k * Math.PI * 2) * (1 - k))),
+      (k) =>
+        piece.group.scale.setScalar(scale() * (1 - 0.09 * Math.sin(k * Math.PI * 2) * (1 - k))),
       linear,
     );
-    piece.group.scale.setScalar(scale);
+    piece.group.scale.setScalar(scale());
   }
 
   /** Off the packet, over once in the air, and down onto its slot. */
@@ -408,7 +416,7 @@ export function createPacket(options: PacketOptions) {
     );
     piece.group.rotation.set(0, 0, tilt);
     void tween(300, (k) => (ends.uAlpha.value = 0.45 + 0.55 * k));
-    await press(piece, slotAt(piece, slots[landed.indexOf(piece)] ?? slot).scale, 0.7);
+    await press(piece, () => slotAt(piece, slots[landed.indexOf(piece)] ?? slot).scale, 0.7);
   }
 
   function place(animate: boolean) {
@@ -426,10 +434,9 @@ export function createPacket(options: PacketOptions) {
       else move(1);
     });
     if (prize) {
-      const { piece, box } = prize;
-      const fit = Math.min(box.w / piece.w, box.h / piece.h) / view.px;
-      piece.group.position.copy(toScene(box.x + box.w / 2, box.y + box.h / 2));
-      piece.group.scale.setScalar(fit);
+      const { position, scale } = prizeSpot(prize.piece);
+      prize.piece.group.position.copy(position);
+      prize.piece.group.scale.setScalar(scale);
     }
     dirty = true;
   }
@@ -671,13 +678,13 @@ export function createPacket(options: PacketOptions) {
    * The painting turns over and comes back round as the sticker, on its way to
    * the prize box. The peeled clues clear the stage for it.
    */
-  async function award(art: HTMLCanvasElement, finish: Finish, box: Box, quick: boolean) {
+  async function award(art: HTMLCanvasElement, finish: Finish, quick: boolean) {
     live = false;
     const piece = vinyl('prize', art, 80, 1.2, [1, -1], { radius: 0.07, segments: 72, finish });
     piece.rest = 0.05;
     piece.group.visible = false;
     scene.add(piece.group);
-    prize = { piece, box, settled: false };
+    prize = { piece, settled: false };
     place(false);
     const from = painting.getWorldPosition(new THREE.Vector3());
     const small = (PAINTING_H * 0.92) / piece.h;
@@ -710,8 +717,7 @@ export function createPacket(options: PacketOptions) {
       760,
       (k) => {
         // Read each frame: the window may be resized on the way.
-        const to = toScene(prize!.box.x + prize!.box.w / 2, prize!.box.y + prize!.box.h / 2);
-        const full = Math.min(prize!.box.w / piece.w, prize!.box.h / piece.h) / view.px;
+        const { position: to, scale: full } = prizeSpot(piece);
         piece.group.position.lerpVectors(from, to, k);
         piece.group.position.z = Math.sin(Math.min(1, k) * Math.PI) * 0.3;
         piece.group.rotation.set(0, ((k - 1) * Math.PI) / 2, (1 - k) * -0.16);
@@ -721,7 +727,7 @@ export function createPacket(options: PacketOptions) {
       easeBack,
     );
     prize.settled = true;
-    void press(piece, piece.group.scale.x, 1.5);
+    void press(piece, () => prizeSpot(piece).scale, 1.5);
   }
 
   function peel(id: ClueKind) {
@@ -759,7 +765,7 @@ export function createPacket(options: PacketOptions) {
     camera.position.z = h / px / 2 / Math.tan(((FIELD_OF_VIEW / 2) * Math.PI) / 180);
     camera.updateProjectionMatrix();
     home.position.copy(toScene(box.x + box.w / 2, box.y + box.h / 2));
-    if (prize) prize.box = prizeBox;
+    prizeAt = prizeBox;
     place(moved);
   }
 
