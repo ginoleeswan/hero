@@ -36,7 +36,7 @@ timeout, the public RPC serves a **single-row cache**:
 | -------------------------- | ----------------------------------------------------------------------- |
 | `compute_explore_bundle`   | The real work (the old RPC body). Not executable by anon.               |
 | `explore_bundle_cache`     | One row, RLS-locked, no client policies.                                |
-| `refresh_explore_bundle()` | Recompute + upsert; pg_cron runs it every 10 minutes.                   |
+| `refresh_explore_bundle()` | Recompute + upsert; pg_cron runs it hourly at :50.                      |
 | `get_explore_bundle`       | Public API — serves the cache when args match, computes live otherwise. |
 
 **Trap:** the slug list baked into `refresh_explore_bundle()` must mirror
@@ -133,7 +133,7 @@ what it found behind the dark feed was that beige sheet. The result was a beige
 gradient haze washing up over the ink behind the tab pill, at any scroll
 position, in both appearances and on every build.
 
-Two things this was *not*, both checked before the real cause was found: it is
+Two things this was _not_, both checked before the real cause was found: it is
 not appearance-driven (it survived `simctl ui … appearance dark`), and it is not
 the dev client's older `UIUserInterfaceStyle: Automatic` binary (the pinned-dark
 iPad client shows it too). Anything painted behind a transparent scroll view on
@@ -154,8 +154,8 @@ by cron (see `docs/architecture/data-pipelines.md` for the sync jobs):
 
 The band's freshness label (`src/lib/home/freshness.ts`) measures the freshest
 actual _event_, goes null past seven days, and is deliberately **not** derived
-from `explore_bundle_cache.refreshed_at` — the cache recomputes every ten
-minutes whether or not anything changed, so `refreshed_at` is always fresh and
+from `explore_bundle_cache.refreshed_at` — the cache recomputes every
+hour whether or not anything changed, so `refreshed_at` is always fresh and
 says nothing about the content.
 
 ## The Pulse
@@ -175,6 +175,15 @@ unit-tested** in `src/lib/home/pulse.ts` (`__tests__/lib/home/pulse.test.ts`):
 - De-dup is by `entityId`, art-less media events are dropped (`railEvents`),
   and copy stays **temporal, never causal** — "2 days after the trailer", not
   "because of".
+
+Trailers, surges and issues come from a saved answer: `section_cache` (key
+`pulse`), refreshed by pg_cron at :12 and :45, so a new one can reach the rail up
+to about 35 minutes late. **Live events are never saved**, so one rejected in the
+command center goes at once. The RPC falls back to `compute_pulse_sections()` when
+the saved answer is missing or over two hours old, and for any `p_per_kind` other
+than 20: change the default in `src/lib/db/pulse.ts` and you must change
+`refresh_section_cache()` and `get_pulse_candidates()` too, or every visitor takes
+the slow path.
 
 Surges are Wikipedia-readership breakouts grouped by publisher
 (`20260727170000_pulse_surge_events.sql`), attributed to a nearby trailer,
@@ -231,8 +240,8 @@ Two changes, and neither of them is a new threshold:
 `match_title_for_video` matches by substring containment, which attaches a short
 catalogue name to any longer name containing it: "Heroes of Might and Magic III
 Remake" landed on the TV series **Heroes** and rendered with Sylar and Claire
-Bennet under it, four times over, on the Gamescom 2026 page. So did *Stellar
-Blade* → **Blade**, and *Aliens: Fireteam Elite 2* → **Aliens**.
+Bennet under it, four times over, on the Gamescom 2026 page. So did _Stellar
+Blade_ → **Blade**, and _Aliens: Fireteam Elite 2_ → **Aliens**.
 
 The test (`src/lib/events/announcementMatch.ts`, mirrored in SQL by
 `video_title_match_is_credible`): a studio leads with the work's name and stacks
