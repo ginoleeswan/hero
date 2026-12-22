@@ -257,789 +257,775 @@
     }
   ],
   "fighters": {
-    "24": { "name": "Angel", "stats": [13, 46, 63, 64, 28, 42], "tint": "#2b4574", "ar": 0.623 },
-    "38": { "name": "Aquaman", "stats": [85, 79, 81, 80, 100, 80], "tint": "#2e5d5d", "ar": 0.654 },
-    "63": { "name": "Batgirl", "stats": [11, 33, 88, 40, 34, 90], "tint": "#360a7f", "ar": 0.636 },
-    "69": { "name": "Batman", "stats": [40, 29, 81, 55, 63, 90], "tint": "#9d8701", "ar": 0.676 },
+    "24": {
+      "name": "Angel",
+      "stats": [13, 46, 63, 64, 28, 42],
+      "art": "v1780864361/hero-portraits/24.png"
+    },
+    "38": {
+      "name": "Aquaman",
+      "stats": [85, 79, 81, 80, 100, 80],
+      "art": "v1780864405/hero-portraits/38.png"
+    },
+    "63": {
+      "name": "Batgirl",
+      "stats": [11, 33, 88, 40, 34, 90],
+      "art": "v1781819875/hero-portraits/cv-5368.jpg"
+    },
+    "69": {
+      "name": "Batman",
+      "stats": [40, 29, 81, 55, 63, 90],
+      "art": "v1780864436/hero-portraits/69.jpg"
+    },
     "97": {
       "name": "Black Canary",
       "stats": [8, 33, 63, 20, 52, 80],
-      "tint": "#13798b",
-      "ar": 0.665
+      "art": "v1780864448/hero-portraits/97.jpg"
     },
     "105": {
       "name": "Black Manta",
       "stats": [28, 50, 75, 60, 76, 85],
-      "tint": "#9d3001",
-      "ar": 0.803
+      "art": "v1780863715/hero-portraits/105.jpg"
     },
-    "145": { "name": "Cable", "stats": [48, 23, 88, 56, 100, 80], "tint": "#561d81", "ar": 0.672 },
+    "145": {
+      "name": "Cable",
+      "stats": [48, 23, 88, 56, 100, 80],
+      "art": "v1780864276/hero-portraits/145.jpg"
+    },
     "149": {
       "name": "Captain America",
       "stats": [19, 38, 69, 55, 60, 100],
-      "tint": "#7f2020",
-      "ar": 0.69
+      "art": "v1780864279/hero-portraits/149.png"
     },
-    "172": { "name": "Cheetah", "stats": [8, 42, 38, 20, 32, 70], "tint": "#9d7801", "ar": 0.686 },
+    "172": {
+      "name": "Cheetah",
+      "stats": [8, 42, 38, 20, 32, 70],
+      "art": "v1780864285/hero-portraits/172.jpg"
+    },
     "185": {
       "name": "Colossus",
       "stats": [83, 33, 63, 100, 45, 80],
-      "tint": "#012b9d",
-      "ar": 0.688
+      "art": "v1780864336/hero-portraits/185.jpg"
     },
-    "194": { "name": "Cyborg", "stats": [53, 42, 75, 85, 71, 64], "tint": "#029c98", "ar": 0.718 },
-    "196": { "name": "Cyclops", "stats": [10, 23, 75, 42, 76, 80], "tint": "#91310d", "ar": 0.774 },
+    "194": {
+      "name": "Cyborg",
+      "stats": [53, 42, 75, 85, 71, 64],
+      "art": "v1780864338/hero-portraits/194.jpg"
+    },
+    "196": {
+      "name": "Cyclops",
+      "stats": [10, 23, 75, 42, 76, 80],
+      "art": "v1780864342/hero-portraits/196.png"
+    },
     "201": {
       "name": "Daredevil",
       "stats": [13, 25, 75, 35, 61, 100],
-      "tint": "#224b7c",
-      "ar": 0.661
+      "art": "v1780864345/hero-portraits/201.png"
     },
     "207": {
       "name": "Darth Maul",
       "stats": [48, 50, 56, 30, 100, 100],
-      "tint": "#1d4a81",
-      "ar": 0.633
+      "art": "v1782401729/hero-portraits/207.png"
     },
     "208": {
       "name": "Darth Vader",
       "stats": [48, 33, 69, 35, 100, 100],
-      "tint": "#90240e",
-      "ar": 0.72
+      "art": "v1780864346/hero-portraits/208.png"
     },
     "213": {
       "name": "Deadpool",
       "stats": [32, 50, 69, 100, 100, 100],
-      "tint": "#244e7a",
-      "ar": 0.652
+      "art": "v1780864348/hero-portraits/213.png"
     },
     "214": {
       "name": "Deadshot",
       "stats": [10, 23, 50, 28, 55, 80],
-      "tint": "#029c99",
-      "ar": 0.732
+      "art": "v1780864349/hero-portraits/214.jpg"
     },
     "222": {
       "name": "Doctor Doom",
       "stats": [32, 20, 100, 100, 100, 84],
-      "tint": "#872117",
-      "ar": 0.692
+      "art": "v1780864352/hero-portraits/222.png"
     },
     "225": {
       "name": "Doctor Octopus",
       "stats": [48, 33, 94, 40, 53, 65],
-      "tint": "#01389d",
-      "ar": 0.699
+      "art": "v1780864353/hero-portraits/225.jpg"
     },
     "226": {
       "name": "Doctor Strange",
       "stats": [10, 12, 100, 84, 100, 60],
-      "tint": "#842e1b",
-      "ar": 0.658
+      "art": "v1780864356/hero-portraits/226.png"
     },
-    "227": { "name": "Domino", "stats": [10, 27, 63, 28, 49, 74], "tint": "#638717", "ar": 0.611 },
-    "234": { "name": "Drax", "stats": [80, 25, 56, 85, 46, 65], "tint": "#04999a", "ar": 0.715 },
-    "275": { "name": "Gamora", "stats": [85, 42, 75, 85, 53, 100], "tint": "#811e1d", "ar": 0.716 },
-    "289": { "name": "Goku", "stats": [100, 75, 56, 90, 100, 100], "tint": "#01169d", "ar": 0.686 },
+    "227": {
+      "name": "Domino",
+      "stats": [10, 27, 63, 28, 49, 74],
+      "art": "v1780864354/hero-portraits/227.jpg"
+    },
+    "234": {
+      "name": "Drax",
+      "stats": [80, 25, 56, 85, 46, 65],
+      "art": "v1780864359/hero-portraits/234.jpg"
+    },
+    "275": {
+      "name": "Gamora",
+      "stats": [85, 42, 75, 85, 53, 100],
+      "art": "v1781428517/hero-portraits/275.png"
+    },
+    "289": {
+      "name": "Goku",
+      "stats": [100, 75, 56, 90, 100, 100],
+      "art": "v1781820058/hero-portraits/289.jpg"
+    },
     "294": {
       "name": "Gorilla Grodd",
       "stats": [53, 33, 81, 70, 100, 65],
-      "tint": "#012c9d",
-      "ar": 0.65
+      "art": "v1781820247/hero-portraits/294.jpg"
     },
     "309": {
       "name": "Harley Quinn",
       "stats": [12, 33, 88, 65, 55, 80],
-      "tint": "#57039b",
-      "ar": 0.677
+      "art": "v1781819909/hero-portraits/309.jpg"
     },
-    "332": { "name": "Hulk", "stats": [100, 63, 88, 100, 98, 85], "tint": "#872017", "ar": 0.678 },
+    "332": {
+      "name": "Hulk",
+      "stats": [100, 63, 88, 100, 98, 85],
+      "art": "v1780864396/hero-portraits/332.png"
+    },
     "333": {
       "name": "Human Torch",
       "stats": [11, 63, 63, 70, 87, 42],
-      "tint": "#1e5280",
-      "ar": 0.652
+      "art": "v1781819860/hero-portraits/333.png"
     },
     "344": {
       "name": "Invisible Woman",
       "stats": [10, 27, 88, 85, 93, 56],
-      "tint": "#896515",
-      "ar": 0.724
+      "art": "v1781819856/hero-portraits/344.png"
     },
     "346": {
       "name": "Iron Man",
       "stats": [85, 58, 100, 85, 100, 64],
-      "tint": "#214b7d",
-      "ar": 0.661
+      "art": "v1780864391/hero-portraits/346.png"
     },
-    "370": { "name": "Joker", "stats": [10, 12, 100, 60, 43, 70], "tint": "#41148a", "ar": 0.627 },
-    "379": { "name": "Kang", "stats": [48, 58, 100, 70, 100, 70], "tint": "#8e2710", "ar": 0.665 },
+    "370": {
+      "name": "Joker",
+      "stats": [10, 12, 100, 60, 43, 70],
+      "art": "v1780864396/hero-portraits/370.jpg"
+    },
+    "379": {
+      "name": "Kang",
+      "stats": [48, 58, 100, 70, 100, 70],
+      "art": "v1781820353/hero-portraits/379.png"
+    },
     "390": {
       "name": "King Shark",
       "stats": [88, 50, 50, 90, 86, 40],
-      "tint": "#534c4b",
-      "ar": 0.773
+      "art": "v1781822337/hero-portraits/390.jpg"
     },
     "398": {
       "name": "Kylo Ren",
       "stats": [44, 33, 56, 30, 100, 70],
-      "tint": "#155689",
-      "ar": 0.753
+      "art": "v1782401827/hero-portraits/398.png"
     },
     "405": {
       "name": "Lex Luthor",
       "stats": [53, 25, 100, 65, 68, 70],
-      "tint": "#089a04",
-      "ar": 0.693
+      "art": "v1781819877/hero-portraits/cv-41952.jpg"
     },
     "416": {
       "name": "Luke Cage",
       "stats": [63, 29, 50, 95, 44, 70],
-      "tint": "#940a2f",
-      "ar": 0.694
+      "art": "v1780864405/hero-portraits/416.jpg"
     },
-    "418": { "name": "Luke", "stats": [38, 42, 69, 25, 100, 100], "tint": "#22557d", "ar": 0.671 },
-    "423": { "name": "Magneto", "stats": [80, 27, 88, 84, 91, 80], "tint": "#1b4b83", "ar": 0.703 },
+    "418": {
+      "name": "Luke",
+      "stats": [38, 42, 69, 25, 100, 100],
+      "art": "v1781428510/hero-portraits/418.png"
+    },
+    "423": {
+      "name": "Magneto",
+      "stats": [80, 27, 88, 84, 91, 80],
+      "art": "v1780864410/hero-portraits/423.png"
+    },
     "432": {
       "name": "Martian Manhunter",
       "stats": [95, 92, 100, 100, 100, 85],
-      "tint": "#022d9c",
-      "ar": 0.654
+      "art": "v1780864409/hero-portraits/432.jpg"
     },
     "470": {
       "name": "Moon Knight",
       "stats": [36, 23, 50, 42, 28, 75],
-      "tint": "#0a2870",
-      "ar": 0.714
+      "art": "v1780864412/hero-portraits/470.jpg"
     },
     "480": {
       "name": "Mystique",
       "stats": [12, 23, 75, 64, 64, 74],
-      "tint": "#863e18",
-      "ar": 0.684
+      "art": "v1780864416/hero-portraits/480.png"
     },
-    "481": { "name": "Namor", "stats": [95, 58, 69, 70, 73, 85], "tint": "#772728", "ar": 0.683 },
+    "481": {
+      "name": "Namor",
+      "stats": [95, 58, 69, 70, 73, 85],
+      "art": "v1781819870/hero-portraits/481.jpg"
+    },
     "490": {
       "name": "Nightcrawler",
       "stats": [10, 47, 50, 14, 76, 80],
-      "tint": "#53221e",
-      "ar": 0.672
+      "art": "v1780864417/hero-portraits/490.png"
     },
     "529": {
       "name": "Psylocke",
       "stats": [33, 25, 63, 40, 100, 90],
-      "tint": "#90019d",
-      "ar": 0.662
+      "art": "v1782836895/hero-portraits/529.jpg"
     },
     "530": {
       "name": "Punisher",
       "stats": [16, 21, 69, 45, 42, 100],
-      "tint": "#9b0312",
-      "ar": 0.709
+      "art": "v1781819903/hero-portraits/530.jpg"
     },
     "550": {
       "name": "Red Skull",
       "stats": [10, 12, 75, 14, 19, 80],
-      "tint": "#1f4b7f",
-      "ar": 0.655
+      "art": "v1781820090/hero-portraits/550.png"
     },
-    "561": { "name": "Robin", "stats": [11, 27, 88, 28, 32, 85], "tint": "#065e27", "ar": 0.69 },
-    "566": { "name": "Rocket", "stats": [5, 23, 50, 28, 28, 64], "tint": "#882316", "ar": 0.673 },
+    "561": {
+      "name": "Robin",
+      "stats": [11, 27, 88, 28, 32, 85],
+      "art": "v1782835186/hero-portraits/561.jpg"
+    },
+    "566": {
+      "name": "Rocket",
+      "stats": [5, 23, 50, 28, 28, 64],
+      "art": "v1781820227/hero-portraits/566.png"
+    },
     "577": {
       "name": "Scarlet Spider",
       "stats": [53, 60, 75, 74, 46, 56],
-      "tint": "#155389",
-      "ar": 0.67
+      "art": "v1782836972/hero-portraits/577.png"
     },
     "587": {
       "name": "Shang-Chi",
       "stats": [12, 30, 63, 50, 29, 100],
-      "tint": "#97071b",
-      "ar": 0.619
+      "art": "v1781820176/hero-portraits/587.jpg"
     },
     "589": {
       "name": "She-Hulk",
       "stats": [100, 42, 81, 100, 40, 70],
-      "tint": "#872518",
-      "ar": 0.676
+      "art": "v1781428523/hero-portraits/589.png"
     },
-    "594": { "name": "Sif", "stats": [90, 67, 63, 80, 100, 70], "tint": "#184e86", "ar": 0.692 },
+    "594": {
+      "name": "Sif",
+      "stats": [90, 67, 63, 80, 100, 70],
+      "art": "v1781820272/hero-portraits/594.jpg"
+    },
     "598": {
       "name": "Silver Surfer",
       "stats": [100, 100, 56, 90, 100, 32],
-      "tint": "#420e8b",
-      "ar": 0.724
+      "art": "v1781819928/hero-portraits/598.jpg"
     },
     "601": {
       "name": "Sinestro",
       "stats": [85, 53, 75, 64, 100, 55],
-      "tint": "#60071e",
-      "ar": 0.715
+      "art": "v1781820087/hero-portraits/601.jpg"
     },
     "619": {
       "name": "Spider-Gwen",
       "stats": [55, 63, 75, 70, 66, 70],
-      "tint": "#7f1f25",
-      "ar": 0.77
+      "art": "v1782835265/hero-portraits/619.jpg"
     },
     "620": {
       "name": "Spider-Man",
       "stats": [55, 67, 90, 75, 74, 85],
-      "tint": "#881a16",
-      "ar": 0.607
+      "art": "v1780864432/hero-portraits/620.png"
     },
     "623": {
       "name": "Spider-Woman",
       "stats": [42, 42, 56, 60, 68, 70],
-      "tint": "#22497c",
-      "ar": 0.715
+      "art": "v1781819939/hero-portraits/623.png"
     },
     "630": {
       "name": "Star-Lord",
       "stats": [20, 33, 69, 50, 25, 70],
-      "tint": "#22527c",
-      "ar": 0.685
+      "art": "v1781428528/hero-portraits/630.png"
     },
     "632": {
       "name": "Starfire",
       "stats": [80, 33, 50, 85, 59, 70],
-      "tint": "#590896",
-      "ar": 0.688
+      "art": "v1781819933/hero-portraits/632.jpg"
     },
-    "638": { "name": "Storm", "stats": [10, 47, 75, 30, 88, 75], "tint": "#1b3884", "ar": 0.647 },
+    "638": {
+      "name": "Storm",
+      "stats": [10, 47, 75, 30, 88, 75],
+      "art": "v1780864433/hero-portraits/638.jpg"
+    },
     "644": {
       "name": "Superman",
       "stats": [100, 100, 94, 100, 100, 85],
-      "tint": "#013a9d",
-      "ar": 0.676
+      "art": "v1780864433/hero-portraits/644.jpg"
     },
     "655": {
       "name": "Thanos",
       "stats": [100, 33, 100, 100, 100, 80],
-      "tint": "#164f88",
-      "ar": 0.679
+      "art": "v1781428523/hero-portraits/655.png"
     },
-    "658": { "name": "Thing", "stats": [84, 21, 75, 100, 38, 80], "tint": "#1a5985", "ar": 0.69 },
+    "658": {
+      "name": "Thing",
+      "stats": [84, 21, 75, 100, 38, 80],
+      "art": "v1781819860/hero-portraits/658.png"
+    },
     "659": {
       "name": "Thor",
       "stats": [100, 83, 69, 100, 100, 100],
-      "tint": "#275477",
-      "ar": 0.621
+      "art": "v1781820892/hero-portraits/659.png"
     },
-    "670": { "name": "Toad", "stats": [34, 58, 50, 56, 70, 28], "tint": "#540789", "ar": 0.756 },
-    "678": { "name": "Two-Face", "stats": [10, 12, 88, 14, 9, 28], "tint": "#8d0622", "ar": 0.676 },
+    "670": {
+      "name": "Toad",
+      "stats": [34, 58, 50, 56, 70, 28],
+      "art": "v1782390706/hero-portraits/670.jpg"
+    },
+    "678": {
+      "name": "Two-Face",
+      "stats": [10, 12, 88, 14, 9, 28],
+      "art": "v1780864436/hero-portraits/678.jpg"
+    },
     "680": {
       "name": "Ultron",
       "stats": [83, 42, 88, 100, 100, 64],
-      "tint": "#8b1f13",
-      "ar": 0.661
+      "art": "v1781820342/hero-portraits/680.png"
     },
-    "687": { "name": "Venom", "stats": [57, 65, 75, 84, 86, 84], "tint": "#8c2213", "ar": 0.732 },
+    "687": {
+      "name": "Venom",
+      "stats": [57, 65, 75, 84, 86, 84],
+      "art": "v1780864438/hero-portraits/687.png"
+    },
     "720": {
       "name": "Wonder Woman",
       "stats": [100, 79, 88, 100, 100, 100],
-      "tint": "#02339d",
-      "ar": 0.627
+      "art": "v1780864440/hero-portraits/720.jpg"
     },
-    "729": { "name": "Yoda", "stats": [52, 33, 88, 25, 100, 90], "tint": "#83321b", "ar": 0.713 },
+    "729": {
+      "name": "Yoda",
+      "stats": [52, 33, 88, 25, 100, 90],
+      "art": "v1781822262/hero-portraits/729.png"
+    },
     "cv-3200": {
       "name": "Black Widow",
       "stats": [25, 35, 80, 30, 10, 80],
-      "tint": "#00439e",
-      "ar": 0.65
+      "art": "v1780864796/hero-portraits/cv-3200.jpg"
     },
     "cv-2151": {
       "name": "Mr. Fantastic",
       "stats": [10, 18, 100, 70, 33, 64],
-      "tint": "#066987",
-      "ar": 0.678
+      "art": "v1780864609/hero-portraits/cv-2151.jpg"
     },
     "cv-3552": {
       "name": "Jean Grey",
       "stats": [20, 60, 85, 90, 100, 90],
-      "tint": "#806d1e",
-      "ar": 0.614
+      "art": "v1780864891/hero-portraits/cv-3552.png"
     },
     "cv-3228": {
       "name": "Electro",
       "stats": [25, 50, 60, 55, 85, 80],
-      "tint": "#679a04",
-      "ar": 0.654
+      "art": "v1780864802/hero-portraits/cv-3228.jpg"
     },
     "cv-4333": {
       "name": "Mysterio",
       "stats": [12, 10, 85, 20, 5, 65],
-      "tint": "#872017",
-      "ar": 0.728
+      "art": "v1780865043/hero-portraits/cv-4333.png"
     },
     "h_39f78998-cf7e-411c-a5a9-810f483a3675": {
       "name": "Groot",
       "stats": [85, 33, 75, 70, 100, 64],
-      "tint": "#80211e",
-      "ar": 0.741
+      "art": "v1781820347/hero-portraits/h_39f78998-cf7e-411c-a5a9-810f483a3675.png"
     },
     "cv-3544": {
       "name": "Sandman",
       "stats": [75, 35, 45, 90, 85, 88],
-      "tint": "#4f4f4f",
-      "ar": 0.715
+      "art": "v1780864890/hero-portraits/cv-3544.png"
     },
     "cv-3507": {
       "name": "Odin",
       "stats": [100, 90, 95, 100, 100, 100],
-      "tint": "#8a0529",
-      "ar": 0.694
+      "art": "v1780864879/hero-portraits/cv-3507.jpg"
     },
     "cv-3554": {
       "name": "Pyro",
       "stats": [15, 15, 45, 20, 70, 70],
-      "tint": "#03289b",
-      "ar": 0.661
+      "art": "v1780864894/hero-portraits/cv-3554.jpg"
     },
     "cv-4563": {
       "name": "Sabretooth",
       "stats": [55, 45, 40, 75, 50, 90],
-      "tint": "#990529",
-      "ar": 0.703
+      "art": "v1780865076/hero-portraits/cv-4563.jpg"
     },
     "cv-4459": {
       "name": "Vulture",
       "stats": [20, 45, 85, 25, 40, 60],
-      "tint": "#34049a",
-      "ar": 0.734
+      "art": "v1780865063/hero-portraits/cv-4459.jpg"
     },
     "cv-3508": {
       "name": "Heimdall",
       "stats": [85, 65, 75, 85, 70, 90],
-      "tint": "#1f2d7f",
-      "ar": 0.622
+      "art": "v1780864884/hero-portraits/cv-3508.jpg"
     },
     "h_9aee3642-3b54-4f7a-b123-3d13b55d8457": {
       "name": "Valkyrie",
       "stats": [85, 55, 60, 85, 80, 88],
-      "tint": "#81221d",
-      "ar": 0.625
+      "art": "v1781820253/hero-portraits/h_9aee3642-3b54-4f7a-b123-3d13b55d8457.png"
     },
     "cv-3584": {
       "name": "Raven",
       "stats": [15, 15, 75, 60, 85, 80],
-      "tint": "#950630",
-      "ar": 0.673
+      "art": "v1780864909/hero-portraits/cv-3584.jpg"
     },
     "cv-3586": {
       "name": "Beast Boy",
       "stats": [85, 80, 65, 80, 85, 88],
-      "tint": "#470e90",
-      "ar": 0.722
+      "art": "v1780864910/hero-portraits/cv-3586.jpg"
     },
     "cv-29992": {
       "name": "Boomerang",
       "stats": [12, 15, 40, 22, 20, 45],
-      "tint": "#76051a",
-      "ar": 0.686
+      "art": "v1781820338/hero-portraits/cv-29992.jpg"
     },
     "cv-14371": {
       "name": "Peacemaker",
       "stats": [16, 20, 55, 30, 30, 65],
-      "tint": "#01129d",
-      "ar": 0.702
+      "art": "v1781822396/hero-portraits/cv-14371.jpg"
     },
     "cv-3718": {
       "name": "Riddler",
       "stats": [15, 20, 90, 25, 10, 35],
-      "tint": "#301469",
-      "ar": 0.71
+      "art": "v1780864951/hero-portraits/cv-3718.jpg"
     },
     "cv-4885": {
       "name": "Penguin",
       "stats": [8, 8, 85, 18, 5, 35],
-      "tint": "#5a128c",
-      "ar": 0.593
+      "art": "v1780865150/hero-portraits/cv-4885.jpg"
     },
     "cv-6129": {
       "name": "Bane",
       "stats": [65, 30, 80, 60, 40, 90],
-      "tint": "#980619",
-      "ar": 0.797
+      "art": "v1781820148/hero-portraits/cv-6129.jpg"
     },
     "h_9832db98-3374-4106-b528-cfb02c5d83d1": {
       "name": "Batwoman",
       "stats": [16, 25, 75, 35, 12, 85],
-      "tint": "#04269a",
-      "ar": 0.713
+      "art": "v1782388645/hero-portraits/h_9832db98-3374-4106-b528-cfb02c5d83d1.jpg"
     },
     "cv-1691": {
       "name": "Nightwing",
       "stats": [11, 33, 88, 28, 36, 100],
-      "tint": "#01359d",
-      "ar": 0.654
+      "art": "v1780864527/hero-portraits/cv-1691.jpg"
     },
     "cv-2395": {
       "name": "The Flash",
       "stats": [40, 88, 75, 65, 85, 92],
-      "tint": "#013b9d",
-      "ar": 0.731
+      "art": "v1780864654/hero-portraits/cv-2395.jpg"
     },
     "cv-6849": {
       "name": "Jason Todd",
       "stats": [32, 32, 65, 38, 18, 80],
-      "tint": "#01249d",
-      "ar": 0.722
+      "art": "v1781819957/hero-portraits/cv-6849.jpg"
     },
     "h_efed1d20-5b5c-412e-9f76-860af06b75dd": {
       "name": "Doctor Fate",
       "stats": [16, 25, 81, 80, 100, 50],
-      "tint": "#3d1881",
-      "ar": 0.704
+      "art": "v1782388648/hero-portraits/h_efed1d20-5b5c-412e-9f76-860af06b75dd.jpg"
     },
     "cv-4897": {
       "name": "Stargirl",
       "stats": [65, 75, 55, 65, 80, 75],
-      "tint": "#900b26",
-      "ar": 0.653
+      "art": "v1781428698/hero-portraits/cv-4897.jpg"
     },
     "h_84c3729b-7aba-441c-917f-af4cde12f34c": {
       "name": "Wildcat",
       "stats": [18, 18, 60, 40, 10, 85],
-      "tint": "#02399c",
-      "ar": 0.764
+      "art": "v1782388654/hero-portraits/h_84c3729b-7aba-441c-917f-af4cde12f34c.jpg"
     },
     "h_b915d391-b54d-45fe-bd3d-b3ee003c37e7": {
       "name": "Hawkman",
       "stats": [70, 50, 60, 75, 55, 85],
-      "tint": "#8a2414",
-      "ar": 0.635
+      "art": "v1782388643/hero-portraits/h_b915d391-b54d-45fe-bd3d-b3ee003c37e7.jpg"
     },
     "cv-3716": {
       "name": "Renee Montoya",
       "stats": [25, 30, 75, 30, 5, 80],
-      "tint": "#013d9d",
-      "ar": 0.703
+      "art": "v1780864952/hero-portraits/cv-3716.jpg"
     },
     "cv-1690": {
       "name": "Huntress",
       "stats": [10, 23, 69, 28, 34, 95],
-      "tint": "#370c2c",
-      "ar": 0.654
+      "art": "v1780864526/hero-portraits/cv-1690.jpg"
     },
     "cv-40727": {
       "name": "Piccolo",
       "stats": [90, 90, 70, 90, 92, 90],
-      "tint": "#012f9d",
-      "ar": 0.686
+      "art": "v1781820442/hero-portraits/cv-40727.jpg"
     },
     "cv-40722": {
       "name": "Vegeta",
       "stats": [100, 92, 81, 95, 100, 100],
-      "tint": "#381b83",
-      "ar": 0.582
+      "art": "v1781820381/hero-portraits/cv-40722.jpg"
     },
     "cv-40743": {
       "name": "Gohan",
       "stats": [98, 98, 65, 95, 98, 92],
-      "tint": "#01339d",
-      "ar": 0.663
+      "art": "v1781428646/hero-portraits/cv-40743.jpg"
     },
     "cv-47924": {
       "name": "Luffy",
       "stats": [88, 85, 60, 88, 90, 90],
-      "tint": "#6e3c26",
-      "ar": 0.686
+      "art": "v1781428692/hero-portraits/cv-47924.jpg"
     },
     "cv-47925": {
       "name": "Zoro",
       "stats": [85, 82, 60, 85, 82, 92],
-      "tint": "#76061c",
-      "ar": 0.704
+      "art": "v1781428695/hero-portraits/cv-47925.jpg"
     },
     "cv-45683": {
       "name": "Krillin",
       "stats": [75, 80, 55, 75, 78, 85],
-      "tint": "#033d9b",
-      "ar": 0.678
+      "art": "v1781820308/hero-portraits/cv-45683.jpg"
     },
     "cv-49784": {
       "name": "Nami",
       "stats": [20, 30, 70, 35, 55, 55],
-      "tint": "#92470c",
-      "ar": 0.672
+      "art": "v1781820063/hero-portraits/cv-49784.jpg"
     },
     "cv-47926": {
       "name": "Usopp",
       "stats": [30, 40, 70, 40, 45, 70],
-      "tint": "#05632f",
-      "ar": 0.73
+      "art": "v1781820086/hero-portraits/cv-47926.jpg"
     },
     "cv-49899": {
       "name": "Sanji",
       "stats": [80, 80, 55, 80, 70, 88],
-      "tint": "#022d9c",
-      "ar": 0.652
+      "art": "v1781820082/hero-portraits/cv-49899.jpg"
     },
     "cv-2206": {
       "name": "Obi-Wan",
       "stats": [45, 65, 85, 45, 75, 95],
-      "tint": "#6a4a34",
-      "ar": 0.647
+      "art": "v1780864629/hero-portraits/cv-2206.png"
     },
     "cv-5395": {
       "name": "Mace Windu",
       "stats": [25, 55, 70, 40, 80, 85],
-      "tint": "#3d0386",
-      "ar": 0.687
+      "art": "v1781822525/hero-portraits/cv-5395.jpg"
     },
     "cv-55028": {
       "name": "Ahsoka",
       "stats": [50, 70, 78, 65, 82, 90],
-      "tint": "#0a3794",
-      "ar": 0.632
+      "art": "v1781428709/hero-portraits/cv-55028.jpg"
     },
     "cv-46932": {
       "name": "Ventress",
       "stats": [25, 50, 60, 40, 65, 82],
-      "tint": "#970321",
-      "ar": 0.681
+      "art": "v1784217068/hero-portraits/cv-46932.jpg"
     },
     "cv-2608": {
       "name": "Han Solo",
       "stats": [18, 18, 65, 22, 5, 75],
-      "tint": "#91300d",
-      "ar": 0.693
+      "art": "v1782834799/hero-portraits/cv-2608.jpg"
     },
     "cv-5392": {
       "name": "Count Dooku",
       "stats": [25, 50, 80, 40, 80, 88],
-      "tint": "#850527",
-      "ar": 0.662
+      "art": "v1782835341/hero-portraits/cv-5392.jpg"
     },
     "cv-33545": {
       "name": "Leia",
       "stats": [12, 20, 70, 25, 40, 55],
-      "tint": "#792725",
-      "ar": 0.69
+      "art": "v1782834053/hero-portraits/cv-33545.jpg"
     },
-    "cv-2594": { "name": "R2-D2", "stats": [8, 15, 75, 35, 10, 35], "tint": "#933e0b", "ar": 0.87 },
+    "cv-2594": {
+      "name": "R2-D2",
+      "stats": [8, 15, 75, 35, 10, 35],
+      "art": "v1782835040/hero-portraits/cv-2594.png"
+    },
     "cv-6334": {
       "name": "Chewbacca",
       "stats": [60, 25, 50, 45, 10, 60],
-      "tint": "#23517b",
-      "ar": 0.611
+      "art": "v1782833600/hero-portraits/cv-6334.png"
     },
     "cv-6355": {
       "name": "Lando",
       "stats": [14, 14, 65, 22, 5, 45],
-      "tint": "#98062b",
-      "ar": 0.691
+      "art": "v1782834905/hero-portraits/cv-6355.jpg"
     },
     "h_c06bcb3e-1edb-40dc-95f5-f0d0b9334752": {
       "name": "Liu Kang",
       "stats": [82, 84, 76, 82, 84, 94],
-      "tint": "#03799b",
-      "ar": 0.669
+      "art": "v1781821385/hero-portraits/h_c06bcb3e-1edb-40dc-95f5-f0d0b9334752.jpg"
     },
     "h_fa079695-6bc5-4381-b6ea-176701ae109a": {
       "name": "Raiden",
       "stats": [80, 84, 92, 88, 95, 88],
-      "tint": "#093d95",
-      "ar": 0.732
+      "art": "v1781821654/hero-portraits/h_fa079695-6bc5-4381-b6ea-176701ae109a.jpg"
     },
     "h_6b13748f-ca60-4f97-ac51-80918d1eb13f": {
       "name": "Sonya Blade",
       "stats": [72, 76, 74, 74, 64, 90],
-      "tint": "#940a2b",
-      "ar": 0.712
+      "art": "v1781821409/hero-portraits/h_6b13748f-ca60-4f97-ac51-80918d1eb13f.jpg"
     },
     "h_6c0eb9f9-3992-4f46-a531-d72f8674c144": {
       "name": "Johnny Cage",
       "stats": [78, 80, 68, 76, 72, 90],
-      "tint": "#029c87",
-      "ar": 0.688
+      "art": "v1782389658/hero-portraits/h_6c0eb9f9-3992-4f46-a531-d72f8674c144.jpg"
     },
     "h_0c93105a-38c1-49b8-8c04-d377c65df056": {
       "name": "Jax",
       "stats": [90, 68, 70, 88, 72, 88],
-      "tint": "#033793",
-      "ar": 0.674
+      "art": "v1781821443/hero-portraits/h_0c93105a-38c1-49b8-8c04-d377c65df056.jpg"
     },
     "h_251c36d0-d94d-4330-b44d-ad14e81aaf6f": {
       "name": "Shao Kahn",
       "stats": [97, 72, 82, 94, 92, 92],
-      "tint": "#96082b",
-      "ar": 0.607
+      "art": "v1782389669/hero-portraits/h_251c36d0-d94d-4330-b44d-ad14e81aaf6f.jpg"
     },
     "h_87c22342-ea9c-4cac-83ed-91d5440f18ba": {
       "name": "Baraka",
       "stats": [82, 78, 48, 76, 66, 86],
-      "tint": "#7e0320",
-      "ar": 0.799
+      "art": "v1782389700/hero-portraits/h_87c22342-ea9c-4cac-83ed-91d5440f18ba.jpg"
     },
     "h_fe6bec48-21b4-4b32-9dd0-95dc8431fd7e": {
       "name": "Goro",
       "stats": [96, 58, 52, 92, 74, 86],
-      "tint": "#5c0b22",
-      "ar": 0.668
+      "art": "v1781821712/hero-portraits/h_fe6bec48-21b4-4b32-9dd0-95dc8431fd7e.jpg"
     },
     "h_5951d1aa-d9ac-4ea2-b9cc-382f471bae60": {
       "name": "Mileena",
       "stats": [76, 84, 60, 72, 70, 90],
-      "tint": "#03199b",
-      "ar": 0.654
+      "art": "v1781821734/hero-portraits/h_5951d1aa-d9ac-4ea2-b9cc-382f471bae60.jpg"
     },
     "h_5a3ab3ee-8329-40ce-8924-44545c8a54e6": {
       "name": "Reptile",
       "stats": [74, 82, 62, 72, 70, 86],
-      "tint": "#4f0c84",
-      "ar": 0.697
+      "art": "v1781821539/hero-portraits/h_5a3ab3ee-8329-40ce-8924-44545c8a54e6.jpg"
     },
     "cv-42683": {
       "name": "Ryu",
       "stats": [70, 72, 65, 75, 78, 95],
-      "tint": "#98062a",
-      "ar": 0.732
+      "art": "v1781428668/hero-portraits/cv-42683.jpg"
     },
     "h_22573597-b3be-4056-b01a-27b1a5bec8b3": {
       "name": "Chun-Li",
       "stats": [18, 28, 56, 36, 26, 64],
-      "tint": "#8b0512",
-      "ar": 0.651
+      "art": "v1781822561/hero-portraits/h_22573597-b3be-4056-b01a-27b1a5bec8b3.jpg"
     },
     "h_da7472bf-225d-4ae0-92d4-3e1c9c2112ea": {
       "name": "Blanka",
       "stats": [96, 52, 54, 58, 72, 79],
-      "tint": "#021f9c",
-      "ar": 0.654
+      "art": "v1782837196/hero-portraits/h_da7472bf-225d-4ae0-92d4-3e1c9c2112ea.jpg"
     },
     "h_e2c382fa-590e-4dbd-a9d0-d6a41a1ae50a": {
       "name": "Guile",
       "stats": [32, 28, 56, 36, 26, 72],
-      "tint": "#283876",
-      "ar": 0.721
+      "art": "v1782389225/hero-portraits/h_e2c382fa-590e-4dbd-a9d0-d6a41a1ae50a.jpg"
     },
     "h_21656a62-f704-4f73-a009-8eae852b4389": {
       "name": "Zangief",
       "stats": [64, 20, 50, 28, 26, 61],
-      "tint": "#930b2f",
-      "ar": 0.774
+      "art": "v1782390634/hero-portraits/h_21656a62-f704-4f73-a009-8eae852b4389.jpg"
     },
     "h_8d776c67-da5c-4d2c-b762-ad363aa20b9f": {
       "name": "Peach",
       "stats": [28, 40, 56, 51, 12, 59],
-      "tint": "#3a0b93",
-      "ar": 0.671
+      "art": "v1782388966/hero-portraits/h_8d776c67-da5c-4d2c-b762-ad363aa20b9f.jpg"
     },
     "cv-55484": {
       "name": "Luigi",
       "stats": [50, 55, 50, 55, 45, 50],
-      "tint": "#032b9b",
-      "ar": 0.661
+      "art": "v1781428715/hero-portraits/cv-55484.jpg"
     },
     "h_850dd0ee-0b63-44bd-8936-da706517d07a": {
       "name": "Mario",
       "stats": [70, 60, 60, 70, 75, 70],
-      "tint": "#073d96",
-      "ar": 0.723
+      "art": "v1782388547/hero-portraits/h_850dd0ee-0b63-44bd-8936-da706517d07a.jpg"
     },
     "h_006553ce-4b0b-4df2-880b-50ada770898d": {
       "name": "Donkey Kong",
       "stats": [94, 60, 36, 48, 30, 69],
-      "tint": "#0f5a1f",
-      "ar": 0.663
+      "art": "v1782389367/hero-portraits/h_006553ce-4b0b-4df2-880b-50ada770898d.jpg"
     },
     "h_5e553b4b-619c-48d0-b884-12d516f1aed8": {
       "name": "Aang",
       "stats": [32, 72, 64, 52, 88, 72],
-      "tint": "#02309c",
-      "ar": 0.7
+      "art": "v1784216953/hero-portraits/h_5e553b4b-619c-48d0-b884-12d516f1aed8.jpg"
     },
     "h_f8f41dfd-2369-4312-b105-d903dffb4155": {
       "name": "Yoshi",
       "stats": [40, 100, 30, 48, 54, 66],
-      "tint": "#062c98",
-      "ar": 0.805
+      "art": "v1782389593/hero-portraits/h_f8f41dfd-2369-4312-b105-d903dffb4155.jpg"
     },
     "h_9de1fe11-91fe-4a9b-a241-bd41c171354f": {
       "name": "Katara",
       "stats": [18, 28, 76, 43, 54, 49],
-      "tint": "#003c9e",
-      "ar": 0.66
+      "art": "v1784216994/hero-portraits/h_9de1fe11-91fe-4a9b-a241-bd41c171354f.jpg"
     },
     "h_1752c1fd-8dd1-4b19-bd08-2fd4a1a61df2": {
       "name": "Iroh",
       "stats": [42, 42, 74, 56, 82, 64],
-      "tint": "#3b1488",
-      "ar": 0.681
+      "art": "v1784217000/hero-portraits/h_1752c1fd-8dd1-4b19-bd08-2fd4a1a61df2.jpg"
     },
     "h_bc08ba19-3ecd-48f9-9fdd-4c1ae37217a6": {
       "name": "Sokka",
       "stats": [18, 20, 76, 28, 12, 58],
-      "tint": "#152989",
-      "ar": 0.684
+      "art": "v1784217008/hero-portraits/h_bc08ba19-3ecd-48f9-9fdd-4c1ae37217a6.jpg"
     },
     "cv-80161": {
       "name": "Jon Snow",
       "stats": [72, 65, 68, 75, 30, 88],
-      "tint": "#910423",
-      "ar": 0.695
+      "art": "v1784216960/hero-portraits/cv-80161.jpg"
     },
     "h_516a1ff0-f3c6-4a0c-b5e2-561b65d28bb4": {
       "name": "Zuko",
       "stats": [18, 28, 76, 36, 40, 64],
-      "tint": "#9b0327",
-      "ar": 0.64
+      "art": "v1784216996/hero-portraits/h_516a1ff0-f3c6-4a0c-b5e2-561b65d28bb4.jpg"
     },
     "h_9e48f245-2485-45d5-a455-7d1a3f0576b7": {
       "name": "Daenerys",
       "stats": [35, 40, 72, 60, 70, 45],
-      "tint": "#930b23",
-      "ar": 0.702
+      "art": "v1784216968/hero-portraits/h_9e48f245-2485-45d5-a455-7d1a3f0576b7.jpg"
     },
     "h_ee0fb5f3-8a20-453f-a383-608991d333ae": {
       "name": "Arya Stark",
       "stats": [40, 72, 72, 55, 25, 85],
-      "tint": "#9b032b",
-      "ar": 0.679
+      "art": "v1784217019/hero-portraits/h_ee0fb5f3-8a20-453f-a383-608991d333ae.jpg"
     },
     "cv-80612": {
       "name": "Tyrion",
       "stats": [25, 35, 92, 40, 25, 40],
-      "tint": "#750b0f",
-      "ar": 0.693
+      "art": "v1784216966/hero-portraits/cv-80612.jpg"
     },
     "cv-80202": {
       "name": "Cersei",
       "stats": [25, 35, 82, 45, 30, 40],
-      "tint": "#940a1a",
-      "ar": 0.708
+      "art": "v1784216955/hero-portraits/cv-80202.jpg"
     },
     "h_05622174-a3ed-4a7e-adc3-8d6fbcfb02d5": {
       "name": "Blastoise",
       "stats": [80, 52, 30, 78, 58, 48],
-      "tint": "#8e0423",
-      "ar": 0.752
+      "art": "v1782837073/hero-portraits/h_05622174-a3ed-4a7e-adc3-8d6fbcfb02d5.jpg"
     },
     "cv-52213": {
       "name": "Pikachu",
       "stats": [35, 75, 40, 45, 75, 60],
-      "tint": "#022f9d",
-      "ar": 0.702
+      "art": "v1781428709/hero-portraits/cv-52213.jpg"
     },
     "cv-52626": {
       "name": "Charizard",
       "stats": [70, 75, 45, 70, 82, 75],
-      "tint": "#02319c",
-      "ar": 0.698
+      "art": "v1781428711/hero-portraits/cv-52626.jpg"
     },
     "h_3de84e06-c260-40e3-9325-04a77420a9b0": {
       "name": "Venusaur",
       "stats": [72, 52, 30, 55, 68, 40],
-      "tint": "#861840",
-      "ar": 0.674
+      "art": "v1782390875/hero-portraits/h_3de84e06-c260-40e3-9325-04a77420a9b0.jpg"
     },
     "h_1955e1bf-8d71-4e3e-a623-3bdabfbe0664": {
       "name": "Mewtwo",
       "stats": [40, 74, 58, 48, 70, 40],
-      "tint": "#3f029c",
-      "ar": 0.706
+      "art": "v1782389470/hero-portraits/h_1955e1bf-8d71-4e3e-a623-3bdabfbe0664.jpg"
     }
   }
 }

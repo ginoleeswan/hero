@@ -3,11 +3,11 @@ import { useWindowDimensions, View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../ui/Text';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, EYEBROW, INK_TEXT } from '../../../constants/colors';
-import { HeroImage } from '../../HeroImage';
 import { useSkeletonAnim, SkeletonBlock } from '../Skeleton';
 import { crowdSplit, statLead, type MatchupSide } from '../../../lib/home/matchupVote';
 import { type MatchupTally } from '../../../lib/db/matchupVotes';
 import { useMatchupVote } from '../../../hooks/useMatchupVote';
+import { FaceOff } from '../../debate/FaceOff';
 import type { TodaysMatchup as Matchup } from '../../../lib/matchup';
 
 interface TodaysMatchupProps {
@@ -23,109 +23,6 @@ function Eyebrow() {
       <MaterialCommunityIcons name="sword-cross" size={12} color={COLORS.orange} />
       <Text style={m.eyebrow as object}>Today&apos;s Battle</Text>
     </View>
-  );
-}
-
-function Fighter({
-  hero,
-  side,
-  size = PORTRAIT,
-  overlap = false,
-  picked,
-  dimmed,
-  onVote,
-}: {
-  hero: Matchup['heroA'];
-  side: 'a' | 'b';
-  size?: number;
-  overlap?: boolean;
-  picked: boolean;
-  dimmed: boolean;
-  onVote: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onVote}
-      style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) =>
-        [
-          m.portrait,
-          { width: size, height: size },
-          overlap && side === 'b' && (m.portraitB as object),
-          picked && (m.portraitPicked as object),
-          dimmed && (m.portraitDimmed as object),
-          hovered && !picked && !dimmed && (m.portraitHover as object),
-        ] as object
-      }
-    >
-      <HeroImage
-        id={hero.id}
-        name={hero.name}
-        imageUrl={hero.image_url}
-        portraitUrl={hero.portrait_url}
-        contentFit="cover"
-        // Anchor below the top so the face is framed, not the very top of the
-        // head/headroom.
-        contentPosition={{ top: '26%', left: '50%' }}
-        style={[StyleSheet.absoluteFill, side === 'b' && (m.faceInward as object)]}
-        recyclingKey={hero.id}
-      />
-      {picked && (
-        <View style={m.pickedTag as object}>
-          <Text style={m.pickedTagText as object}>Your pick</Text>
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
-// Desktop fighter: a full-bleed face owning one flank of the poster card,
-// edge-to-edge and facing inward; a scrim fades it into the card body so the
-// centre column reads cleanly. Tapping the face votes. The losing side (after
-// reveal) dims and desaturates.
-function FighterFace({
-  hero,
-  side,
-  picked,
-  dimmed,
-  onVote,
-}: {
-  hero: Matchup['heroA'];
-  side: 'a' | 'b';
-  picked: boolean;
-  dimmed: boolean;
-  onVote: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onVote}
-      accessibilityRole="button"
-      accessibilityLabel={`Vote for ${hero.name}`}
-      style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) =>
-        [
-          m.face,
-          side === 'a' ? m.faceLeft : m.faceRight,
-          dimmed && (m.faceDimmed as object),
-          hovered && !dimmed && (m.faceHover as object),
-        ] as object
-      }
-    >
-      <HeroImage
-        id={hero.id}
-        name={hero.name}
-        imageUrl={hero.image_url}
-        portraitUrl={hero.portrait_url}
-        contentFit="cover"
-        contentPosition={{ top: '20%', left: '50%' }}
-        style={[StyleSheet.absoluteFill, side === 'b' && (m.faceInward as object)]}
-        recyclingKey={hero.id}
-      />
-      <View style={(side === 'a' ? m.faceScrimA : m.faceScrimB) as object} />
-      {picked && (
-        <View style={m.facePickedTag as object}>
-          <Text style={m.pickedTagText as object}>Your pick</Text>
-        </View>
-      )}
-    </Pressable>
   );
 }
 
@@ -163,13 +60,11 @@ function Result({
   matchup,
   tally,
   onOpen,
-  centered,
   animate,
 }: {
   matchup: Matchup;
   tally: MatchupTally | null;
   onOpen: (path: string) => void;
-  centered?: boolean;
   animate?: boolean;
 }) {
   const { heroA, heroB, winsA, winsB } = matchup;
@@ -206,13 +101,10 @@ function Result({
         <Text style={m.lead as object}>{caption}</Text>
         <Text style={[m.barPct, { color: COLORS.blue }] as object}>{pctB}%</Text>
       </View>
-      <Text style={[m.verdict, centered && (m.textCenter as object)] as object} numberOfLines={3}>
+      <Text style={m.verdict} numberOfLines={3}>
         “{matchup.verdict}”
       </Text>
-      <Pressable
-        onPress={() => onOpen(`/compare/${heroA.id}/${heroB.id}`)}
-        style={[m.linkRow, centered && (m.linkRowCentered as object)] as object}
-      >
+      <Pressable onPress={() => onOpen(`/compare/${heroA.id}/${heroB.id}`)} style={m.linkRow}>
         <Text style={m.link}>See full breakdown →</Text>
       </Pressable>
     </>
@@ -223,18 +115,14 @@ function VotePrompt({
   heroA,
   heroB,
   onVote,
-  centered,
 }: {
   heroA: Matchup['heroA'];
   heroB: Matchup['heroB'];
   onVote: (side: MatchupSide) => void;
-  centered?: boolean;
 }) {
   return (
     <>
-      <Text style={[m.prompt, centered && (m.promptCentered as object)] as object}>
-        Who would win? Cast your vote.
-      </Text>
+      <Text style={m.prompt as object}>Who would win? Cast your vote.</Text>
       <View style={m.voteRow as object}>
         <Pressable
           onPress={() => onVote('a')}
@@ -268,6 +156,9 @@ export function TodaysMatchup({ matchup, onOpen }: TodaysMatchupProps) {
 
   const { pickedId, tally, loaded, revealed, castVote } = useMatchupVote(heroA.id, heroB.id);
 
+  /** It leans to whoever they went for, and stays between the two of them. */
+  const backed = !pickedId ? null : pickedId === heroA.id ? 'a' : 'b';
+
   // True only for a vote cast this session — drives the tally spring + impact
   // ring (a returning already-voted visitor gets the static reveal).
   const [justVoted, setJustVoted] = useState(false);
@@ -279,83 +170,29 @@ export function TodaysMatchup({ matchup, onOpen }: TodaysMatchupProps) {
     [castVote],
   );
 
-  // ── Mobile: a centred "fight poster" — face-off portraits, then vote / reveal ──
-  if (!isDesktop) {
-    return (
-      <View style={[m.card, m.cardMobile] as object}>
+  // The two of them across the top on a phone, and down the left on anything wider,
+  // the same way round as the dealt fight in the Arena.
+  return (
+    <View style={[m.card, isDesktop ? m.cardDesktop : m.cardMobile] as object}>
+      <View style={isDesktop ? (m.pictureDesktop as object) : m.picture}>
+        <FaceOff
+          a={heroA}
+          b={heroB}
+          height={isDesktop ? PICTURE.wide : PICTURE.tall}
+          vs={isDesktop ? 92 : 88}
+          picked={revealed ? backed : null}
+          onPick={revealed ? undefined : vote}
+        />
+      </View>
+      <View style={[m.words, isDesktop && (m.wordsDesktop as object)] as object}>
         <Eyebrow />
-        <View style={m.fightersMobile as object}>
-          <Fighter
-            hero={heroA}
-            side="a"
-            size={92}
-            overlap
-            picked={pickedId === heroA.id}
-            dimmed={revealed && pickedId !== heroA.id}
-            onVote={() => vote('a')}
-          />
-          <View style={m.vsBadge as object}>
-            <Text style={m.vsText}>VS</Text>
-          </View>
-          <Fighter
-            hero={heroB}
-            side="b"
-            size={92}
-            overlap
-            picked={pickedId === heroB.id}
-            dimmed={revealed && pickedId !== heroB.id}
-            onVote={() => vote('b')}
-          />
-        </View>
-        <Text style={[m.title, m.textCenter] as object} numberOfLines={1}>
+        <Text style={[m.title, isDesktop && m.titleDesktop] as object} numberOfLines={2}>
           {heroA.name} vs {heroB.name}
         </Text>
         {!loaded ? null : revealed ? (
-          <Result matchup={matchup} tally={tally} onOpen={onOpen} centered animate={justVoted} />
+          <Result matchup={matchup} tally={tally} onOpen={onOpen} animate={justVoted} />
         ) : (
-          <VotePrompt heroA={heroA} heroB={heroB} onVote={vote} centered />
-        )}
-      </View>
-    );
-  }
-
-  // ── Desktop: a full-bleed fight poster — the fighters own the card's flanks
-  // edge-to-edge, facing inward (same language as the FeaturedRivalry banner),
-  // and the centre column floats over the seam between them. ──
-  return (
-    <View style={[m.card, m.cardDesktop] as object}>
-      <FighterFace
-        hero={heroA}
-        side="a"
-        picked={pickedId === heroA.id}
-        dimmed={revealed && pickedId !== heroA.id}
-        onVote={() => vote('a')}
-      />
-      <FighterFace
-        hero={heroB}
-        side="b"
-        picked={pickedId === heroB.id}
-        dimmed={revealed && pickedId !== heroB.id}
-        onVote={() => vote('b')}
-      />
-
-      <View style={m.infoCenter as object}>
-        <Eyebrow />
-        <View style={m.titleRow as object}>
-          <Text style={[m.title, m.titleDesktop] as object} numberOfLines={1}>
-            {heroA.name}
-          </Text>
-          <View style={m.vsBadgeInline as object}>
-            <Text style={m.vsText}>VS</Text>
-          </View>
-          <Text style={[m.title, m.titleDesktop] as object} numberOfLines={1}>
-            {heroB.name}
-          </Text>
-        </View>
-        {!loaded ? null : revealed ? (
-          <Result matchup={matchup} tally={tally} onOpen={onOpen} centered animate={justVoted} />
-        ) : (
-          <VotePrompt heroA={heroA} heroB={heroB} onVote={vote} centered />
+          <VotePrompt heroA={heroA} heroB={heroB} onVote={vote} />
         )}
       </View>
     </View>
@@ -372,262 +209,69 @@ export function TodaysMatchupSkeleton() {
   const isDesktop = width >= 768;
   const opacity = useSkeletonAnim();
 
-  if (!isDesktop) {
-    return (
-      <View style={[m.card, m.cardMobile] as object}>
-        <SkeletonBlock opacity={opacity} dark width={110} height={9} />
-        <View style={m.fightersMobile as object}>
-          <SkeletonBlock opacity={opacity} dark width={92} height={92} borderRadius={14} />
-          <View style={[m.vsBadge, { backgroundColor: 'rgba(245,235,220,0.15)' }] as object} />
-          <SkeletonBlock opacity={opacity} dark width={92} height={92} borderRadius={14} />
-        </View>
-        <SkeletonBlock opacity={opacity} dark width={200} height={20} />
-        <SkeletonBlock opacity={opacity} dark width={260} height={14} />
-        <View style={m.footerMobile as object}>
-          <SkeletonBlock opacity={opacity} dark width={90} height={10} />
-          <SkeletonBlock opacity={opacity} dark width={120} height={10} />
-        </View>
-      </View>
-    );
-  }
-
   return (
-    <View style={[m.card, m.cardDesktop] as object}>
-      {/* Dim flank blocks where the fighter faces will land. */}
-      <View style={[m.face, m.faceLeft, { backgroundColor: 'rgba(245,235,220,0.05)' }] as object} />
+    <View style={[m.card, isDesktop ? m.cardDesktop : m.cardMobile] as object}>
       <View
-        style={[m.face, m.faceRight, { backgroundColor: 'rgba(245,235,220,0.05)' }] as object}
+        style={
+          [
+            isDesktop ? m.pictureDesktop : m.picture,
+            m.pictureWaiting,
+            { height: isDesktop ? PICTURE.wide : PICTURE.tall },
+          ] as object
+        }
       />
-      <View style={m.infoCenter as object}>
-        <SkeletonBlock opacity={opacity} dark width={110} height={9} style={{ marginBottom: 10 }} />
-        <SkeletonBlock
-          opacity={opacity}
-          dark
-          width={300}
-          height={24}
-          style={{ marginBottom: 14 }}
-        />
-        <SkeletonBlock
-          opacity={opacity}
-          dark
-          width="100%"
-          height={10}
-          borderRadius={5}
-          style={{ marginBottom: 12 }}
-        />
-        <SkeletonBlock opacity={opacity} dark width="70%" height={14} />
+      <View style={[m.words, isDesktop && (m.wordsDesktop as object)] as object}>
+        <SkeletonBlock opacity={opacity} dark width={110} height={14} style={m.waitingLine} />
+        <SkeletonBlock opacity={opacity} dark width="80%" height={28} style={m.waitingLine} />
+        <SkeletonBlock opacity={opacity} dark width="60%" height={16} style={m.waitingLine} />
+        <SkeletonBlock opacity={opacity} dark width="100%" height={42} borderRadius={21} />
       </View>
     </View>
   );
 }
 
-const PORTRAIT = 76;
+/** How tall the two of them are: room for both chins above the VS. */
+const PICTURE = { wide: 296, tall: 268 };
 
 const m = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 24,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    overflow: 'hidden',
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.09)',
-    borderRadius: 16,
-    padding: 18,
-    marginTop: 12,
-  } as object,
-  cardDesktop: {
-    // No outer margin — the explore "engage row" owns the horizontal padding and
-    // pairs this card with the daily game beside it. Solid body (not glass) so
-    // the fighter-face scrims can fade into it seamlessly; the faces are
-    // absolutely positioned, so the flex row only lays out the centre column.
-    marginTop: 0,
-    justifyContent: 'center',
-    gap: 0,
-    paddingVertical: 30,
-    paddingHorizontal: 24,
-    position: 'relative',
-    overflow: 'hidden',
     backgroundColor: '#131f27',
-    minHeight: 250,
-  } as object,
+  },
+  cardMobile: { marginTop: 12, marginHorizontal: 16 },
+  // The row it is in owns the space around it, and pairs it with the daily game.
+  cardDesktop: { flexDirection: 'row', alignItems: 'center', height: '100%' },
+  picture: { width: '100%' },
+  pictureDesktop: { width: '52%', alignSelf: 'stretch', justifyContent: 'center' },
+  pictureWaiting: { backgroundColor: 'rgba(245,235,220,0.05)' },
+  words: { padding: 18, paddingBottom: 20 },
+  wordsDesktop: { flex: 1, minWidth: 0, paddingHorizontal: 28 },
+  waitingLine: { marginBottom: 12 },
 
-  // ── Desktop fighter faces — full-bleed flanks of the poster ────────────────
-  face: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: '27%',
-    cursor: 'pointer',
-    overflow: 'hidden',
-    transition: 'opacity 250ms ease, filter 250ms ease',
-  } as object,
-  faceLeft: { left: 0 } as object,
-  faceRight: { right: 0 } as object,
-  faceScrimA: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundImage:
-      'linear-gradient(to right, rgba(19,31,39,0) 0%, rgba(19,31,39,0.45) 60%, #131f27 100%)',
-  } as object,
-  faceScrimB: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundImage:
-      'linear-gradient(to left, rgba(19,31,39,0) 0%, rgba(19,31,39,0.45) 60%, #131f27 100%)',
-  } as object,
-  faceHover: { opacity: 0.92 } as object,
-  // Post-reveal losing side: dim + drain the colour.
-  faceDimmed: { opacity: 0.45, filter: 'grayscale(0.6)' } as object,
-  facePickedTag: {
-    position: 'absolute',
-    bottom: 10,
-    left: 10,
-    backgroundColor: COLORS.orange,
-    paddingVertical: 3,
-    paddingHorizontal: 9,
-    borderRadius: 6,
-  } as object,
-  cardMobile: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 22,
-    marginHorizontal: 16,
-  } as object,
-
-  fightersMobile: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 2,
-  } as object,
-  textCenter: { textAlign: 'center', marginBottom: 0 } as object,
-  footerMobile: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    alignSelf: 'stretch',
-    gap: 12,
-    marginTop: 4,
-  } as object,
-  portrait: {
-    width: PORTRAIT,
-    height: PORTRAIT,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: COLORS.navy,
-    borderWidth: 2,
-    borderColor: 'rgba(11,24,32,0.9)',
-    cursor: 'pointer',
-    boxShadow: '0 10px 28px rgba(0,0,0,0.4)',
-    transition: 'opacity 150ms ease, border-color 150ms ease, transform 150ms ease',
-  } as object,
-  portraitB: { marginLeft: -16 } as object,
-  // Mirror the right fighter so they face inward, toward the left fighter.
-  faceInward: { transform: [{ scaleX: -1 }] } as object,
-  portraitHover: {
-    transform: [{ translateY: -4 }],
-    borderColor: 'rgba(245,235,220,0.35)',
-  } as object,
-  portraitPicked: { borderColor: COLORS.orange } as object,
-  portraitDimmed: { opacity: 0.5 } as object,
-  pickedTag: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: COLORS.orange,
-    paddingVertical: 2,
-    alignItems: 'center',
-  } as object,
-  pickedTagText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 10,
-    color: '#fff',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  } as object,
-  vsBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    marginHorizontal: -12,
-    zIndex: 2,
-    backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#0b1820',
-  } as object,
-  vsText: { fontFamily: 'Flame-Regular', fontSize: 12, color: '#fff' },
-
-  // Desktop centre column — grows to fill the space between the flanking
-  // portraits but caps its width so the vote bar reads as a deliberate element
-  // rather than a hairline stretched across the full page.
-  infoCenter: {
-    flex: 1,
-    minWidth: 0,
-    maxWidth: 460,
-    alignItems: 'center',
-    zIndex: 2,
-  } as object,
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexWrap: 'nowrap',
-    gap: 12,
-    alignSelf: 'stretch',
-    marginBottom: 12,
-  } as object,
-  vsBadgeInline: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    flexShrink: 0,
-    backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#0b1820',
-  } as object,
   eyebrowRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 5,
     marginBottom: 7,
   } as object,
   eyebrow: { ...EYEBROW } as object,
   title: {
     fontFamily: 'Flame-Regular',
-    fontSize: 22,
+    fontSize: 23,
     color: COLORS.beige,
-    lineHeight: 27,
+    lineHeight: 29,
     marginBottom: 8,
   },
-  titleDesktop: {
-    fontSize: 26,
-    lineHeight: 30,
-    marginBottom: 0,
-    flexShrink: 1,
-    textAlign: 'center',
-  } as object,
+  titleDesktop: { fontSize: 30, lineHeight: 38, marginBottom: 10 },
   prompt: {
     fontFamily: 'Nunito_700Bold',
-    fontSize: 12,
+    fontSize: 13.5,
     color: 'rgba(245,235,220,0.7)',
     marginBottom: 10,
   } as object,
-  // Centred layouts have no parent row-gap, so the prompt owns its breathing
-  // room above the vote buttons (textCenter would otherwise zero the margin).
-  promptCentered: { textAlign: 'center', marginBottom: 16 } as object,
   voteRow: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' } as object,
   voteBtn: {
     flex: 1,
@@ -713,7 +357,6 @@ const m = StyleSheet.create({
     color: INK_TEXT.faint,
   } as object,
   linkRow: { alignSelf: 'flex-start', cursor: 'pointer' } as object,
-  linkRowCentered: { alignSelf: 'center' } as object,
   link: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,

@@ -1,6 +1,6 @@
 import { View, StyleSheet } from 'react-native';
-import { Text } from '../ui/Text';
 import { COLORS } from '../../constants/colors';
+import { VsMark } from '../vs/VsMark';
 
 interface VsBadgeProps {
   size?: number;
@@ -11,10 +11,8 @@ interface VsBadgeProps {
   variant?: 'glass' | 'solid';
 }
 
-/**
- * Restrained typographic VS marker — the display "VS" on a small disc.
- * Sits between the two combatants; quiet and editorial, not a sticker.
- */
+/** The flat VS logo on a small disc, for a card or a row. A fight with room to
+ *  itself gets the painted one (vs/VsClash). */
 export function VsBadge({ size = 46, variant = 'glass' }: VsBadgeProps) {
   const solid = variant === 'solid';
   return (
@@ -25,7 +23,7 @@ export function VsBadge({ size = 46, variant = 'glass' }: VsBadgeProps) {
         { width: size, height: size, borderRadius: size / 2 },
       ]}
     >
-      <Text style={styles.vs}>VS</Text>
+      <VsMark width={size * 0.66} />
     </View>
   );
 }
@@ -34,20 +32,13 @@ const styles = StyleSheet.create({
   ring: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(18,14,10,0.5)',
+    backgroundColor: 'rgba(11,24,32,0.72)',
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: 'rgba(245,235,220,0.45)',
   },
   ringSolid: {
-    backgroundColor: COLORS.navy,
+    backgroundColor: COLORS.deepNavy,
     borderColor: 'rgba(245,235,220,0.22)',
     boxShadow: '0 6px 18px rgba(0,0,0,0.35)',
   } as object,
-  vs: {
-    fontFamily: 'Flame-Regular',
-    fontSize: 17,
-    color: '#f5ebdc',
-    letterSpacing: 2,
-    marginTop: 1,
-  },
 });

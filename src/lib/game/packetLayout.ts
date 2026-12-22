@@ -189,9 +189,9 @@ function tallLayout({
   }));
 
   const chart = wanted && height - top >= 640;
-  const nameH = tablet ? 132 : small ? 84 : 108;
+  const nameH = tablet ? 134 : small ? 80 : 104;
   const cardH = (tablet ? 300 : small ? 164 : 188) + (chart ? 104 : 0);
-  const name = box(margin, top + (small ? 4 : 14), width - margin * 2, nameH);
+  const name = box(margin, top + (small ? 2 : 10), width - margin * 2, nameH);
   const card = box(left, base - cardH, column, cardH);
   return {
     wide: false,
@@ -271,7 +271,7 @@ function wideLayout({
   const nameSize = clamp(width * 0.085, 72, 140);
   const chart = wanted && height - top >= 600;
   const cardH = chart ? 308 : 196;
-  const nameH = nameSize * 1.24 + 34;
+  const nameH = nameSize * 1.24 + 26;
   const blockH = nameH + 20 + cardH;
   const blockTop = top + (base - top - blockH) / 2;
   return {

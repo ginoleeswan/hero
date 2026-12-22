@@ -122,13 +122,13 @@ one stat ("Who's faster?"). The other squad's fighter turns up, you send one of
 yours, and each of yours fights once — so the decision is what to spend whom on.
 All five tests are on screen from the start; opponents are shown one at a time.
 
-| Piece                                     | What it does                                                                                             |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/lib/clash/squads.json`               | 32 squads of five, 42 pairings in running order, and each fighter's stats, tint and sticker shape        |
-| `src/lib/clash/clash.ts`                  | The rules, all pure: today's pairing, `planClash` (tests and order of opponents), `lineups`, the score   |
-| `src/lib/clash/clashLayout.ts`            | One function that places everything for a window size; its test checks ten sizes for overlap and balance |
-| `src/components/clash/FighterSticker.tsx` | One element per fighter for the whole battle, moved by CSS transitions. Nobody is ever unmounted         |
-| `src/lib/clash/draft.ts`                  | Turns two rosters from the builder into squads                                                           |
+| Piece                                    | What it does                                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/lib/clash/squads.json`              | 32 squads of five, 42 pairings in running order, and each fighter's stats, tint and figure shape         |
+| `src/lib/clash/clash.ts`                 | The rules, all pure: today's pairing, `planClash` (tests and order of opponents), `lineups`, the score   |
+| `src/lib/clash/clashLayout.ts`           | One function that places everything for a window size; its test checks ten sizes for overlap and balance |
+| `src/components/clash/FighterFigure.tsx` | One element per fighter for the whole battle, moved by CSS transitions. Nobody is ever unmounted         |
+| `src/lib/clash/draft.ts`                 | Turns two rosters from the builder into squads                                                           |
 
 **Nothing is read from the database.** The `teams` table's rosters are ranked by
 fame, which put Lois Lane in the Justice League and the Human Torch in the
@@ -145,9 +145,8 @@ line-up wins about two rounds of, and that following the badges does not solve.
 
 To add a squad, put it in `squads.json` with its five fighters: `stats` is
 strength, speed, intelligence, durability, power, combat, copied from `heroes`;
-`tint` is the painting's background, darkened; `ar` is the sticker's width over
-height. Each needs a sticker at `game-stickers/hero/<id>`
-(`docs/features/dailies-and-streaks.md` says how those are made). `skip` names a
+`tint` is the painting's background, darkened; `ar` is the figure's width over
+height. Each needs a figure cut out of their painting (`scripts/game/cut-figures.mjs`). `skip` names a
 stat whose stored numbers would crown the wrong member. Then add its pairings to
 `pairs` and run `yarn test __tests__/lib/clash`, which fails if one cannot be won.
 
@@ -155,7 +154,7 @@ Drafted battles (`/versus/team/draft?a=&b=`, `DraftClash`) are the same game
 with rosters from the builder. They are reload-safe and shareable because the
 ids live in the URL. Sides can be uneven: a short side goes round again, and
 with three or fewer on each side the battle is three rounds. Anybody without a
-die-cut sticker is shown as a framed picture. Only today's battle is saved and
+cut-out figure is shown as a framed picture. Only today's battle is saved and
 counts towards the streak.
 
 `cast_team_battle_vote`, `get_team_battle_tally`, `team_battle_votes`,
@@ -231,7 +230,7 @@ and `get_most_feared` is the one that sometimes times out.
 ### The debate stage
 
 `FightStage` (`src/components/debate/FightStage.tsx`) is one component for web
-and native, on the Arena (through `DebateStage`) and on every fight page. Two stickers stand nose to nose under one question. Tapping one
+and native, on the Arena (through `DebateStage`) and on every fight page. Two paintings meet nose to nose under one question. Tapping one
 votes, through `useMatchupVote`; then each of the six tests, waiting in a row
 until now, goes over to whoever wins it.
 
@@ -246,12 +245,36 @@ until now, goes over to whoever wins it.
 - **Coming back** after voting shows the result as it is, without acting it out.
 - **`useStageArea`** gives it the window's size and ignores a phone browser's
   toolbars, which would otherwise resize the stage as you scroll.
-- The pair come from `src/lib/game/stickers.json` (see
-  [dailies-and-streaks](dailies-and-streaks.md)). Anyone who has not been cut
-  out is framed as a photo instead.
+- **On a phone the picture runs to the edges and fades out at the top.** On
+  anything wider it has a solid white frame and both heads come out over the top
+  of it (`pop` in the layout).
+
+### Faces, and the VS between them
+
+`FacingPair` draws the two paintings and `framePair`
+(`src/lib/debate/painting.ts`) decides where they go. It works from the faces, not
+from the middle of the pictures: the heads are the same size, the eyes are level,
+both noses are the same way back from the line, and nobody's chin is under the VS.
+
+- `src/lib/debate/faces.json` is where each face is, any white border painted
+  into the picture, and the colour behind them. `scripts/game/list-faces.mjs`
+  writes it. A face it gets wrong goes in `BY_HAND` at the top of that script.
+- `src/lib/debate/cutouts.json` is where each figure was cut from, so that it can
+  be laid back over its own painting. `scripts/game/cut-figures.mjs` writes it.
+- Somebody in neither file fills their half and stays inside the frame.
+
+`VsClash` is the VS: five painted designs, each torn into three pieces, with its
+own arrival, sound and exit. `vsOrder` picks one that suits the two people and
+`nextVs` never gives the same one twice running. The line between the paintings
+runs out of the point of its bolt (`VsSeam`), in the same white as its outline.
+`VsMark` is the flat version, for places too small for paint.
+
+**A card about a fight uses `FaceOff`**, which is all of the above at the size of a
+card: today's battle, the rivalry on the home page and the rows of match-ups. Give
+it a height of about three quarters of its width, or chins go under the VS.
 
 Under it, `TodayStrip` shows today's three games as the week's chart does, and
-is told to look again when a vote lands so its sticker goes on.
+is told to look again when a vote lands so its trophy goes on.
 
 ### The web page
 

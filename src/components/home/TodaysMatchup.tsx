@@ -9,57 +9,13 @@ import { View, Pressable, StyleSheet, Share, Platform, useWindowDimensions } fro
 import { Text } from '../ui/Text';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
-import { HeroImage } from '../HeroImage';
 import { COLORS, INK_TEXT } from '../../constants/colors';
 import { nativeShare, shareLink, vsShareLine } from '../../lib/share';
 import { crowdSplit, statLead, type MatchupSide } from '../../lib/home/matchupVote';
 import { useMatchupVote } from '../../hooks/useMatchupVote';
 import type { TodaysMatchup as Matchup } from '../../lib/matchup';
-import { MATCHUP_CARD, matchupCard, sectionGap } from './homeGeometry';
-
-const PORTRAIT = MATCHUP_CARD.portrait;
-
-function Fighter({
-  hero,
-  side,
-  picked,
-  dimmed,
-  onVote,
-}: {
-  hero: Matchup['heroA'];
-  side: MatchupSide;
-  picked: boolean;
-  dimmed: boolean;
-  onVote: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onVote}
-      style={[
-        m.portrait,
-        side === 'b' && m.portraitB,
-        picked && m.portraitPicked,
-        dimmed && m.portraitDimmed,
-      ]}
-    >
-      <HeroImage
-        id={hero.id}
-        name={hero.name}
-        imageUrl={hero.image_url}
-        portraitUrl={hero.portrait_url}
-        contentFit="cover"
-        contentPosition="top"
-        style={[StyleSheet.absoluteFill, side === 'b' && m.faceInward]}
-        recyclingKey={hero.id}
-      />
-      {picked && (
-        <View style={m.pickedTag}>
-          <Text style={m.pickedTagText}>Your pick</Text>
-        </View>
-      )}
-    </Pressable>
-  );
-}
+import { FaceOff } from '../debate/FaceOff';
+import { matchupCard, sectionGap } from './homeGeometry';
 
 export function TodaysMatchup({
   matchup,
@@ -85,6 +41,9 @@ export function TodaysMatchup({
     },
     [revealed, castVote],
   );
+
+  /** It leans to whoever they went for, and stays between the two of them. */
+  const backed = !pickedId ? null : pickedId === heroA.id ? 'a' : 'b';
 
   // One floor, shared with every other crowd bar — see crowdSplit. One vote is
   // usually the viewer's own, and reflecting it back as a 100% bar is a verdict
@@ -117,81 +76,71 @@ export function TodaysMatchup({
       </View>
 
       <View style={[m.card, { marginHorizontal: hMargin }]}>
-        <View style={m.fighters}>
-          <Fighter
-            hero={heroA}
-            side="a"
-            picked={pickedId === heroA.id}
-            dimmed={revealed && pickedId !== heroA.id}
-            onVote={() => vote('a')}
-          />
-          <View style={m.vsBadge}>
-            <Text style={m.vsText}>VS</Text>
-          </View>
-          <Fighter
-            hero={heroB}
-            side="b"
-            picked={pickedId === heroB.id}
-            dimmed={revealed && pickedId !== heroB.id}
-            onVote={() => vote('b')}
-          />
-        </View>
+        <FaceOff
+          a={heroA}
+          b={heroB}
+          height={268}
+          vs={88}
+          picked={revealed ? backed : null}
+          onPick={revealed ? undefined : vote}
+        />
+        <View style={m.words}>
+          <Text style={m.matchTitle} numberOfLines={1}>
+            {heroA.name} vs {heroB.name}
+          </Text>
 
-        <Text style={m.matchTitle} numberOfLines={1}>
-          {heroA.name} vs {heroB.name}
-        </Text>
-
-        {!loaded ? null : !revealed ? (
-          <>
-            <Text style={m.prompt}>Who would win? Tap your pick.</Text>
-            <View style={m.voteRow}>
-              <Pressable style={m.voteBtn} onPress={() => vote('a')}>
-                <Text style={m.voteBtnText} numberOfLines={1}>
-                  {heroA.name}
-                </Text>
-              </Pressable>
-              <Pressable style={m.voteBtn} onPress={() => vote('b')}>
-                <Text style={m.voteBtnText} numberOfLines={1}>
-                  {heroB.name}
-                </Text>
-              </Pressable>
-            </View>
-          </>
-        ) : (
-          <>
-            <View style={m.barTrack}>
-              <View style={[m.barFillA, { flex: Math.max(pctA, 1) }]} />
-              <View style={[m.barFillB, { flex: Math.max(pctB, 1) }]} />
-            </View>
-            <View style={m.barLabels}>
-              <Text style={[m.barPct, { color: COLORS.orange }]}>{pctA}%</Text>
-              <Text style={m.lead}>{caption}</Text>
-              <Text style={[m.barPct, { color: COLORS.blue }]}>{pctB}%</Text>
-            </View>
-            <Text style={m.verdict} numberOfLines={3}>
-              “{matchup.verdict}”
-            </Text>
-            {/* Sharing only appears once you have voted, because until then
+          {!loaded ? null : !revealed ? (
+            <>
+              <Text style={m.prompt}>Who would win? Tap your pick.</Text>
+              <View style={m.voteRow}>
+                <Pressable style={m.voteBtn} onPress={() => vote('a')}>
+                  <Text style={m.voteBtnText} numberOfLines={1}>
+                    {heroA.name}
+                  </Text>
+                </Pressable>
+                <Pressable style={m.voteBtn} onPress={() => vote('b')}>
+                  <Text style={m.voteBtnText} numberOfLines={1}>
+                    {heroB.name}
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={m.barTrack}>
+                <View style={[m.barFillA, { flex: Math.max(pctA, 1) }]} />
+                <View style={[m.barFillB, { flex: Math.max(pctB, 1) }]} />
+              </View>
+              <View style={m.barLabels}>
+                <Text style={[m.barPct, { color: COLORS.orange }]}>{pctA}%</Text>
+                <Text style={m.lead}>{caption}</Text>
+                <Text style={[m.barPct, { color: COLORS.blue }]}>{pctB}%</Text>
+              </View>
+              <Text style={m.verdict} numberOfLines={3}>
+                “{matchup.verdict}”
+              </Text>
+              {/* Sharing only appears once you have voted, because until then
                 there is no result to send — and the debate OG card the link
                 unfurls is a picture of exactly this: the split and the take. */}
-            <View style={m.linkRow}>
-              <Pressable onPress={() => onOpen(`/compare/${heroA.id}/${heroB.id}`)}>
-                <Text style={m.link}>See full breakdown →</Text>
-              </Pressable>
-              <View style={m.linkDivider} />
-              <Pressable
-                onPress={share}
-                accessibilityRole="button"
-                accessibilityLabel="Share today's battle"
-                hitSlop={8}
-                style={m.shareBtn}
-              >
-                <Ionicons name="share-outline" size={14} color={COLORS.orange} />
-                <Text style={m.link}>Share</Text>
-              </Pressable>
-            </View>
-          </>
-        )}
+              <View style={m.linkRow}>
+                <Pressable onPress={() => onOpen(`/compare/${heroA.id}/${heroB.id}`)}>
+                  <Text style={m.link}>See full breakdown →</Text>
+                </Pressable>
+                <View style={m.linkDivider} />
+                <Pressable
+                  onPress={share}
+                  accessibilityRole="button"
+                  accessibilityLabel="Share today's battle"
+                  hitSlop={8}
+                  style={m.shareBtn}
+                >
+                  <Ionicons name="share-outline" size={14} color={COLORS.orange} />
+                  <Text style={m.link}>Share</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -225,56 +174,9 @@ const m = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.09)',
-    paddingVertical: 20,
-    paddingHorizontal: 18,
-    alignItems: 'center',
-  },
-  fighters: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  portrait: {
-    width: PORTRAIT,
-    height: PORTRAIT,
-    borderRadius: 16,
-    borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: COLORS.deepNavy,
-    borderWidth: 2,
-    borderColor: 'rgba(11,24,32,0.9)',
   },
-  portraitB: { marginLeft: -14 },
-  // Mirror the right fighter so they face inward, toward the left fighter.
-  faceInward: { transform: [{ scaleX: -1 }] },
-  portraitPicked: { borderColor: COLORS.orange },
-  portraitDimmed: { opacity: 0.5 },
-  pickedTag: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: COLORS.orange,
-    paddingVertical: 2,
-    alignItems: 'center',
-  },
-  pickedTagText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 8,
-    color: '#fff',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  vsBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    marginHorizontal: -12,
-    zIndex: 2,
-    backgroundColor: COLORS.orange,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.deepNavy,
-  },
-  vsText: { fontFamily: 'Flame-Regular', fontSize: 13, color: '#fff' },
-
+  words: { paddingTop: 16, paddingBottom: 20, paddingHorizontal: 18, alignItems: 'center' },
   matchTitle: {
     fontFamily: 'Flame-Regular',
     fontSize: 20,

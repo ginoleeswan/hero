@@ -1,6 +1,7 @@
 // The words and stickers that go with each test.
 import type { Fighter, Test } from '../../lib/clash/clash';
-import { clueStickerUrl, heroStickerUrl } from '../../lib/game/packets';
+import { paintingOf } from '../../lib/debate/painting';
+import { CLOUD, clueStickerUrl } from '../../lib/game/packets';
 
 interface TestArt {
   /** The sticker that stands for the test. */
@@ -60,14 +61,13 @@ export const TEST_ART: Record<Test, TestArt> = {
   },
 };
 
-export const testIcon = (test: Test): string => clueStickerUrl(TEST_ART[test].icon, 160);
+/** A test's painting on its own, for a row of labels. */
+export const testIcon = (test: Test): string =>
+  `${CLOUD}/f_webp,q_auto,w_160/game-icons/${TEST_ART[test].icon}`;
+/** The same painting with its white border, for when it is stuck on something. */
+export const testSticker = (test: Test): string => clueStickerUrl(TEST_ART[test].icon, 160);
 export const hitSticker = (test: Test): string => clueStickerUrl(TEST_ART[test].hit, 640);
 /** Somebody's face, small. */
-export const faceUrl = (f: Fighter): string | null =>
-  f.photo === undefined ? heroStickerUrl(f.id, 200) : f.photo;
+export const faceUrl = (f: Fighter): string | null => paintingOf(f, 240);
 export const stampSticker = (name: 'flawless' | 'ko' | 'upset'): string =>
   clueStickerUrl(name, 640);
-
-/** The largest size, up to `size`, at which Flame fits these words on one line. */
-export const fitLine = (words: string, width: number, size: number): number =>
-  Math.min(size, (width / Math.max(1, words.length)) * 1.95);

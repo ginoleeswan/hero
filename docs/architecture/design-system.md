@@ -97,8 +97,7 @@ Read the two `orange` cells together — 5.92 on ink, 2.58 on paper — because
 that single row has produced the same bug repeatedly: an eyebrow styled once,
 reused on the other canvas, and silently illegible. `SectionHeader` solves it
 the right way, with an `eyebrowLight` variant swapping in `ORANGE_INK`; the
-`FeaturedRivalry` kicker solved it the other right way, by guaranteeing the
-canvas with a scrim instead of guessing at it.
+other right way is to guarantee the canvas with a scrim instead of guessing at it.
 
 **Nothing in the table is a licence to use a raw palette token at a call site.**
 It exists so new semantic roles can be built with their contrast known rather

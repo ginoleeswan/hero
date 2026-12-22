@@ -30,7 +30,7 @@ export function DebateWaiting({
       </View>
     );
   }
-  const l = debateLayout({ width, height, top, shapes: [0.72, 0.72], tests: 6, wins: [3, 3] });
+  const l = debateLayout({ names: ['Nobody', 'Yet'], width, height, top, tests: 6, wins: [3, 3] });
   return (
     <View style={{ height: failed ? l.title.y + l.title.h + 40 : l.height }}>
       <Text
@@ -46,6 +46,9 @@ export function DebateWaiting({
       >
         {failed ? 'The Arena' : 'Who wins?'}
       </Text>
+      {failed ? null : (
+        <View style={[styles.panel, boxStyle(l.panel), { borderRadius: l.panel.radius }]} />
+      )}
     </View>
   );
 }
@@ -53,6 +56,7 @@ export function DebateWaiting({
 const styles = StyleSheet.create({
   title: { fontFamily: 'Flame-Regular', color: INK_TEXT.primary, textAlign: 'center' },
   placed: { position: 'absolute' },
+  panel: { position: 'absolute', backgroundColor: 'rgba(245,235,220,0.05)' },
   unmeasured: Platform.select({
     web: { minHeight: '92vh', paddingTop: 74 } as object,
     default: {},

@@ -15,6 +15,7 @@ const fighter = (n: number): Fighter => ({
   stats: [n, n, n, n, n, n],
   tint: '#000000',
   ar: 0.7,
+  art: null,
 });
 const hero = (over: Partial<RosterHero>): RosterHero => ({
   id: '1',
@@ -77,21 +78,25 @@ describe('teams somebody built', () => {
     expect(statsOf(none)).toEqual([50, 50, 50, 50, 50, 50]);
   });
 
-  it('frames a picture only of somebody without a sticker', () => {
-    const cut = new Map([['1', '#123456']]);
-    const squad = draftSquad([hero({}), hero({ id: '2', name: 'Two' })], cut);
+  it('knows who has been cut out, and has a picture of everybody', () => {
+    const squad = draftSquad([hero({ id: '149' }), hero({ id: 'nobody', name: 'Two' })]);
     expect(squad.name).toBe('Team One');
-    expect(squad.fighters[0]).toMatchObject({ tint: '#123456' });
-    expect(squad.fighters[0].photo).toBeUndefined();
-    expect(squad.fighters[1].photo).toBe('p.jpg');
-    expect(draftSquad([hero({})], cut).name).toBe('One');
+    expect(squad.fighters[0].ar).toBeGreaterThan(0.4);
+    expect(squad.fighters[1].ar).toBeNull();
+    expect(squad.fighters.map((f) => f.art)).toEqual(['p.jpg', 'p.jpg']);
+    expect(draftSquad([hero({})]).name).toBe('One');
+  });
+
+  it('has a figure and a painting for everybody in a ready-made squad', () => {
+    const all = SQUADS.flatMap((s) => s.fighters);
+    expect(all.filter((f) => f.ar === null || !f.art).map((f) => f.name)).toEqual([]);
   });
 
   it('calls a squad by its own name when all five are in it', () => {
     const [avengers] = SQUADS;
     const five = [...avengers.fighters].reverse().map((f) => hero({ id: f.id, name: f.name }));
-    expect(draftSquad(five, new Map()).name).toBe('Avengers');
-    expect(draftSquad(five.slice(1), new Map()).name).toMatch(/^Team /);
+    expect(draftSquad(five).name).toBe('Avengers');
+    expect(draftSquad(five.slice(1)).name).toMatch(/^Team /);
   });
 });
 

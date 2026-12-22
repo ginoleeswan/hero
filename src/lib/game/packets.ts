@@ -98,7 +98,7 @@ export function loadPackets(): Promise<PacketData> {
   return loading;
 }
 
-const CLOUD = 'https://res.cloudinary.com/dgrsb5o4p/image/upload';
+export const CLOUD = 'https://res.cloudinary.com/dgrsb5o4p/image/upload';
 
 /** The painting, wide enough for a packet on a large display. */
 export const paintingUrl = (hero: PacketHero, width = 900): string =>

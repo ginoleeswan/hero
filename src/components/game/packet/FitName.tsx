@@ -61,7 +61,7 @@ export function FitName({
       accessible
       role="heading"
       accessibilityLabel={name}
-      style={[styles.box, { width, height }, align === 'center' && styles.centre]}
+      style={[{ width, maxHeight: height }, align === 'center' && styles.centre]}
     >
       <View style={styles.probe} aria-hidden pointerEvents="none">
         <View style={styles.natural} onLayout={(e) => setWhole(e.nativeEvent.layout.width)}>
@@ -95,7 +95,6 @@ export function FitName({
 }
 
 const styles = StyleSheet.create({
-  box: { justifyContent: 'flex-end' },
   centre: { alignItems: 'center' },
   line: { flexDirection: 'row' },
   // Wide enough that nothing wraps, and out of the flow so it costs nothing.

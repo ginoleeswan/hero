@@ -1,20 +1,17 @@
 // One slot on the week's chart. Until it is played, whoever is on that day is
-// printed on the page in faint ink; playing it sticks the sticker on top.
+// printed on the page in faint ink; playing it fills them in. A hero you caught
+// is a sticker, because that one you keep. The two games with sides are the two
+// paintings, with whoever you were with in the light.
 import { useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { COLORS, PAPER_TEXT } from '../../constants/colors';
+import { PLAIN_TINT } from '../../lib/clash/clash';
 import { PACKET_ASPECT } from '../../lib/game/packetLayout';
 import { heroStickerUrl } from '../../lib/game/packets';
-import type { Face, Slot } from '../../lib/week/week';
+import type { Slot } from '../../lib/week/week';
+import { FacingPair } from '../debate/FacingPair';
 import { MiniPacket } from '../game/packet/MiniPacket';
 import { PRINTED } from '../game/packet/printed';
 import { Sheen } from '../game/packet/Sheen';
@@ -23,33 +20,8 @@ import { Text } from '../ui/Text';
 
 const isWeb = Platform.OS === 'web';
 
-function Sticker({ face, style }: { face: Face; style?: StyleProp<ViewStyle> }) {
-  if (face.photo === undefined) {
-    return (
-      <View style={style}>
-        <Image
-          source={{ uri: heroStickerUrl(face.id, 360) }}
-          style={styles.fill}
-          contentFit="contain"
-          accessible={false}
-        />
-      </View>
-    );
-  }
-  return (
-    <View style={[style, styles.centre]}>
-      <View style={styles.photo}>
-        <Image
-          source={face.photo}
-          style={styles.photoArt}
-          contentFit="cover"
-          contentPosition="top"
-          accessible={false}
-        />
-      </View>
-    </View>
-  );
-}
+/** The two paintings, for the height of the slot. */
+const SHAPE = 0.9;
 
 export function WeekSlot({
   slot,
@@ -63,7 +35,7 @@ export function WeekSlot({
   today: boolean;
   tilt: number;
   height: number;
-  /** When its sticker lands, or null if it has been on there a while. */
+  /** When it fills in, or null if that was a while ago. */
   delay: number | null;
   onPress: () => void;
 }) {
@@ -71,6 +43,8 @@ export function WeekSlot({
   const [over, setOver] = useState(false);
   const open = !slot.done && !slot.away;
   const [first, second] = slot.faces;
+  const pair = [first, second].map((f) => f && { art: null, tint: PLAIN_TINT, ...f });
+  const collected = slot.done && !second;
   const slap = delay === null || reduced ? null : slapStyle(delay);
 
   return (
@@ -89,7 +63,7 @@ export function WeekSlot({
           {
             height,
             transform: [
-              { rotate: `${slot.done ? (over ? -tilt : tilt) : 0}deg` },
+              { rotate: `${collected ? (over ? -tilt : tilt) : 0}deg` },
               { scale: over ? 1.07 : 1 },
             ],
           },
@@ -103,13 +77,30 @@ export function WeekSlot({
           {slot.packet ? (
             <MiniPacket hero={slot.packet} style={[styles.packet, { height: height * 0.96 }]} />
           ) : second ? (
-            <>
-              <Sticker face={first} style={[styles.at, styles.left]} />
-              <Sticker face={second} style={[styles.at, styles.right]} />
-            </>
+            <View
+              style={[
+                styles.tile,
+                { width: height * SHAPE },
+                slot.finish === 'gold' && styles.tileGold,
+              ]}
+            >
+              <FacingPair
+                a={pair[0]}
+                b={pair[1]}
+                width={height * SHAPE}
+                height={height}
+                won={slot.mine === null ? null : slot.mine === 0 ? 'a' : 'b'}
+                still
+              />
+            </View>
           ) : first ? (
             <>
-              <Sticker face={first} style={styles.fill} />
+              <Image
+                source={{ uri: heroStickerUrl(first.id, 360) }}
+                style={styles.fill}
+                contentFit="contain"
+                accessible={false}
+              />
               {slot.done ? <Sheen id={first.id} finish={slot.finish} /> : null}
             </>
           ) : null}
@@ -140,10 +131,9 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.96 }] },
   art: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   fill: { width: '100%', height: '100%' },
-  centre: { alignItems: 'center', justifyContent: 'center' },
-  at: { position: 'absolute', bottom: 0, height: '82%', width: '62%' },
-  left: { left: 0 },
-  right: { right: 0 },
+  tile: { height: '100%', alignSelf: 'center', overflow: 'hidden', borderRadius: 12 },
+  /** Five rounds out of five. */
+  tileGold: { boxShadow: '0 0 0 3px #fbf7ef, 0 0 0 6px #e0a83a' } as object,
   packet: { alignSelf: 'center', aspectRatio: PACKET_ASPECT },
   move: {
     transitionProperty: 'transform, opacity, filter',
@@ -161,14 +151,6 @@ const styles = StyleSheet.create({
   shadow: {
     filter: 'drop-shadow(0 1px 1px rgba(20,34,40,0.28)) drop-shadow(0 6px 9px rgba(20,34,40,0.2))',
   } as object,
-  photo: {
-    height: '94%',
-    aspectRatio: 0.78,
-    padding: 4,
-    borderRadius: 12,
-    backgroundColor: '#fff',
-  },
-  photoArt: { flex: 1, borderRadius: 8, backgroundColor: '#24424f' },
   note: {
     marginTop: 6,
     maxWidth: '100%',

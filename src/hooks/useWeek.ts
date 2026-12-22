@@ -7,7 +7,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDebatesBetween, todayIso } from '../lib/db/dailyDebate';
 import { getHeroesByIds } from '../lib/db/heroes';
 import { loadPackets } from '../lib/game/packets';
-import { stickerOf } from '../lib/game/stickers';
+import { PLAIN_TINT } from '../lib/clash/clash';
+import { figureOf } from '../lib/game/figures';
 import { matchupVoteKey } from '../lib/home/matchupVote';
 import {
   buildWeek,
@@ -20,7 +21,7 @@ import {
 import { clashKey, readClash } from './useClash';
 import { loadAlbum } from './useDailyPacket';
 
-/** Slots whose sticker has been seen going on, so each one lands once. */
+/** Slots that have been seen filling in, so each one does it once. */
 const SEEN_KEY = 'week_seen_v1';
 
 async function readMany(keys: string[]): Promise<Map<string, string>> {
@@ -38,8 +39,8 @@ async function loadDebates(dates: string[]): Promise<WeekDebate[]> {
   const face = (id: string): Face | null => {
     const h = byId.get(id);
     if (!h) return null;
-    const base = { id, name: h.name };
-    return stickerOf(id) ? base : { ...base, photo: h.portrait_url ?? h.image_url ?? null };
+    const art = h.portrait_url ?? h.image_url ?? null;
+    return { id, name: h.name, art, tint: figureOf(id)?.tint ?? PLAIN_TINT };
   };
   // A vote is filed under the day it was cast, which may be later than the debate.
   const keysFor = (r: (typeof rows)[number]) =>
@@ -92,7 +93,7 @@ export function useWeek(): { week: WeekDay[] | null; fresh: string[]; refresh: (
     void AsyncStorage.setItem(SEEN_KEY, on.join(' ')).catch(() => {});
   }, []);
 
-  // On focus, so coming back from a game puts its sticker on.
+  // On focus, so coming back from a game fills its slot in.
   useFocusEffect(
     useCallback(() => {
       void refresh();

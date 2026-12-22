@@ -3,6 +3,7 @@ import { Text } from '../ui/Text';
 import { Image } from 'expo-image';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
+import { VsMark } from '../vs/VsMark';
 import { FACTION_A, FACTION_B } from './factionColors';
 import { MAX_SIDE, type PickedHero, type Side } from '../../lib/battleBuilderState';
 import type { BattleBuilder } from '../../hooks/useBattleBuilder';
@@ -58,7 +59,7 @@ export function DuelDock({ b, act, expanded, onToggle, onPrimary, onBack, onRand
               <>
                 <View style={s.vsRow}>
                   <View style={s.vsLine} />
-                  <Text style={s.vsText}>VS</Text>
+                  <VsMark width={26} />
                   <View style={s.vsLine} />
                 </View>
                 <ManageSide
@@ -325,7 +326,6 @@ const s = StyleSheet.create({
 
   vsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 },
   vsLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
-  vsText: { fontFamily: 'Flame-Regular', fontSize: 14, color: COLORS.goldAccent },
 
   side: { gap: 8, padding: 9, borderRadius: 14 },
   sideHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

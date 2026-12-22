@@ -17,6 +17,8 @@ const GROW = {
   from: { transform: [{ scaleY: 0 }] },
   to: { transform: [{ scaleY: 1 }] },
 };
+/** The line over the name. */
+const WORLD_H = 24;
 const EXPO = cubicBezier(0.16, 1, 0.3, 1);
 
 export interface ChartData {
@@ -128,19 +130,22 @@ export function PacketEnding({
   const centred = end.align === 'center';
   return (
     <>
-      <View style={[styles.at, centred && styles.centre, boxStyle(end.name)]}>
+      {/* Whose world it is goes over the name, so the name and the sticker touch. */}
+      <View style={[styles.at, styles.names, centred && styles.centre, boxStyle(end.name)]}>
+        <Rise still={still} delay={60}>
+          <Text style={[styles.world, centred && styles.middle]} numberOfLines={1}>
+            {world}
+          </Text>
+        </Rise>
         <FitName
           name={name}
           // Native keeps its back arrow beside the name, so leave it room.
           width={end.name.w - (centred && Platform.OS !== 'web' ? 72 : 0)}
-          height={end.name.h - 30}
+          height={end.name.h - WORLD_H}
           max={end.nameSize}
           align={end.align}
           still={still}
         />
-        <Rise still={still} delay={420} style={styles.worldRow}>
-          <Text style={[styles.world, centred && styles.middle]}>{world}</Text>
-        </Rise>
       </View>
       <View style={[styles.at, styles.card, boxStyle(end.card)]}>
         <Rise still={still} delay={520}>
@@ -189,8 +194,15 @@ const styles = StyleSheet.create({
   at: { position: 'absolute' },
   middle: { textAlign: 'center' },
   centre: { alignItems: 'center' },
-  worldRow: { height: 30, justifyContent: 'flex-end' },
-  world: { fontFamily: 'Nunito_700Bold', fontSize: 17, lineHeight: 24, color: INK_TEXT.primary },
+  names: { justifyContent: 'flex-end' },
+  world: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 17,
+    lineHeight: WORLD_H,
+    // The name's first line has room over its capitals. As close as the sticker is under it.
+    marginBottom: -10,
+    color: INK_TEXT.primary,
+  },
   card: { justifyContent: 'flex-end' },
   line: {
     fontFamily: 'Flame-Regular',

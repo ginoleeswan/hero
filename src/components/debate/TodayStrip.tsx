@@ -1,5 +1,5 @@
 // Today's three games, as the week's chart shows them: printed in faint ink
-// until they are played, and a sticker once they are.
+// until they are played, and filled in once they are.
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -46,7 +46,7 @@ export function TodayStrip({
           <Text style={styles.blurb}>
             {day?.full
               ? 'That’s a full day on your chart. New ones at midnight UTC.'
-              : 'Play one and its sticker goes on your chart.'}
+              : 'Play one and it fills in.'}
           </Text>
         ) : null}
         <Pressable

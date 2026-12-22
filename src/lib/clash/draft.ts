@@ -1,5 +1,6 @@
 // Two teams somebody picked themselves, as squads the battle can be played with.
-import { SQUADS, type Fighter, type Squad } from './clash';
+import { figureOf } from '../game/figures';
+import { PLAIN_TINT, SQUADS, type Fighter, type Squad } from './clash';
 
 export interface RosterHero {
   id: string;
@@ -14,8 +15,6 @@ export interface RosterHero {
   combat: number | null;
 }
 
-const INK = '#2c6173';
-
 /**
  * A fighter's numbers in TESTS order. A number the catalogue does not have is
  * filled with the average of the ones it does, so it neither wins nor loses a
@@ -28,22 +27,14 @@ export function statsOf(h: RosterHero): number[] {
   return raw.map((n) => Math.round(n ?? middle));
 }
 
-/**
- * @param cut Heroes with a die-cut sticker, and the colour behind each of them.
- * Anyone else is shown as a picture on a sticker.
- */
-export function draftSquad(roster: RosterHero[], cut: Map<string, string>): Squad {
-  const fighters = roster.map((h): Fighter => {
-    const tint = cut.get(h.id);
-    return {
-      id: h.id,
-      name: h.name,
-      stats: statsOf(h),
-      tint: tint ?? INK,
-      ar: 0.74,
-      ...(tint ? {} : { photo: h.portrait_url ?? h.image_url ?? null }),
-    };
-  });
+export function draftSquad(roster: RosterHero[]): Squad {
+  const fighters = roster.map((h): Fighter => ({
+    id: h.id,
+    name: h.name,
+    stats: statsOf(h),
+    ...(figureOf(h.id) ?? { ar: null, tint: PLAIN_TINT }),
+    art: h.portrait_url ?? h.image_url ?? null,
+  }));
   const captain = roster[0]?.name ?? '';
   const known = SQUADS.find(
     (s) =>

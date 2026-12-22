@@ -1,15 +1,20 @@
-// One fighter's sticker, for the whole battle. It is mounted once and only ever
+// One fighter, for the whole battle. It is mounted once and only ever
 // told where to be next: in the squad, in the hand, on the stage, up on the
 // scoreboard, off the bottom of the screen. The move between any two of those
 // is the same CSS transition, so nothing has to know where it came from.
 import { memo, useMemo, useState } from 'react';
 import { Image } from 'expo-image';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
 import type { Fighter } from '../../lib/clash/clash';
 import type { Box } from '../../lib/game/packetLayout';
-import { heroStickerUrl } from '../../lib/game/packets';
+import { figureUrl } from '../../lib/game/figures';
+import { paintingOf } from '../../lib/debate/painting';
 import { HeroMonogram } from '../HeroImage';
+
+const isWeb = Platform.OS === 'web';
+/** Close and dark: it is what separates a head from the one behind it. */
+const SHADOW = 'drop-shadow(0 0 9px rgba(11,24,32,0.85))';
 
 /** Arriving with weight: quick away, a touch past, and settled. */
 const LAND = cubicBezier(0.3, 1.32, 0.5, 1);
@@ -20,24 +25,26 @@ export interface Spot extends Box {
   rot?: number;
   z?: number;
   opacity?: number;
-  /** Out of the light. Not see-through, which would show whoever is behind. */
-  dim?: boolean;
+  /** How much light is on them. Not opacity, which would show whoever is behind. */
+  light?: number;
   /** How it gets here. */
   move?: 'land' | 'drop';
   ms?: number;
   delay?: number;
 }
 
-/** Pressed onto the page, the moment its picture is ready. */
-const STICK = {
-  '0%': { opacity: 0, transform: [{ scale: 1.22 }, { rotate: '-5deg' }] },
-  '60%': { opacity: 1, transform: [{ scale: 0.97 }, { rotate: '1deg' }] },
-  '100%': { opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }] },
+/** Somebody who has not been cut out is a painting, at this shape. */
+export const FRAMED = 0.72;
+
+/** Up out of the dark, the moment their picture is ready. */
+const RISE = {
+  from: { opacity: 0, transform: [{ translateY: 26 }] },
+  to: { opacity: 1, transform: [{ translateY: 0 }] },
 };
 
 export type Act = 'none' | 'lunge' | 'reel' | 'win';
 
-/** What the sticker does in place, on top of wherever it is. */
+/** What they do in place, on top of wherever it is. */
 function acting(act: Act, way: { x: number; y: number }, size: number): object | null {
   if (act === 'none') return null;
   const at = (k: number, rotate: string, scale = 1) => ({
@@ -85,7 +92,7 @@ function acting(act: Act, way: { x: number; y: number }, size: number): object |
   };
 }
 
-export const FighterSticker = memo(function FighterSticker({
+export const FighterFigure = memo(function FighterFigure({
   fighter,
   spot,
   base,
@@ -106,16 +113,18 @@ export const FighterSticker = memo(function FighterSticker({
   /** Reduce Motion, or nothing on screen yet to move from. */
   still: boolean;
 }) {
+  const painting = fighter.ar === null ? paintingOf(fighter, 640) : null;
   // Nothing to wait for when there is no picture of them at all.
-  const [ready, setReady] = useState(fighter.photo === null);
-  // The sticker's own size inside the base box, so its edges are where it ends.
-  const h = Math.min(base.h, base.w / fighter.ar);
-  const w = h * fighter.ar;
+  const [ready, setReady] = useState(fighter.ar === null && painting === null);
+  // Their own size inside the base box, so its edges are where they end.
+  const ar = fighter.ar ?? FRAMED;
+  const h = Math.min(base.h, base.w / ar);
+  const w = h * ar;
   const scale = Math.min(spot.w / w, spot.h / h);
   const x = spot.x + spot.w / 2 - w / 2;
   // Feet on the floor of the box, not floating in the middle of it.
   const y = spot.y + spot.h - (h * scale) / 2 - h / 2;
-  const { rot = 0, z = 1, opacity = 1, move = 'land', ms = 520, delay = 0 } = spot;
+  const { rot = 0, z = 1, opacity = 1, light = 1, move = 'land', ms = 520, delay = 0 } = spot;
 
   const place: StyleProp<ViewStyle> = {
     width: w,
@@ -145,18 +154,17 @@ export const FighterSticker = memo(function FighterSticker({
                 (still || act !== 'none'
                   ? null
                   : {
-                      animationName: STICK,
-                      animationDuration: 380,
-                      animationTimingFunction: 'ease-out',
+                      animationName: RISE,
+                      animationDuration: 460,
+                      animationTimingFunction: cubicBezier(0.16, 1, 0.3, 1),
                     })) as StyleProp<ViewStyle>),
         ]}
       >
-        {/* Turning round is a transition of its own, so a sticker flips over like a card. */}
+        {/* Turning round is a transition of its own, so somebody changing ends flips over like a card. */}
         <Animated.View
           style={[
             styles.fill,
-            isWeb && styles.shadow,
-            isWeb && spot.dim && styles.dim,
+            isWeb && ({ filter: `${SHADOW} brightness(${light})` } as object),
             {
               transform: [{ scaleX: facing }],
               ...({
@@ -166,9 +174,9 @@ export const FighterSticker = memo(function FighterSticker({
             },
           ]}
         >
-          {fighter.photo === undefined ? (
+          {fighter.ar !== null ? (
             <Image
-              source={heroStickerUrl(fighter.id, 640)}
+              source={figureUrl(fighter.id)}
               style={styles.fill}
               contentFit="contain"
               accessible={false}
@@ -176,27 +184,23 @@ export const FighterSticker = memo(function FighterSticker({
               onLoad={() => setReady(true)}
               onError={() => setReady(true)}
             />
+          ) : painting ? (
+            <Image
+              source={painting}
+              style={styles.framed}
+              contentFit="cover"
+              contentPosition="top"
+              accessible={false}
+              onLoad={() => setReady(true)}
+              onError={() => setReady(true)}
+            />
           ) : (
-            <View style={styles.photo}>
-              {fighter.photo === null ? (
-                <HeroMonogram
-                  seed={fighter.id}
-                  name={fighter.name}
-                  // Turned back, so whoever faces left can still be read.
-                  style={[styles.photoArt, { transform: [{ scaleX: facing }] }]}
-                />
-              ) : (
-                <Image
-                  source={fighter.photo}
-                  style={styles.photoArt}
-                  contentFit="cover"
-                  contentPosition="top"
-                  accessible={false}
-                  onLoad={() => setReady(true)}
-                  onError={() => setReady(true)}
-                />
-              )}
-            </View>
+            <HeroMonogram
+              seed={fighter.id}
+              name={fighter.name}
+              // Turned back, so whoever faces left can still be read.
+              style={[styles.framed, { transform: [{ scaleX: facing }] }]}
+            />
           )}
         </Animated.View>
       </Animated.View>
@@ -204,20 +208,16 @@ export const FighterSticker = memo(function FighterSticker({
   );
 });
 
-const isWeb = Platform.OS === 'web';
-
 const styles = StyleSheet.create({
   at: { position: 'absolute', left: 0, top: 0 },
   fill: { width: '100%', height: '100%' },
   unready: { opacity: 0 },
-  shadow: { filter: 'drop-shadow(0 10px 16px rgba(0,0,0,0.42))' } as object,
-  dim: { filter: 'drop-shadow(0 10px 16px rgba(0,0,0,0.42)) brightness(0.4)' } as object,
-  // Nobody has cut this one out yet: a trading sticker, white edge and all.
-  photo: {
+  // Nobody has cut this one out yet. Fades at the feet as the others do.
+  framed: {
     flex: 1,
-    padding: '4%',
     borderRadius: 16,
-    backgroundColor: '#fbf7ef',
+    overflow: 'hidden',
+    backgroundColor: '#24424f',
+    ...(isWeb && ({ maskImage: 'linear-gradient(#000 74%, transparent 98%)' } as object)),
   },
-  photoArt: { flex: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: '#24424f' },
 });

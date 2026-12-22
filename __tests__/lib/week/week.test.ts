@@ -5,7 +5,7 @@ import {
   buildWeek,
   clashDateInWeek,
   clashResult,
-  stickersOn,
+  playedIn,
   weekDates,
   weekLine,
   type WeekInput,
@@ -52,7 +52,7 @@ describe('an empty week', () => {
   const week = buildWeek({ ...base, debates });
 
   it('has every slot open and playable', () => {
-    expect(stickersOn(week)).toBe(0);
+    expect(playedIn(week)).toBe(0);
     expect(week.every((d) => d.slots.length === 3)).toBe(true);
     expect(week[0].slots.map((s) => s.href)).toEqual([
       '/play',
@@ -87,24 +87,24 @@ describe('playing', () => {
     expect(yesterday.slots[0]).toMatchObject({ done: false, away: true, note: 'Got away' });
   });
 
-  it('sticks your captain for a finished battle, and nothing for half of one', () => {
+  it('says which side you took in a finished battle, and nothing for half of one', () => {
     const squads = clashFor(TODAY);
     const whole = { side: 1 as const, picks: [0, 1, 2, 3, 4] };
     const [today] = buildWeek({ ...base, clashes: { [TODAY]: whole } });
     const slot = today.slots.find((s) => s.game === 'battle');
     expect(slot?.done).toBe(true);
-    expect(slot?.faces).toEqual([
-      { id: squads[1].fighters[0].id, name: squads[1].fighters[0].name },
-    ]);
+    expect(slot?.mine).toBe(1);
+    expect(slot?.faces.map((f) => f.id)).toEqual(squads.map((s) => s.fighters[0].id));
+    expect(slot?.faces.every((f) => f.art)).toBe(true);
     expect(slot?.note).toMatch(/^(Won|Lost|Drew) \d–\d$/);
     expect(clashResult(squads, { side: 1, picks: [0, 1] })).toBeNull();
     expect(clashResult(squads, { side: 0, picks: [0, 1, 2, 3, 9] })).toBeNull();
   });
 
-  it('sticks whoever you said would win', () => {
+  it('lights whoever you said would win', () => {
     const voted = [{ ...debates[0], picked: 'b' }];
     const slot = buildWeek({ ...base, debates: voted })[0].slots[2];
-    expect(slot).toMatchObject({ done: true, note: 'B', faces: [face('b')] });
+    expect(slot).toMatchObject({ done: true, note: 'B', mine: 1, faces: [face('a'), face('b')] });
   });
 
   it('marks a day with all three, and counts down what is left', () => {

@@ -110,9 +110,10 @@ it('takes somebody from the catalogue, and does not mistake unrated for nought',
   ]);
 });
 
-it('frames somebody who has no sticker', () => {
-  expect(fighterOf(cap).photo).toBeUndefined();
-  expect(fighterOf(hero('nobody', 'Nobody', [1, 1, 1, 1, 1, 1])).photo).toBe('portrait');
+it('has a picture of everybody, and their own light when it is known', () => {
+  const nobody = fighterOf(hero('nobody', 'Nobody', [1, 1, 1, 1, 1, 1]));
+  expect(nobody).toMatchObject({ art: 'portrait', ar: null });
+  expect(fighterOf(cap).tint).not.toBe(nobody.tint);
 });
 
 describe('dealing a fight', () => {

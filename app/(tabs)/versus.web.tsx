@@ -15,6 +15,7 @@ import { Reveal } from '../../src/components/web/Reveal';
 import { SeoHead } from '../../src/components/web/SeoHead';
 import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { MatchupCard } from '../../src/components/web/versus/MatchupCard';
+import { TeamCard } from '../../src/components/web/versus/TeamCard';
 import { MATCHUP_GAP, MatchupRow } from '../../src/components/web/versus/MatchupRow';
 import { SURFACE, SURFACE_GRADIENT } from '../../src/constants/colors';
 import { useDailyStreak } from '../../src/hooks/useDailyStreak';
@@ -25,7 +26,6 @@ import { useVersusHub } from '../../src/hooks/useVersusHub';
 import { useWeek } from '../../src/hooks/useWeek';
 import { clashDay, clashesAfter } from '../../src/lib/clash/clash';
 import { stashFighters, type FighterArt } from '../../src/lib/compareHandoff';
-import { heroStickerUrl } from '../../src/lib/game/packets';
 import type { Matchup } from '../../src/lib/discovery';
 import { spreadRivalries } from '../../src/lib/versus';
 import { withViewTransition } from '../../src/lib/viewTransition';
@@ -34,11 +34,6 @@ const COLUMN = 1180;
 /** A card is never drawn narrower than this in the grid. */
 const CARD_MIN = 200;
 const RAIL_CARD = 196;
-
-const side = (h: { name: string; image_url?: string | null; portrait_url?: string | null }) => ({
-  name: h.name,
-  art: h.portrait_url ?? h.image_url,
-});
 
 export default function ArenaWeb() {
   useScreenChrome({ top: SURFACE.ink, canvas: SURFACE.ink });
@@ -76,8 +71,8 @@ export default function ArenaWeb() {
           {fit(list, deep).map((m) => (
             <MatchupCard
               key={`${m.a.id}-${m.b.id}`}
-              a={side(m.a)}
-              b={side(m.b)}
+              a={m.a}
+              b={m.b}
               width={cardW}
               onOpen={() => openArena(m.a, m.b)}
             />
@@ -144,11 +139,10 @@ export default function ArenaWeb() {
                   bleed={bleed}
                 >
                   {fit(clashes).map(([a, b]) => (
-                    <MatchupCard
+                    <TeamCard
                       key={`${a.id}-${b.id}`}
-                      a={{ name: a.name, art: heroStickerUrl(a.fighters[0].id, 360) }}
-                      b={{ name: b.name, art: heroStickerUrl(b.fighters[0].id, 360) }}
-                      stickers
+                      a={a}
+                      b={b}
                       width={cardW}
                       onOpen={() => go(`/versus/team/${a.id}-vs-${b.id}`)}
                     />

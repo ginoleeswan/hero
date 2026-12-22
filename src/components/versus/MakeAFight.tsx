@@ -46,6 +46,9 @@ import { RADIUS } from '../../design';
 import { railCardWidth } from '../../constants/layout';
 import { HeroImage } from '../HeroImage';
 import { PageColumn, READING_MAX_WIDTH } from '../ui/PageColumn';
+import { VsClash } from '../vs/VsClash';
+import { VS_KINDS, vsOrder } from '../../lib/debate/vs';
+import { VS_SHAPE } from '../../lib/debate/painting';
 import { RivalriesRail } from './RivalriesRail';
 import type { FighterArt } from '../../lib/compareHandoff';
 import type { Rivalry } from '../../lib/db/heroes';
@@ -59,6 +62,7 @@ const H_PAD = 16;
 // (the showdown's HoloCard, the rivalry rail's split portraits) is portrait for
 // the same reason; these were the exception.
 const SQUAD_H = 132;
+const VS_W = 84;
 /** The segmented control's single inset — see `modes`. */
 const TRACK_INSET = 3;
 // Enough overshoot to feel thrown rather than dragged, damped enough that it
@@ -86,6 +90,7 @@ export function MakeAFight({
   onOpenRivalry: (a: FighterArt, b: FighterArt) => void;
 }) {
   const [team, setTeam] = useState(false);
+  const dealt = pair ? `${pair[0].id},${pair[1].id}` : '';
 
   // The dealt-clash slot was `width: '42%'` of this row's content box (its
   // width minus the row's own H_PAD*2 inset) — a proportion of the window,
@@ -177,8 +182,8 @@ export function MakeAFight({
           <Animated.View key="team" entering={reduced ? undefined : FadeIn.duration(200)}>
             <View style={[styles.inset, styles.slots]}>
               <Squad label="Your side" width={cardW} onPress={onDraft} />
-              <View style={styles.medallion}>
-                <Text style={styles.medallionText}>VS</Text>
+              <View style={styles.vs} pointerEvents="none">
+                <VsClash order={VS_KINDS} width={VS_W} />
               </View>
               <Squad label="Their side" width={cardW} onPress={onDraft} />
             </View>
@@ -195,8 +200,11 @@ export function MakeAFight({
                 width={cardW}
                 onPress={() => onChoose('a')}
               />
-              <View style={styles.medallion}>
-                <Text style={styles.medallionText}>VS</Text>
+              <View style={styles.vs} pointerEvents="none">
+                {/* A different fight is a different VS. */}
+                {pair ? (
+                  <VsClash key={dealt} order={vsOrder({}, dealt)} width={VS_W} delay={160} />
+                ) : null}
               </View>
               <Fighter fighter={pair?.[1]} cant={3.2} width={cardW} onPress={() => onChoose('b')} />
             </View>
@@ -491,23 +499,12 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.xs,
     backgroundColor: 'rgba(245,235,220,0.14)',
   },
-  medallion: {
-    width: 48,
-    height: 48,
-    borderRadius: RADIUS.xxl,
-    marginHorizontal: -14,
+  // Wider than the gap it is in, so it sits over the edge of both of them.
+  vs: {
+    width: VS_W,
+    height: VS_W / VS_SHAPE,
+    marginHorizontal: -(VS_W - 20) / 2,
     zIndex: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.deepNavy,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(245,235,220,0.2)',
-  },
-  medallionText: {
-    fontFamily: 'Flame-Regular',
-    fontSize: 12,
-    lineHeight: 16,
-    color: INK_TEXT.faint,
   },
 
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18 },
