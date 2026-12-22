@@ -147,6 +147,8 @@ Fold **new SQL housekeeping here. Do not add new crons for it.**
 | `refresh-explore-bundle`  | hourly at :50 | `refresh_explore_bundle()` — the explore feed's one cached payload                                                                                                        |
 | `refresh-admin-catalog`   | 6 h at :20    | `refresh_admin_metrics('catalog')` — the three full-catalogue aggregates                                                                                                  |
 | `refresh-admin-community` | hourly at :15 | `refresh_admin_metrics('community')` — votes / takes / profiles                                                                                                           |
+| `refresh-pulse`           | :12 and :45   | `refresh_section_cache('pulse')` — trailers, surges and issues for the Pulse rail                                                                                         |
+| `refresh-most-feared`     | daily 04:20   | `refresh_section_cache('most_feared')` — the Arena's villain ranking, after the links are rebuilt                                                                         |
 
 - **`rebuild_hero_relationships()`** resolves the `enemies`/`friends`/`teams`
   name arrays into ally/enemy/teammate **cards**. 80 s or so of reading, so

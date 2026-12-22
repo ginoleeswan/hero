@@ -2261,6 +2261,25 @@ export type Database = {
           },
         ]
       }
+      section_cache: {
+        Row: {
+          key: string
+          payload: NonNullable<Json>
+          refreshed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          payload: NonNullable<Json>
+          refreshed_at?: string
+        }
+        Update: {
+          key?: string
+          payload?: NonNullable<Json>
+          refreshed_at?: string
+        }
+        Relationships: []
+      }
       session_attribution: {
         Row: {
           first_seen: string
@@ -3371,6 +3390,39 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      compute_most_feared: {
+        Args: { p_limit: number }
+        Returns: {
+          feared_by: number
+          id: string
+        }[]
+      }
+      compute_pulse_sections: {
+        Args: { p_per_kind: number }
+        Returns: {
+          accent: string
+          cause_confidence: string
+          cause_date: string
+          cause_kind: string
+          cause_label: string
+          character_count: number
+          edition_slug: string
+          entity_id: string
+          event_id: string
+          headline: string
+          image_url: string
+          kind: string
+          max_fame: number
+          media_key: string
+          occurred_at: string
+          provider: string
+          publisher: string
+          release_date: string
+          subtype: string
+          window_from: string
+          window_to: string
+        }[]
+      }
       debut_month_of: { Args: { p_first_issue: Json }; Returns: number }
       enrichment_progress: { Args: Record<PropertyKey, never>; Returns: Json }
       extract_revealed_cast: { Args: { p_text: string }; Returns: string[] }
@@ -3872,6 +3924,7 @@ export type Database = {
         Returns: undefined
       }
       refresh_fame: { Args: Record<PropertyKey, never>; Returns: number }
+      refresh_section_cache: { Args: { p_key: string }; Returns: undefined }
       register_film_match: {
         Args: {
           p_cv_name: string
