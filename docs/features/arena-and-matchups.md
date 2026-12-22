@@ -237,8 +237,13 @@ today's debate plus its editorial hook line, curated rivalries
 component `HallOfInfamy`) and a fame-ranked pool of famous heroes. Every query
 degrades to a hidden section, never a broken page. `useDiscoveryRows` derives
 the web's rows from what the hub already fetched, each pair once across all of
-them. `feedSettled` does not wait for the villains: they come last on the page,
-and `get_most_feared` is the one that sometimes times out.
+them. `feedSettled` does not wait for the villains: they come last on the page.
+
+`get_most_feared` serves a saved ranking: `section_cache` (key `most_feared`)
+holds the top 60 ids and counts, refreshed at 04:20 after `nightly_maintenance()`
+rebuilds the enemy links. Names, pictures and fame order are read fresh on every
+request. It works the ranking out live (2-3 s cold) when the saved one is missing,
+is over 50 hours old, or more than 40 are asked for.
 
 ### The debate stage
 
