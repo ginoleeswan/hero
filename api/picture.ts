@@ -25,8 +25,10 @@ async function ordinaryPicture(id: string): Promise<string | null> {
   if (!r.ok) throw new Error(`heroes ${r.status}`);
   const [hero] = (await r.json()) as { image_url: string | null }[];
   const url = hero?.image_url;
-  if (!url || !hasRealArt(url) || !url.startsWith('https://')) return null;
-  return url.includes('res.cloudinary.com') ? null : withComicVineScale(url, 'scale_medium');
+  if (!url || !hasRealArt(url) || !URL.canParse(url)) return null;
+  const { protocol, hostname } = new URL(url);
+  if (protocol !== 'https:' || hostname === 'res.cloudinary.com') return null;
+  return withComicVineScale(url, 'scale_medium');
 }
 
 export default async function handler(req: Req, res: Res) {
