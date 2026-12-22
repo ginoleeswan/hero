@@ -12,6 +12,7 @@
 //
 // Run it again after changing circles.txt, or after new cut-outs or notes on a pair.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { format, resolveConfig } from 'prettier';
 
 const LISTS = 'scripts/landing/circles.txt';
 const OUT = 'src/lib/landing/circles.json';
@@ -137,7 +138,11 @@ for (const id of Object.keys(circles).sort((a, b) => fame(b) - fame(a) || (a < b
   while (entry.at(-1) === '') entry.pop();
   who.push(entry);
 }
-writeFileSync(OUT, `${JSON.stringify({ who, circles, lines })}\n`);
+const style = await resolveConfig(OUT);
+writeFileSync(
+  OUT,
+  await format(`${JSON.stringify({ who, circles, lines })}\n`, { ...style, parser: 'json' }),
+);
 console.log(`${named.size} lists, ${who.length} people, ${Object.keys(lines).length} notes`); // prettier-ignore
 if (missing.size) console.log(`No painting: ${[...missing].join(', ')}`);
 if (unknown.length) console.log(`No list: ${unknown.join(', ')}`);
