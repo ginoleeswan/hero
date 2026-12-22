@@ -81,15 +81,45 @@ Mondays are easy and Sundays hard, a few dates are fixed (25 December is not a
 coincidence), and it runs to **27 February 2028**, then starts over. The old
 `get_daily_hero` RPC is still in the database for app versions that predate this.
 
-Sticker art is on Cloudinary under `game-stickers/clue/<name>` and
-`game-stickers/hero/<heroId>`. To add heroes: cut them out of their portraits,
-`scripts/game/cut-stickers.mjs`, then `scripts/game/upload-stickers.mjs`, then
-`scripts/game/list-figures.mjs`, which adds them to `src/lib/game/figures.json`:
-everyone who has been cut out, with their shape and the colour of the light behind
-them. Ask it with `figureOf(id)`.
+Sticker art is on Cloudinary:
+
+| What                                   | Where                              | Made by            | Longest side |
+| -------------------------------------- | ---------------------------------- | ------------------ | ------------ |
+| A character                            | `game-stickers/sharp/hero/<id>`    | `cut-stickers.mjs` | 932 to 1350  |
+| Everything else                        | `game-stickers/sharp/clue/<name>`  | `cut-sheets.mjs`   | about 777    |
+| A test's label, with no border of ours | `game-icons/sharp/<name>`          | `cut-sheets.mjs`   | 480          |
+| The VS, torn in two                    | `game-stickers/versus/<kind>-<..>` | `cut-vs.mjs`       | 720          |
+| A character with no border             | `game-figures/hero/<id>`           | `cut-figures.mjs`  | 900          |
+
+The scripts are in `scripts/game/`, and `upload-stickers.mjs` puts all of them up.
+`die-cut.mjs` draws the white border for both cutters, always the same share of the
+sticker, so one from a big painting and one from a small one look alike side by side.
+The folders without `sharp` are the smaller ones from before. Versions of the app
+already on phones ask for them, so they stay.
+
+**Say how big it is shown, in points.** `heroStickerUrl(id, points)`,
+`clueStickerUrl(name, points)`, `figureUrl(id, points)` and the ones in `clashArt.ts`
+work out the pixels from the screen (`src/lib/game/pictureSize.ts`: up to three to a
+point and a quarter over, because a tilted picture needs more than just enough, rounded up to one of seven widths so the copies are shared). A width in pixels
+at the place it is used is right on one screen and blurred on the next. Count the
+biggest it gets: the VS is held up before it lands, and the half you pick grows.
+`Sheen` takes the same `points` as the sticker under it, so both are one download. The
+3D packet always gets the whole sticker (`clueTextureUrl`).
+
+A sticker is never sharper than what it was cut from. Characters come from their
+paintings at full size. The other paintings are nine to a sheet, 1024 wide, which is
+under 400 pixels each, so the sheets were enlarged with Cloudinary's `e_upscale`
+before they were cut. Nine were not: `clang`, `flawless`, `ko`, `outsmarted`, `slice`,
+`smash`, `upset`, `zap` and `zoom` are still about 385 pixels, and soft when a round
+of a team battle ends.
+
+To add heroes: cut them out of their portraits, `cut-stickers.mjs`, then
+`upload-stickers.mjs`, then `list-figures.mjs`, which adds them to
+`src/lib/game/figures.json`: everyone who has been cut out, with their shape and the
+colour of the light behind them. Ask it with `figureOf(id)`.
 
 A sticker is something you win. Everywhere else a character is their painting, or
-the figure cut from it with no border (`figureUrl(id)`).
+the figure cut from it with no border (`figureUrl`).
 
 ### What is saved
 

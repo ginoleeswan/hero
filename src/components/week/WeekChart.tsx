@@ -38,7 +38,7 @@ function DayName({ day, wide }: { day: WeekDay; wide: boolean }) {
       {day.today ? null : <Text style={styles.date}>{day.day}</Text>}
       {day.full ? (
         <Image
-          source={{ uri: clueStickerUrl('trophy', 160) }}
+          source={{ uri: clueStickerUrl('trophy', wide ? 46 : 30) }}
           style={wide ? styles.trophyWide : styles.trophy}
           contentFit="contain"
           accessibilityLabel="All three played"

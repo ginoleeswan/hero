@@ -113,7 +113,7 @@ function TestCell({
       >
         {/* A label until somebody wins it, and then a sticker. Both are there from
             the start, so nothing is fetched while it is in the air. */}
-        {[testIcon(test), testSticker(test)].map((uri, i) => (
+        {[testIcon(test, size.art), testSticker(test, size.art)].map((uri, i) => (
           <Animated.View
             key={uri}
             style={[

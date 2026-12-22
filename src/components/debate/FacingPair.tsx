@@ -328,7 +328,7 @@ export const FacingPair = memo(function FacingPair({
                   <View style={place(side, spot, spot.inset)}>
                     <Image
                       source={{
-                        uri: figureUrl((side === 'a' ? a : b).id, paintingWidth(spot.width)),
+                        uri: figureUrl((side === 'a' ? a : b).id, spot.width),
                       }}
                       style={[
                         StyleSheet.absoluteFill,

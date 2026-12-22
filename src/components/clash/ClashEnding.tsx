@@ -123,7 +123,7 @@ export function ClashEnding({
           ]}
         >
           <Image
-            source={stampSticker(stamp)}
+            source={stampSticker(stamp, stampW)}
             style={styles.stamp}
             contentFit="contain"
             accessible={false}
@@ -194,7 +194,7 @@ export function ClashEnding({
                     {statFor(mine, test)}
                   </Text>
                   <Image
-                    source={testIcon(test)}
+                    source={testIcon(test, 24)}
                     style={styles.icon}
                     contentFit="contain"
                     accessible={false}

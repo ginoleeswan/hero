@@ -16,6 +16,7 @@ import { VS_SHAPE } from '../../lib/debate/painting';
 import { nextVs, type VsKind } from '../../lib/debate/vs';
 import type { MatchupSide } from '../../lib/home/matchupVote';
 import { CLOUD } from '../../lib/game/packets';
+import { pixelsFor } from '../../lib/game/pictureSize';
 import { playStrike } from '../game/packet/sound';
 import { RadialBloom } from '../ui/RadialBloom';
 import { VS_LOOK } from './vsLooks';
@@ -47,8 +48,11 @@ const SPIT = {
   '100%': { opacity: 1, transform: [{ scale: 1 }] },
 };
 
-const file = (kind: VsKind, piece: Piece, width: number) =>
-  `${CLOUD}/f_auto,q_auto,w_${width <= 110 ? 300 : 600}/game-stickers/versus/${kind}-${piece}`;
+/** How much bigger the picked half gets as it flies off. */
+const PICKED = 1.5;
+
+const file = (kind: VsKind, piece: Piece, points: number) =>
+  `${CLOUD}/f_auto,q_auto,c_limit,w_${pixelsFor(points)}/game-stickers/versus/${kind}-${piece}`;
 
 export const VsClash = memo(function VsClash({
   order,
@@ -83,6 +87,9 @@ export const VsClash = memo(function VsClash({
   const { sound } = useGameSound();
   const still = useReducedMotion();
   const height = width / VS_SHAPE;
+  // It is held up big before it goes to its place, and the half that is picked grows.
+  // It has to be sharp then too.
+  const largest = width * Math.max(PICKED, from?.scale ?? 1);
   // It waits for all three pieces, and for somebody to be looking.
   const ref = useRef<View>(null);
   const seen = useInViewOnce(ref, { threshold: 0.6 });
@@ -155,7 +162,7 @@ export const VsClash = memo(function VsClash({
       opacity = 0;
       if (side === null) scale = 1.9;
       // The one who was picked takes theirs with them; the other's falls off.
-      else if (side === picked) [x, y, scale, turn] = [side === 'a' ? -0.7 : 0.7, -0.5, 1.5, 0];
+      else if (side === picked) [x, y, scale, turn] = [side === 'a' ? -0.7 : 0.7, -0.5, PICKED, 0];
       else [x, y, scale, turn] = [side === 'a' ? -0.35 : 0.35, 1.5, 0.9, side === 'a' ? -70 : 70];
     } else if (keen && side) {
       const away = side === 'a' ? -1 : 1;
@@ -223,7 +230,7 @@ export const VsClash = memo(function VsClash({
                 ]}
               >
                 <Image
-                  source={{ uri: file(kind, piece, width) }}
+                  source={{ uri: file(kind, piece, largest) }}
                   style={StyleSheet.absoluteFill}
                   contentFit="contain"
                   priority="high"

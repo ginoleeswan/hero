@@ -20,6 +20,9 @@ export interface Box {
 const PACKET = { w: 1.13, h: 1.62 };
 /** Width over height of the packet. */
 export const PACKET_ASPECT = PACKET.w / PACKET.h;
+/** The longest side of a sticker drawn in 3D, in pixels: a clue, and the character. */
+export const CLUE_TEXTURE = 720;
+export const PRIZE_TEXTURE = 1400;
 
 /**
  * Where the five sit on the foil, from its centre: two above the mask, three

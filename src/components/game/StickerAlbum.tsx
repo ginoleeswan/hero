@@ -25,7 +25,16 @@ const dayLabel = (date: string) => DAY.format(new Date(`${date}T00:00:00Z`));
 
 const FINISH_NAME: Record<Finish, string | null> = { gold: 'Gold', foil: 'Foil', plain: null };
 
-const Day = memo(function Day({ day, onOpen }: { day: AlbumDay; onOpen: (day: AlbumDay) => void }) {
+const Day = memo(function Day({
+  day,
+  across,
+  onOpen,
+}: {
+  day: AlbumDay;
+  /** How wide it is, in points. */
+  across: number;
+  onOpen: (day: AlbumDay) => void;
+}) {
   const { hero, entry, today, number } = day;
   const [over, setOver] = useState(false);
   const tilt = ((number * 37) % 9) - 4;
@@ -58,20 +67,20 @@ const Day = memo(function Day({ day, onOpen }: { day: AlbumDay; onOpen: (day: Al
         ]}
       >
         {!entry ? (
-          <MiniPacket hero={hero} style={styles.fill} />
+          <MiniPacket hero={hero} height={across / PACKET_ASPECT} style={styles.fill} />
         ) : entry.finish ? (
           <>
             <Image
-              source={{ uri: heroStickerUrl(hero.id, 360) }}
+              source={{ uri: heroStickerUrl(hero.id, across) }}
               style={styles.fill}
               contentFit="contain"
               transition={200}
             />
-            <Sheen id={hero.id} finish={entry.finish} />
+            <Sheen id={hero.id} finish={entry.finish} points={across} />
           </>
         ) : (
           <Image
-            source={{ uri: heroStickerUrl(hero.id, 360) }}
+            source={{ uri: heroStickerUrl(hero.id, across) }}
             style={[styles.fill, styles.away]}
             tintColor={COLORS.beige}
             contentFit="contain"
@@ -110,6 +119,8 @@ export function StickerAlbum() {
   const older = months ? months.length - shown.length : 0;
   // The web grid is CSS, so the pre-rendered page needs no window to measure.
   const cell = isWeb ? null : { width: percent(1 / (width >= 700 ? 5 : 3)) };
+  // Near enough what the grid makes a day, for asking for a picture that big.
+  const across = isWeb ? Math.min(185, (width - 48) / 3) : (width - 20) / (width >= 700 ? 5 : 3);
 
   return (
     <View style={styles.page}>
@@ -155,7 +166,7 @@ export function StickerAlbum() {
           <View style={[styles.grid, isWeb && styles.gridWeb]}>
             {month.days.map((day) => (
               <View key={day.date} style={[styles.cell, cell]}>
-                <Day day={day} onOpen={open} />
+                <Day day={day} across={across} onOpen={open} />
               </View>
             ))}
           </View>

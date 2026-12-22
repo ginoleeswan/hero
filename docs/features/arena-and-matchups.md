@@ -161,37 +161,50 @@ counts towards the streak.
 `get_team_roster`, `get_team_synergy` and `team_verdicts` are still in the
 database from the version this replaced. No client calls them.
 
-The builder itself is `/compare/pick` — `useBattleBuilder` over the pure
-reducer helpers in `src/lib/battleBuilderState.ts` (`MAX_SIDE = 5`, N-vs-N,
-sides need not match). It surfaces the active captain's teammates as
-suggestions, and the 32 squads above as one-tap line-ups (`PresetRail`).
+### Building your own
 
-**`OpponentCard`'s scrim is a gradient on both platforms.** It exists to darken
-a strip behind the hero's name; on web it always was a bottom-to-top gradient,
-but the native branch of a `Platform.select` fell back to a flat
-`rgba(20,30,34,0.34)` over the whole card — every portrait dimmed by a third,
-face included, on screens whose job is picking a fighter by looking at them.
-Both platforms now render the same `expo-linear-gradient` stops.
+`/compare/pick` is where you put a fight together, one against one up to five
+against five. It is one screen with no steps, the same on web and native, and
+`/compare/[hero]/pick` ("who does this one fight?") is the same screen with one
+side already chosen.
 
-On native the screen is a **draft board**: a pinned tray (both sides as slot
-rows, the armed side tinted with a "+" in its next open slot) above a dominant
-catalogue grid. Four rules hold it together, each earned by the design it
-replaced: the catalogue starts above the fold (no wall of "?" placeholders);
-the tray never scrolls away (adding must visibly change the roster); picked
-heroes stay in the grid marked `added` instead of being filtered out (no
-reflow under your finger — and tapping an added card removes it); and the CTA
-guides rather than scolds (a contextual next-step hint until the battle is
-valid, then the Fight button). On paper the "→ Side A/B" destination cue is a
-solid faction-tint pill with ink text — raw orange/blue _text_ on paper fails
-contrast (see the design-system matrix). Its opponent grid renders at most `GRID_CAP` (120) cards, and **`onEndReached`
-is capped to match**. A render cap without a matching pagination cap means the
-list keeps fetching pages whose rows the `.slice()` immediately discards —
-requests on the user's data for cards that can never appear. Any cap on what a
-paginated list renders needs the same cap on what it fetches. The web
-guided flow is `DuelStepper` / `MobileDuel` / `DuelDock` in
-`src/components/versus/`. The 1-v-1 opponent picker is
-`/compare/[hero]/pick` (`usePickOpponents`): rails of sworn rivals,
-allies/teammates ("friendly fire"), family, and power-peers.
+The version this replaced walked you through "Your Squad > Challenger > Fight",
+hid the fight you were making behind a dock, and broke names across lines in
+small cards. Now the fight is always in view. The rules it is built on:
+
+- **One sentence says what the next tap does** (`askFor` in `words.ts`), and it
+  names whoever was just picked. There is no other instruction on the page.
+- **The turn passes by itself.** Fill your side and the light swings to the
+  other. Tapping a side takes the turn back, and there is no "next" button.
+- **An empty seat is a person in shadow**, never a dashed box or a question mark.
+- **Tapping anybody sends them home** and leaves their own seat open, so a swap
+  is two taps and nobody else moves. That is why seats have holes in them.
+- **Nothing leaves the roster when it is picked.** Cards are marked, not removed,
+  so the grid never moves under a finger.
+- **When the last seat is taken the roster drops away** and it is a poster, with
+  the VS and one button. Shuffle deals new opponents without leaving it.
+
+| Piece                                        | What it does                                                                           |
+| -------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `src/hooks/useFightBuilder.ts`               | All the state: seats, the roster and its search, and the address                       |
+| `src/lib/matchmaker/builder.ts`              | The rules of picking, pure: seats, whose turn, changing size                           |
+| `src/lib/matchmaker/deal.ts`                 | "Surprise me": famous people first, and a real rival if there is one                   |
+| `src/lib/matchmaker/layout.ts`               | Places everything for a window size. Its test checks seven sizes at every size of team |
+| `src/components/matchmaker/FightBuilder.tsx` | The stage and what moves on it                                                         |
+| `src/components/matchmaker/FighterDeck.tsx`  | The roster: search, filters, rivals and teammates first, whole squads                  |
+
+The address holds the fight (`?size=&a=&b=`), so refresh, back and a shared link
+all keep it. `?mode=team` still opens it at three a side. `resolveBattleRoute`
+sends one against one to `/compare/[hero]/[opponent]` and anything larger to
+`/versus/team/draft`; sides do not have to be even.
+
+**Fighters are mounted once and told where to stand** (`FighterFigure`), so the
+person who leaves the card is the one who lands on the stage. Do not give the
+view around them a changing `key` to restart an animation: that loads every
+figure on it again.
+
+**The folder is not called `build`** because `.gitignore` ignores any folder of
+that name, and the files would never have been committed.
 
 ## The fight page and the Arena
 
@@ -263,6 +276,19 @@ both noses are the same way back from the line, and nobody's chin is under the V
   be laid back over its own painting. `scripts/game/cut-figures.mjs` writes it.
 - Somebody in neither file fills their half and stays inside the frame.
 
+**Portraits are framed to one standard**: a head about 28% of the picture's height
+from eyes to chin, eyes about 38% of the way down, nose about 88% across. 52 that
+were too close, too far or too low have been moved towards it, never repainted, by
+`scripts/game/frame-portraits.py`. The ones made smaller stand on the bottom of the
+picture, so their eyes are still nearer half way down. They are hosted as `hero-portraits/framed/<id>`
+and the originals are still there. `scripts/game/portraits-framed.json` is the undo
+record: each one's address and blurhash before and after, and `moved`, which takes a
+point (x, y) of the old painting to (ax·x + bx, ay·y + by) of the new. `faces.json`,
+`cutouts.json` and the face boxes in `packets.json` went through those same numbers,
+and the masks, hats and cartoons that were still off were read again by eye (`BY_HAND`).
+The figures were not cut again, so a cut-out can be bigger than its painting. Running
+`cut-figures.mjs` on the old cut-outs would write the old boxes back.
+
 `VsClash` is the VS: five painted designs, each torn into three pieces, with its
 own arrival, sound and exit. `vsOrder` picks one that suits the two people and
 `nextVs` never gives the same one twice running. The line between the paintings
@@ -316,14 +342,9 @@ own" / "Surprise me" pair was removed from act one, which had survived the
 restructure and shipped both actions twice on one screen.
 
 **Both toggle modes open `/compare/pick`.** `/versus/team/draft` is the _result_
-screen for a drafted clash and needs two rosters in its query string, so the
-team-battle slots briefly pushed it bare and landed on an error page. The builder is already the same screen for both scales — each side
-holds up to `MAX_SIDE`, and `resolveBattleRoute` sends a one-a-side result to
-`/compare/[hero]/[opponent]` and anything larger to the team draft. Team mode
-passes `?mode=team`, which only changes what the screen _says_ (its title, and a
-hint naming the squad size instead of a single fighter); arriving from "Team
-battle" to copy about picking two fighters would be the screen contradicting the
-button that opened it.
+screen for a drafted battle and needs two rosters in its query string, so
+opening it bare lands on an error page. Team mode passes `?mode=team`, which
+opens the builder at three a side.
 
 **The rail is spread, not just ranked.** `get_top_rivalries` orders by the two
 fighters' summed fame — a fine ranking and a poor sequence, because the single

@@ -162,13 +162,13 @@ function Sticker({
             ]}
           >
             <Image
-              source={{ uri: heroStickerUrl(sticker.id, 360) }}
+              source={{ uri: heroStickerUrl(sticker.id, size) }}
               style={styles.fill}
               contentFit="contain"
               draggable={false}
               accessible={false}
             />
-            <Sheen id={sticker.id} finish={sticker.finish} />
+            <Sheen id={sticker.id} finish={sticker.finish} points={size} />
           </Pressable>
         </Animated.View>
       </Animated.View>
@@ -249,8 +249,8 @@ export function StickerCover({
               <View style={[styles.packet, isWeb && styles.sticker]}>
                 <MiniPacket
                   hero={cover.sealed ? cover.today : null}
-                  size={360}
-                  style={{ height: packetH, width: packetH * PACKET_ASPECT }}
+                  height={packetH}
+                  style={{ width: packetH * PACKET_ASPECT }}
                 />
               </View>
             </Animated.View>
