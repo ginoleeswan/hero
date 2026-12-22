@@ -2,6 +2,7 @@ import { ScrollViewStyleReset } from 'expo-router/html';
 import { type PropsWithChildren } from 'react';
 import { SITE_URL } from '../src/constants/site';
 import { earlyHeroScript } from '../src/lib/earlyHero';
+import { pictureBackupScript } from '../src/lib/pictureBackup';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY;
@@ -32,6 +33,8 @@ export default function Root({ children }: PropsWithChildren) {
             color-scheme in the style below covers the rest; the meta form is
             parsed earliest). */}
         <meta name="color-scheme" content="dark" />
+        {/* Before anything that can draw a picture. See pictureBackup.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: pictureBackupScript() }} />
         {/* Preconnects: the grid's image CDNs + the API — shaves the DNS+TLS
             round-trips off the first hero-image and first query of a session
             (~100-300ms each on cellular). */}

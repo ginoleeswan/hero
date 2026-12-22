@@ -48,6 +48,32 @@ were most of another 4.
 5. **Changing an address costs.** A new width, format or folder makes every picture
    again. Do it for new pictures, or when there is room for all of them.
 
+## If Cloudinary is switched off
+
+Every picture there has somewhere else to come from. `src/lib/pictureBackup.ts` has the
+list, and nothing is asked for until the real picture has failed.
+
+| What                                     | What is shown instead                         |
+| ---------------------------------------- | --------------------------------------------- |
+| Figures, stickers, stat icons and the VS | A small copy in `public/backup`               |
+| Painted portraits of about 500 heroes    | The same                                      |
+| Every other painted portrait             | The hero's ordinary picture, from ComicVine   |
+| Avatars and social cards                 | Nothing: whatever that screen has for neither |
+
+- **On the web** one inline script in `app/+html.tsx` swaps every `<img>` that fails, so
+  no component has to know. A picture drawn into a canvas or a 3D scene never joins the
+  page: whoever loads one asks
+  `pictureBackupInScene` itself.
+- **In the app** `metro.config.js` hands `src/components/ui/BackedImage.tsx` to every
+  `import { Image } from 'expo-image'` in our own code. It reads the copies from the site.
+- **A portrait** goes through `/api/picture?id=`, which sends the browser to our copy or
+  looks up the ordinary picture.
+
+The copies are made on your own machine by `node scripts/art/backup.mjs <dir>`, about
+25 MB in all. **New games' art needs one too**: without it the picture is just missing.
+
+To see it work, open the site with every request to `res.cloudinary.com` answered `401`.
+
 ## Not done yet
 
 Each of these makes pictures again, so they wait until the December use is more than 30
