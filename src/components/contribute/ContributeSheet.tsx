@@ -138,7 +138,7 @@ export function ContributeSheet({
 
   return (
     // The input autoFocuses, so the keyboard is up the moment this opens.
-    <Sheet visible={visible} onClose={onClose} avoidKeyboard label="Help complete this page">
+    <Sheet visible={visible} onClose={onClose} avoidKeyboard closer label="Help complete this page">
       {!user ? (
         <View style={s.body}>
           <Text style={s.kicker}>{heroName}</Text>

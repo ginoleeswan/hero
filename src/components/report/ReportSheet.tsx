@@ -153,6 +153,7 @@ export function ReportSheet({
       visible={visible}
       onClose={onClose}
       avoidKeyboard
+      closer
       label={blockOnly ? 'Block this person' : 'Report a problem'}
     >
       {blockOnly ? (

@@ -224,7 +224,8 @@ on signing in. It refreshes on focus.
 The profile has a board for the heroes you have named. `StickerCover`
 (`src/components/profile/StickerCover.tsx`) lines up the newest album stickers
 (9 on a phone, up to 17 with more room), and each can be dragged anywhere on it.
-A tap opens the character. With an empty album it shows today's sealed packet.
+A tap opens the character. With an empty album it is not there: the packet itself is
+at the top of the page (`TodayCard`).
 
 - `src/lib/profile/cover.ts` is the pure part: the line-up, how far a sticker
   can be dragged, and what is saved. Positions are shares of the board, so an
