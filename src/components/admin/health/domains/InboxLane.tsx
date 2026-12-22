@@ -3,7 +3,6 @@
 // contributions (field edits, "Did You Know" facts). Merges the old top-level
 // Reports tab and the old Catalog › Review sub-tab. Sub-tab badges are live
 // queue counts; both panels self-fetch and stay unchanged.
-import { useEffect } from 'react';
 import { useUrlTabState } from '../../../../hooks/useUrlTabState';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SubTabs } from '../SubTabs';
@@ -13,26 +12,17 @@ import { ComicvineReview } from './ComicvineReview';
 import { fetchReportsQueue } from '../../../../lib/db/reports';
 import { getReviewQueue } from '../../../../lib/db/contributions';
 import { countComicvineNeedsReview } from '../../../../lib/db/comicvineReview';
-import type { LaneJump, LogTone } from '../format';
+import type { LogTone } from '../format';
 
 export type InboxSub = 'reports' | 'review' | 'comicvine';
 
-export function InboxLane({
-  jump,
-  flash,
-}: {
-  jump?: LaneJump<InboxSub> | null;
-  flash: (msg: string, tone?: LogTone) => void;
-}) {
+export function InboxLane({ flash }: { flash: (msg: string, tone?: LogTone) => void }) {
   const queryClient = useQueryClient();
   const [sub, setSub] = useUrlTabState<InboxSub>('sub', 'reports', [
     'reports',
     'review',
     'comicvine',
   ] as const);
-  useEffect(() => {
-    if (jump) setSub(jump.sub);
-  }, [jump, setSub]);
 
   // Counts share query keys with the panels (and the page-level badge), so the
   // cache is filled once and every surface agrees.

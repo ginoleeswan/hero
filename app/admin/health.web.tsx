@@ -21,25 +21,17 @@ import {
   actionableBacklog,
   backlogEtaLabel,
   type DomainKey,
-  type LaneJump,
 } from '../../src/components/admin/health/format';
 import { CommandShell } from '../../src/components/admin/health/CommandShell';
 import { VitalsBar } from '../../src/components/admin/health/VitalsBar';
 import { type Alert } from '../../src/components/admin/health/AlertStack';
 import { CommandHome } from '../../src/components/admin/health/domains/CommandHome';
-import {
-  CatalogLane,
-  type CatalogJump,
-} from '../../src/components/admin/health/domains/CatalogLane';
-import { Bento } from '../../src/components/admin/health/Bento';
-import {
-  PipelinesDomain,
-  type BuildSub,
-} from '../../src/components/admin/health/domains/PipelinesDomain';
+import { CatalogLane } from '../../src/components/admin/health/domains/CatalogLane';
+import { PipelinesDomain } from '../../src/components/admin/health/domains/PipelinesDomain';
 import { BuildBoard } from '../../src/components/admin/health/BuildBoard';
 import { refreshFameScores } from '../../src/lib/db/build';
-import { countUnbrandedHeroes } from '../../src/lib/db/catalogHealth';
-import { InboxLane, type InboxSub } from '../../src/components/admin/health/domains/InboxLane';
+import { countUnbrandedHeroes, type CoverageMetric } from '../../src/lib/db/catalogHealth';
+import { InboxLane } from '../../src/components/admin/health/domains/InboxLane';
 import { AudienceLane } from '../../src/components/admin/health/domains/AudienceLane';
 import { PublishLane } from '../../src/components/admin/health/domains/PublishLane';
 import { fetchReportsQueue } from '../../src/lib/db/reports';
@@ -47,13 +39,7 @@ import { getReviewQueue } from '../../src/lib/db/contributions';
 import { fetchTrafficOverview } from '../../src/lib/db/traffic';
 import { fetchCommunityOverview } from '../../src/lib/db/community';
 import { SkeletonProvider } from '../../src/components/ui/SkeletonProvider';
-import { LoadFailed } from '../../src/components/admin/health/ui';
-import { useSkeletonTransition } from '../../src/hooks/useSkeletonTransition';
-import {
-  CommandHomeSkeleton,
-  CatalogSkeleton,
-  PipelinesSkeleton,
-} from '../../src/components/admin/health/skeletons';
+import { toLoad } from '../../src/components/admin/health/ui';
 import {
   recountCatalog,
   useActivityLog,
@@ -63,6 +49,9 @@ import {
 } from '../../src/components/admin/health/hooks';
 
 const noSubscription = () => () => {};
+
+/** The Catalog queue's filters, which mean nothing in another lane. */
+const NO_FILTERS = { metric: undefined, pub: undefined };
 
 export default function AdminHealthScreen() {
   // Full-ink command centre: canvas and chrome both ink, declared together so the
@@ -86,15 +75,22 @@ export default function AdminHealthScreen() {
   ] as const);
   const setDomain = useCallback(
     (d: DomainKey) => {
-      router.setParams({ tab: d, sub: undefined } as Record<string, string | undefined>);
+      router.setParams({ tab: d, sub: undefined, ...NO_FILTERS } as Record<
+        string,
+        string | undefined
+      >);
     },
     [router],
   );
   // Cross-lane deep jump — lands on a specific sub-tab (e.g. Acquisition →
-  // "Build ad links" → Publish › Promote, and back for results).
+  // "Build ad links" → Publish › Promote, and back for results). It is only ever
+  // a URL: kept as state it re-applied itself every time the lane was reopened.
   const jumpTo = useCallback(
-    (d: DomainKey, sub: string) => {
-      router.setParams({ tab: d, sub } as Record<string, string>);
+    (d: DomainKey, sub: string, filters: { metric?: CoverageMetric } = {}) => {
+      router.setParams({ tab: d, sub, ...NO_FILTERS, ...filters } as Record<
+        string,
+        string | undefined
+      >);
     },
     [router],
   );
@@ -107,24 +103,6 @@ export default function AdminHealthScreen() {
   // The live foreground Build board's working set. Lifted here so the top-strip
   // Stop can halt it too — a true universal kill switch across server + client runs.
   const [buildIds, setBuildIds] = useState<string[] | null>(null);
-  // Cross-lane deep-links: monotonically increasing token per lane.
-  const [catalogJump, setCatalogJump] = useState<CatalogJump | null>(null);
-  const [inboxJump, setInboxJump] = useState<LaneJump<InboxSub> | null>(null);
-  const [buildJump, setBuildJump] = useState<LaneJump<BuildSub> | null>(null);
-
-  const jumpCatalog = (j: Omit<CatalogJump, 'n'>) => {
-    setCatalogJump({ ...j, n: (catalogJump?.n ?? 0) + 1 });
-    setDomain('catalog');
-  };
-  const jumpInbox = (sub: InboxSub) => {
-    setInboxJump({ sub, n: (inboxJump?.n ?? 0) + 1 });
-    setDomain('inbox');
-  };
-  const jumpBuild = (sub: BuildSub) => {
-    setBuildJump({ sub, n: (buildJump?.n ?? 0) + 1 });
-    setDomain('pipelines');
-  };
-
   // Admin gate — reuse the shared useIsAdmin query so it can't collide with the
   // character pages on the ['profile', id] cache key (both store a boolean).
   const adminQ = useIsAdmin(user?.id);
@@ -228,11 +206,8 @@ export default function AdminHealthScreen() {
   } = useCatalogActions({ batchSize, cronOn, flash });
 
   const h = healthQ.data;
-  // The three dashboard tabs are gated on the catalog_health snapshot (`h`). Drive
-  // their skeleton off a phased transition so a fast load (now ~80ms) never flashes
-  // a half-frame of skeleton — only a load that outlasts the delay shows one.
-  const healthLoadPhase = useSkeletonTransition(!h);
-  const showHealthSkeleton = healthLoadPhase === 'skeleton';
+  // Nothing waits for `h`: every page draws its frame at once and each panel
+  // reports on its own request.
 
   // Catalog completeness = mean of the five tracked metric percentages.
   const overall = useMemo(() => {
@@ -287,6 +262,8 @@ export default function AdminHealthScreen() {
 
   // ── Live ops derivations (feed the always-on vitals ribbon) ─────────────────
   const cvUsage = usageQ.data ?? 0;
+  const inboxCount =
+    openReportsQ.data && reviewQ.data ? openReportsQ.data.length + reviewQ.data.length : undefined;
   const cvPctUsed = Math.min(100, Math.round((cvUsage / CV_HOURLY_CAP) * 100));
   const cvColor =
     cvUsage >= CV_HOURLY_CAP * 0.8
@@ -307,13 +284,13 @@ export default function AdminHealthScreen() {
     inbox: (openReportsQ.data?.length ?? 0) + (reviewQ.data?.length ?? 0),
   };
 
-  const ribbon = h ? (
+  const ribbon = (
     <VitalsBar
       narrow={narrow}
-      pending={actionable}
+      pending={enrichProgressQ.data ? actionable : null}
       etaLabel={etaLabel}
       cvPing={pingQ.data}
-      cvUsage={cvUsage}
+      cvUsage={usageQ.data ?? null}
       cvColor={cvColor}
       cvPctUsed={cvPctUsed}
       activeRun={activeRun}
@@ -321,11 +298,10 @@ export default function AdminHealthScreen() {
       onStop={onStop}
       buildActive={!!buildIds}
       onStopBuild={() => setBuildIds(null)}
-      cronOn={cronOn}
+      cronOn={cronQ.data ? cronOn : null}
       drainJob={drainJob}
-      spend={spendQ.data}
     />
-  ) : null;
+  );
 
   return (
     <View style={styles.root}>
@@ -352,107 +328,97 @@ export default function AdminHealthScreen() {
           ribbon={domain === 'pipelines' ? ribbon : null}
           alerts={alerts}
         >
-          {domain === 'command' &&
-            (h ? (
-              <CommandHome
-                h={h}
-                overall={overall ?? 0}
-                spend={spendQ.data}
-                progress={enrichProgressQ.data}
-                traffic={trafficQ.data ?? null}
-                community={communityQ.data ?? null}
-                runs={runsQ.data?.runs ?? []}
-                narrow={narrow}
-                onJump={(m) => jumpCatalog({ sub: 'coverage', metric: m })}
-                onOpenSpend={() => jumpBuild('spend')}
-                onOpenBuild={() => setDomain('pipelines')}
-                onOpenInbox={() => jumpInbox('reports')}
-                onOpenAudience={() => setDomain('audience')}
-                onOpenActivity={() => jumpTo('audience', 'activity')}
-                onSnapshot={onSnapshot}
-                snapshotting={busy === 'snapshot'}
-                inboxCount={(openReportsQ.data?.length ?? 0) + (reviewQ.data?.length ?? 0)}
-                onRunDrain={onRunDrain}
-                draining={busy === 'drain'}
-              />
-            ) : healthQ.isError ? (
-              <LoadFailed what="the overview" onRetry={() => healthQ.refetch()} />
-            ) : showHealthSkeleton ? (
-              <CommandHomeSkeleton narrow={narrow} />
-            ) : null)}
-          {domain === 'catalog' &&
-            (h ? (
-              <Bento fill={!narrow}>
-                <CatalogLane
-                  h={h}
-                  narrow={narrow}
-                  anim={anim}
-                  unbrandedCount={unbrandedQ.data ?? 0}
-                  busy={busy}
-                  onReenrich={onReenrich}
-                  flash={flash}
-                  jump={catalogJump}
-                />
-              </Bento>
-            ) : healthQ.isError ? (
-              <LoadFailed what="the catalog" onRetry={() => healthQ.refetch()} />
-            ) : showHealthSkeleton ? (
-              <CatalogSkeleton narrow={narrow} />
-            ) : null)}
-          {domain === 'pipelines' &&
-            (h ? (
-              <PipelinesDomain
-                data={{
-                  h,
-                  progress: enrichProgressQ.data,
-                  ambiguous: ambiguousQ.data ?? [],
-                  ambiguousFetching: ambiguousQ.isFetching,
-                  statsPending: statsPendingQ.data ?? 0,
-                  portraitsPending: portraitsPendingQ.data ?? 0,
-                  spend: spendQ.data,
-                  crons: cronQ.data ?? [],
-                  runs,
-                  runsTotal: runsQ.data?.total ?? 0,
-                  runsLoading: runsQ.isLoading,
-                  runsFetching: runsQ.isFetching,
-                  recentlyEnriched: recentEnrichedQ.data ?? [],
-                  log,
-                }}
-                actions={{
-                  onLoadMoreAmbiguous: () => setAmbiguousLimit((l) => l + 25),
-                  onRunDrain,
-                  onRetryFailed,
-                  onToggleAnyCron,
-                  onRescheduleCron,
-                  onRunResolve,
-                  onRunEnrich,
-                  onResolveQid,
-                  onMarkUnresolved,
-                  onBulkAccept,
-                  onLoadMore: () => setHistoryLimit((l) => l + 30),
-                  clearLog,
-                  flash,
-                  onHeroesAdded: () => {
-                    // Attach popularity to the new/changed heroes now, not next week.
-                    void refreshFameScores();
-                    void recountCatalog(queryClient);
-                    queryClient.invalidateQueries({ queryKey: ['statsPending'] });
-                    queryClient.invalidateQueries({ queryKey: ['portraitsPending'] });
-                  },
-                }}
-                controls={{ buildIds, setBuildIds, busy, batchSize, setBatchSize, narrow }}
-                jump={buildJump}
-              />
-            ) : healthQ.isError ? (
-              <LoadFailed what="the build board" onRetry={() => healthQ.refetch()} />
-            ) : showHealthSkeleton ? (
-              <PipelinesSkeleton narrow={narrow} />
-            ) : null)}
-          {domain === 'inbox' && <InboxLane jump={inboxJump} flash={flash} />}
+          {domain === 'command' && (
+            <CommandHome
+              cvFailed={h ? (h.cvStatus.failed ?? 0) : undefined}
+              overall={overall}
+              spend={spendQ.data}
+              progress={enrichProgressQ.data}
+              traffic={trafficQ.data ?? null}
+              community={communityQ.data ?? null}
+              runs={runsQ.data?.runs ?? []}
+              narrow={narrow}
+              onJump={(m) => jumpTo('catalog', 'coverage', { metric: m })}
+              onOpenSpend={() => jumpTo('pipelines', 'spend')}
+              onOpenBuild={() => jumpTo('pipelines', 'enrich')}
+              onOpenInbox={() => jumpTo('inbox', 'reports')}
+              onOpenAudience={() => setDomain('audience')}
+              onOpenActivity={() => jumpTo('audience', 'activity')}
+              onSnapshot={onSnapshot}
+              snapshotting={busy === 'snapshot'}
+              inboxCount={inboxCount}
+              failed={{
+                catalog: toLoad(healthQ).failed,
+                inbox: toLoad(openReportsQ).failed || toLoad(reviewQ).failed,
+                progress: toLoad(enrichProgressQ).failed,
+                spend: toLoad(spendQ).failed,
+                traffic: toLoad(trafficQ).failed || trafficQ.data === null,
+                community: toLoad(communityQ).failed || communityQ.data === null,
+              }}
+              onRetry={onRefresh}
+              onRunDrain={onRunDrain}
+              draining={busy === 'drain'}
+            />
+          )}
+          {domain === 'catalog' && (
+            <CatalogLane
+              h={h}
+              healthFailed={healthQ.isError}
+              onRetryHealth={() => void healthQ.refetch()}
+              narrow={narrow}
+              anim={anim}
+              unbrandedCount={unbrandedQ.data ?? 0}
+              busy={busy}
+              onReenrich={onReenrich}
+              flash={flash}
+            />
+          )}
+          {domain === 'pipelines' && (
+            <PipelinesDomain
+              data={{
+                cvFailed: h ? (h.cvStatus.failed ?? 0) : undefined,
+                progress: toLoad(enrichProgressQ),
+                ambiguous: toLoad(ambiguousQ),
+                ambiguousFetching: ambiguousQ.isFetching,
+                statsPending: toLoad(statsPendingQ),
+                portraitsPending: toLoad(portraitsPendingQ),
+                spend: toLoad(spendQ),
+                crons: toLoad(cronQ),
+                runs: toLoad(runsQ),
+                runsFetching: runsQ.isFetching,
+                recentlyEnriched: toLoad(recentEnrichedQ),
+                log,
+              }}
+              actions={{
+                onLoadMoreAmbiguous: () => setAmbiguousLimit((l) => l + 25),
+                onRunDrain,
+                onRetryFailed,
+                onToggleAnyCron,
+                onRescheduleCron,
+                onRunResolve,
+                onRunEnrich,
+                onResolveQid,
+                onMarkUnresolved,
+                onBulkAccept,
+                onLoadMore: () => setHistoryLimit((l) => l + 30),
+                clearLog,
+                flash,
+                onHeroesAdded: () => {
+                  // Attach popularity to the new/changed heroes now, not next week.
+                  void refreshFameScores();
+                  void recountCatalog(queryClient);
+                  queryClient.invalidateQueries({ queryKey: ['statsPending'] });
+                  queryClient.invalidateQueries({ queryKey: ['portraitsPending'] });
+                },
+              }}
+              controls={{ buildIds, setBuildIds, busy, batchSize, setBatchSize, narrow }}
+            />
+          )}
+          {domain === 'inbox' && <InboxLane flash={flash} />}
           {domain === 'audience' && (
             <AudienceLane
               narrow={narrow}
-              onOpenReview={() => jumpInbox('review')}
+              onOpenReview={() => jumpTo('inbox', 'review')}
               onOpenPromote={() => jumpTo('publish', 'promote')}
             />
           )}

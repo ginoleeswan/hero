@@ -5,6 +5,8 @@ export { PillGroup, type PillOption } from './PillGroup';
 export { LoadMore } from './LoadMore';
 export { EmptyState } from './EmptyState';
 export { LoadFailed } from './LoadFailed';
+export { Loaded, toLoad, type Load } from './Loaded';
+export { HeroPicker } from './HeroPicker';
 export { StatTile } from './StatTile';
 export { Well } from './Well';
 export { CardGrid } from './CardGrid';

@@ -11,8 +11,8 @@ import { Image } from 'expo-image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { Panel } from '../Panel';
-import { EmptyState } from '../ui';
-import { SkRows } from '../skeletons';
+import { EmptyState, LoadFailed } from '../ui';
+import { SkBarList, SkPanel, SkTiles } from '../skeletons';
 import { COLORS, PAPER_TEXT } from '../../../../constants/colors';
 import {
   listSocialPosts,
@@ -206,8 +206,27 @@ export function SocialInsightsDomain() {
 
   if (postsQ.isLoading || resultsQ.isLoading) {
     return (
-      <Panel title="Insights">
-        <SkRows n={5} />
+      <View style={styles.wrap}>
+        <Panel title="Insights" hint="How each post did, once its numbers are in" action={syncBtn}>
+          <SkTiles n={4} />
+        </Panel>
+        <SkPanel>
+          <SkBarList n={5} />
+        </SkPanel>
+      </View>
+    );
+  }
+  if (postsQ.isError || resultsQ.isError) {
+    return (
+      <Panel title="Insights" action={syncBtn}>
+        <LoadFailed
+          inPanel
+          what="the post results"
+          onRetry={() => {
+            void postsQ.refetch();
+            void resultsQ.refetch();
+          }}
+        />
       </Panel>
     );
   }
@@ -353,7 +372,12 @@ export function SocialInsightsDomain() {
   return (
     <View style={styles.wrap}>
       {/* HERO BAND — one dominant number + the single takeaway, supporting KPIs beside it */}
-      <Panel style={styles.panel} action={syncBtn}>
+      <Panel
+        title="Insights"
+        hint="Every post that has numbers so far"
+        style={styles.panel}
+        action={syncBtn}
+      >
         <View style={styles.hero}>
           <View style={styles.heroPrimary}>
             <Text style={styles.heroValue}>{fmt(totalViews)}</Text>
@@ -445,8 +469,7 @@ export function SocialInsightsDomain() {
             </View>
           ))}
           <Text style={styles.footNote}>
-            reddit &amp; instagram refresh nightly · tiktok: Import CSV from TikTok Studio (its API
-            app is optional)
+            Reddit and Instagram refresh every night. For TikTok, import the CSV from TikTok Studio.
           </Text>
         </Panel>
       </View>
@@ -493,7 +516,13 @@ export function SocialInsightsDomain() {
 }
 
 const styles = StyleSheet.create({
-  syncRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  syncRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+    maxWidth: '100%',
+  },
   platNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   syncMsg: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: PAPER_TEXT.faint },
   wrap: { gap: 12, width: '100%' },
@@ -528,7 +557,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   heroSub: {
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: 'Nunito_700Bold',
     fontSize: 12,
     color: 'rgba(41,60,67,0.45)',
     marginTop: 3,
@@ -563,7 +592,7 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
     marginTop: 1,
   },
-  heroBestSub: { fontFamily: 'Nunito_600SemiBold', fontSize: 11, color: 'rgba(41,60,67,0.55)' },
+  heroBestSub: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: 'rgba(41,60,67,0.55)' },
 
   // What's working — single-hue magnitude bars, direct-labeled
   angleRow: { marginBottom: 14 },
@@ -572,7 +601,7 @@ const styles = StyleSheet.create({
   angleNameTop: { color: '#a8791f' },
   angleMeta: {
     flex: 1,
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: 'Nunito_700Bold',
     fontSize: 11.5,
     color: 'rgba(41,60,67,0.5)',
   },
@@ -650,7 +679,7 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
     fontVariant: ['tabular-nums'],
   },
-  topSub: { fontFamily: 'Nunito_600SemiBold', fontSize: 10.5, color: 'rgba(41,60,67,0.5)' },
+  topSub: { fontFamily: 'Nunito_700Bold', fontSize: 10.5, color: 'rgba(41,60,67,0.5)' },
 
   platRow: {
     flexDirection: 'row',
@@ -678,7 +707,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   platSub: {
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: 'Nunito_700Bold',
     fontSize: 10.5,
     color: 'rgba(41,60,67,0.5)',
     textAlign: 'right',
@@ -693,10 +722,10 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 6,
   },
-  chanMeta: { fontFamily: 'Nunito_600SemiBold', fontSize: 11, color: 'rgba(41,60,67,0.5)' },
+  chanMeta: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: 'rgba(41,60,67,0.5)' },
 
   footNote: {
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: 'Nunito_700Bold',
     fontSize: 11,
     color: 'rgba(41,60,67,0.45)',
     marginTop: 10,

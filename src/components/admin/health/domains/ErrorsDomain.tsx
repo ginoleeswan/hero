@@ -85,14 +85,21 @@ export function ErrorsDomain({
       <Bento.Row narrow={narrow}>
         <Panel title="Errors" hint={`Last ${data.rangeDays} days`} style={s.flex1}>
           <View style={s.tiles}>
-            <StatTile label="Total" value={data.total.toLocaleString()} tint={COLORS.navy} />
+            <StatTile ofFour label="Total" value={data.total.toLocaleString()} tint={COLORS.navy} />
             <StatTile
+              ofFour
               label="Render crashes"
               value={(k.boundary ?? 0).toLocaleString()}
               tint={COLORS.orange}
             />
-            <StatTile label="Uncaught" value={(k.error ?? 0).toLocaleString()} tint={COLORS.blue} />
             <StatTile
+              ofFour
+              label="Uncaught"
+              value={(k.error ?? 0).toLocaleString()}
+              tint={COLORS.blue}
+            />
+            <StatTile
+              ofFour
               label="Promise"
               value={(k.unhandledrejection ?? 0).toLocaleString()}
               tint={COLORS.green}

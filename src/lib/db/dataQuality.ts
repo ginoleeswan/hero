@@ -29,15 +29,12 @@ type ReportJson =
   | null;
 
 /**
- * Fetch the integrity report. Returns null for non-admins or on error so the
- * panel can render a locked/empty state.
+ * Fetch the integrity report. Returns null for non-admins; throws when the
+ * request fails.
  */
 export async function fetchDataQuality(): Promise<DataQualityReport | null> {
   const { data, error } = await supabase.rpc('admin_data_quality');
-  if (error) {
-    console.warn('[fetchDataQuality] error:', error.message);
-    return null;
-  }
+  if (error) throw new Error(error.message);
   const json = data as unknown as ReportJson;
   if (!json || json.authorized !== true) return null;
   return { generatedAt: json.generatedAt, checks: json.checks };

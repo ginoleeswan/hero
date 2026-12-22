@@ -7,9 +7,11 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
+import { LABEL } from '../../../../design/type';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
-import { Button, IconButton, Well } from '../ui';
+import { Button, IconButton, LoadFailed, Well } from '../ui';
+import { SkBars, SkRows } from '../skeletons';
 import { AttentionRow } from './overview/AttentionRow';
 import { LivePulse } from './overview/LivePulse';
 import { VitalsCluster, type Vital } from './overview/VitalsCluster';
@@ -17,9 +19,8 @@ import { ActivityFeed } from './overview/ActivityFeed';
 import { Sparkline } from './overview/Sparkline';
 import { mergeActivityFeed, eventToFeedItem } from './overview/feed';
 import { useActivityHistory } from '../../../../hooks/useActivityHistory';
-import { healthColor, GEMINI_MONTHLY_BUDGET } from '../format';
+import { actionableBacklog, healthColor, GEMINI_MONTHLY_BUDGET } from '../format';
 import type {
-  CatalogHealth,
   GeminiSpend,
   CoverageMetric,
   EnrichmentProgress,
@@ -28,8 +29,10 @@ import type {
 import type { TrafficOverview } from '../../../../lib/db/traffic';
 import type { CommunityOverview } from '../../../../lib/db/community';
 
+export type OverviewSource = 'catalog' | 'inbox' | 'progress' | 'spend' | 'traffic' | 'community';
+
 export function CommandHome({
-  h,
+  cvFailed,
   overall,
   spend,
   progress,
@@ -46,11 +49,14 @@ export function CommandHome({
   onSnapshot,
   snapshotting,
   inboxCount,
+  failed: broken,
+  onRetry,
   onRunDrain,
   draining,
 }: {
-  h: CatalogHealth;
-  overall: number;
+  /** Every figure here is undefined (or null) until its own request lands. */
+  cvFailed: number | undefined;
+  overall: number | null;
   spend?: GeminiSpend;
   progress?: EnrichmentProgress;
   traffic: TrafficOverview | null;
@@ -66,24 +72,36 @@ export function CommandHome({
   onOpenActivity: () => void;
   onSnapshot: () => void;
   snapshotting: boolean;
-  inboxCount: number;
+  inboxCount: number | undefined;
+  /** Which requests came back with an error and nothing to show. */
+  failed: Record<OverviewSource, boolean>;
+  onRetry: () => void;
   onRunDrain: () => void;
   draining: boolean;
 }) {
   // What needs a human or a run, derived from the enrichment funnel.
   const p = progress;
-  const failed = h.cvStatus.failed ?? 0;
+  const failed = cvFailed ?? 0;
+  const inbox = inboxCount ?? 0;
   const needsYou = p?.ambiguous ?? 0;
-  const toEnrich = p
-    ? Math.max(0, p.heroesTotal - p.comicvineDone - failed) +
-      Math.max(0, p.comicvineDone - p.resolved - p.ambiguous - p.unresolved) +
-      Math.max(0, p.resolved - p.enriched)
-    : 0;
+  // The same count as Build's strip: heroes ComicVine or Wikidata has no entry
+  // for are not waiting for anything.
+  const toEnrich = actionableBacklog(p, failed, 0);
   const spendMtd = spend?.available ? (spend.monthToDate ?? 0) : null;
   const overBudget = spendMtd != null && spendMtd >= GEMINI_MONTHLY_BUDGET;
-  const allClear =
-    needsYou === 0 && failed === 0 && toEnrich === 0 && !overBudget && inboxCount === 0;
-  const attentionCount = inboxCount + failed + needsYou + (overBudget ? 1 : 0);
+  const allClear = needsYou === 0 && failed === 0 && toEnrich === 0 && !overBudget && inbox === 0;
+  const attentionCount = inbox + failed + needsYou + (overBudget ? 1 : 0);
+
+  // Three requests feed the "needs attention" list. Until all three have
+  // answered it must not say "all clear", and if one failed it must say so.
+  const checking =
+    (cvFailed === undefined && !broken.catalog) ||
+    (inboxCount === undefined && !broken.inbox) ||
+    (p === undefined && !broken.progress);
+  const unchecked = broken.catalog || broken.inbox || broken.progress;
+  /** Null draws a placeholder, a dash means it did not load. */
+  const figure = (source: OverviewSource, text: string | undefined): string | null =>
+    text ?? (broken[source] ? '—' : null);
 
   const todayViews = traffic?.today.views ?? 0;
   const yViews = traffic?.yesterday.views ?? 0;
@@ -96,7 +114,7 @@ export function CommandHome({
       label: 'Visitors today',
       icon: 'people-outline',
       tint: COLORS.blue,
-      value: (traffic?.today.visitors ?? 0).toLocaleString(),
+      value: figure('traffic', traffic?.today.visitors.toLocaleString()),
       delta:
         viewsDelta != null ? { text: `${Math.abs(viewsDelta)}%`, up: viewsDelta >= 0 } : undefined,
       onPress: onOpenAudience,
@@ -105,8 +123,8 @@ export function CommandHome({
       key: 'catalog',
       label: 'Catalog',
       icon: 'albums-outline',
-      tint: healthColor(overall),
-      value: `${overall}%`,
+      tint: healthColor(overall ?? 0),
+      value: figure('catalog', overall === null ? undefined : `${overall}%`),
       onPress: () => onJump(),
     },
     {
@@ -114,15 +132,15 @@ export function CommandHome({
       label: 'Backlog',
       icon: 'construct-outline',
       tint: toEnrich > 0 ? COLORS.orange : COLORS.green,
-      value: toEnrich.toLocaleString(),
+      value: figure('progress', p && toEnrich.toLocaleString()),
       onPress: onOpenBuild,
     },
     {
       key: 'inbox',
       label: 'Inbox',
       icon: 'file-tray-full-outline',
-      tint: inboxCount > 0 ? COLORS.yellow : COLORS.green,
-      value: inboxCount.toLocaleString(),
+      tint: inbox > 0 ? COLORS.yellow : COLORS.green,
+      value: figure('inbox', inboxCount?.toLocaleString()),
       onPress: onOpenInbox,
     },
     {
@@ -130,7 +148,10 @@ export function CommandHome({
       label: 'AI spend',
       icon: 'cash-outline',
       tint: overBudget ? COLORS.red : COLORS.navy,
-      value: spend?.available ? `$${(spend.monthToDate ?? 0).toFixed(0)}` : '—',
+      value: figure(
+        'spend',
+        spend && (spend.available ? `$${(spend.monthToDate ?? 0).toFixed(0)}` : '—'),
+      ),
       onPress: onOpenSpend,
     },
     {
@@ -138,7 +159,7 @@ export function CommandHome({
       label: 'Members',
       icon: 'ribbon-outline',
       tint: COLORS.navy,
-      value: (community?.totals.members ?? 0).toLocaleString(),
+      value: figure('community', community?.totals.members.toLocaleString()),
       onPress: onOpenAudience,
     },
   ];
@@ -170,13 +191,19 @@ export function CommandHome({
         />
       }
     >
-      <ActivityFeed
-        items={feed}
-        narrow={narrow}
-        hasMore={!history.unavailable && history.hasMore}
-        loadingMore={history.loadingMore}
-        onLoadMore={history.loadMore}
-      />
+      {history.loading ? (
+        <SkRows n={narrow ? 5 : 9} />
+      ) : history.failed ? (
+        <LoadFailed inPanel what="the activity" onRetry={() => void history.refetch()} />
+      ) : (
+        <ActivityFeed
+          items={feed}
+          narrow={narrow}
+          hasMore={!history.unavailable && history.hasMore}
+          loadingMore={history.loadingMore}
+          onLoadMore={history.loadMore}
+        />
+      )}
     </Panel>
   );
   // Needs-you board (content-sized so its primary action is never clipped) +
@@ -184,18 +211,22 @@ export function CommandHome({
   const attentionCol = (
     <View style={[s.rightCol, !narrow && s.rightColFill]}>
       <Panel title="Needs attention">
-        {allClear ? (
+        {checking ? (
+          <SkRows n={3} />
+        ) : allClear && unchecked ? (
+          <LoadFailed inPanel what="everything this list checks" onRetry={onRetry} />
+        ) : allClear ? (
           <View style={s.empty}>
             <Ionicons name="checkmark-done-circle" size={22} color={COLORS.green} />
             <Text style={s.emptyText}>All clear — nothing needs you right now.</Text>
           </View>
         ) : (
           <Well>
-            {inboxCount > 0 ? (
+            {inbox > 0 ? (
               <AttentionRow
                 icon="mail-unread-outline"
                 tint={COLORS.yellow}
-                count={inboxCount.toLocaleString()}
+                count={inbox.toLocaleString()}
                 label="in the inbox"
                 onPress={onOpenInbox}
               />
@@ -238,7 +269,10 @@ export function CommandHome({
             ) : null}
           </Well>
         )}
-        {!allClear && toEnrich > 0 && !overBudget ? (
+        {!checking && !allClear && unchecked ? (
+          <Text style={s.partial}>Some checks didn’t load, so this list may be incomplete.</Text>
+        ) : null}
+        {!checking && toEnrich > 0 && !overBudget ? (
           <Button
             tone="primary"
             icon="play"
@@ -257,7 +291,11 @@ export function CommandHome({
         fill={!narrow}
         scroll={false}
       >
-        {series.length >= 2 ? (
+        {!traffic && broken.traffic ? (
+          <LoadFailed inPanel what="the traffic figures" onRetry={onRetry} />
+        ) : !traffic ? (
+          <SkBars n={narrow ? 14 : 28} height={narrow ? 120 : 150} />
+        ) : series.length >= 2 ? (
           <View style={[s.pulseWrap, !narrow && s.pulseWrapFill]}>
             {/* Headline stats lead; the trend fills the rest of the cell. */}
             <View style={s.pulseStats}>
@@ -290,12 +328,13 @@ export function CommandHome({
   return (
     <Bento fill={!narrow}>
       <LivePulse
-        activeNow={traffic?.activeNow ?? 0}
+        activeNow={traffic?.activeNow ?? null}
         onlineMembers={community?.online.onlineNow ?? 0}
-        todayVisitors={traffic?.today.visitors ?? 0}
+        todayVisitors={traffic?.today.visitors ?? null}
         todayViews={todayViews}
         yesterdayViews={yViews}
-        attention={attentionCount}
+        attention={checking ? null : attentionCount}
+        unchecked={unchecked}
         onSnapshot={onSnapshot}
         snapshotting={snapshotting}
         narrow={narrow}
@@ -336,6 +375,7 @@ function PulseStat({ value, label, live }: { value: string; label: string; live?
 }
 
 const s = StyleSheet.create({
+  partial: { ...LABEL.regular, color: COLORS.grey, marginTop: 10 },
   flex13: { flex: 1.3 },
   // Column of two stacked panels. Only flex on desktop (fill layout divides the
   // viewport); on narrow it's content-sized so panels never spill (see the

@@ -7,7 +7,7 @@
 // in bento rows; mobile stacks them, sessions last. The atlas (AudienceGlobe)
 // heads the page: the countries breakdown drawn on a globe, with live beacons
 // from a short-window sessions poll.
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { useEffect, lazy, Suspense, useMemo, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Text } from '../../../ui/Text';
@@ -16,8 +16,9 @@ import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { DENSITY } from '../format';
 import { Bento } from '../Bento';
-import { EmptyState, LoadMore, PillGroup, StatTile, Chip, LoadFailed } from '../ui';
-import { TrafficSkeleton } from '../skeletons';
+import { Button, EmptyState, LoadMore, StatTile, LoadFailed } from '../ui';
+import { SkRows, TrafficSkeleton } from '../skeletons';
+import { FilterBar } from './audience/FilterBar';
 import { BreakdownList, type BreakdownRow } from './audience/BreakdownList';
 import { HourBars } from './audience/HourBars';
 import { SessionCard } from './audience/SessionCard';
@@ -37,11 +38,6 @@ const AudienceGlobe = lazy(() =>
   import('../../../three/scenes').then((m) => ({ default: m.AudienceGlobe })),
 );
 
-const RANGES = [
-  { label: '7d', value: 7 },
-  { label: '28d', value: 28 },
-  { label: '90d', value: 90 },
-];
 const HOUR_LABELS = Array.from({ length: 24 }, (_, h) => `${h}`);
 const DOW_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SESSIONS_PAGE = 25;
@@ -68,15 +64,25 @@ export function toRows(
 export function VisitorsDomain({
   narrow,
   days,
-  onDaysChange,
+  filters,
+  onFiltersChange,
+  onUpdating,
 }: {
   narrow: boolean;
   days: number;
-  onDaysChange: (d: number) => void;
+  filters: SessionFilters;
+  onFiltersChange: (f: SessionFilters) => void;
+  /** A new date range is on its way; the lane marks the range it is for. */
+  onUpdating: (updating: boolean) => void;
 }) {
-  const [filters, setFilters] = useState<SessionFilters>({});
+  const sessionsRef = useRef<View>(null);
   const setFilter = (k: keyof SessionFilters) => (v: string | null) =>
-    setFilters((f) => ({ ...f, [k]: v }));
+    onFiltersChange({ ...filters, [k]: v });
+  const showSessions = () =>
+    (sessionsRef.current as unknown as HTMLElement | null)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   const activeFilters = (Object.keys(filters) as (keyof SessionFilters)[]).filter(
     (k) => filters[k],
   );
@@ -87,6 +93,11 @@ export function VisitorsDomain({
     staleTime: 5 * 60_000,
     placeholderData: (prev) => prev,
   });
+  const updating = breakdownQ.isPlaceholderData;
+  useEffect(() => {
+    onUpdating(updating);
+    return () => onUpdating(false);
+  }, [updating, onUpdating]);
   const sessionsQ = useInfiniteQuery<SessionsPage | null, Error>({
     queryKey: ['audienceSessions', days, filters],
     queryFn: ({ pageParam }) =>
@@ -155,25 +166,32 @@ export function VisitorsDomain({
 
   const filterChips = activeFilters.map((k) => {
     const v = filters[k] as string;
-    const label = k === 'country' ? countryName(v) : v;
-    return <Chip key={k} bg="rgba(231,115,51,0.14)" fg={COLORS.orange} text={`${k}: ${label}`} />;
+    return { key: k, label: k === 'country' ? countryName(v) : v };
   });
 
   const sessionsPanel = (
     <Panel
       title="Sessions"
-      hint="One row per visit — tap to expand the page trail"
+      hint={
+        filterChips.length > 0
+          ? `Only ${filterChips.map((f) => f.label).join(' · ')}`
+          : 'One row per visit — tap to expand the page trail'
+      }
       action={
         activeFilters.length > 0 ? (
-          <Text style={s.clear} onPress={() => setFilters({})}>
-            Clear filters
-          </Text>
+          <Button
+            size="sm"
+            icon="close"
+            label="Clear filters"
+            onPress={() => onFiltersChange({})}
+          />
         ) : undefined
       }
     >
-      {filterChips.length > 0 ? <View style={s.chips}>{filterChips}</View> : null}
       {sessionsQ.isLoading ? (
-        <EmptyState text="Loading sessions…" />
+        <SkRows n={6} />
+      ) : sessionsQ.isError && sessions.length === 0 ? (
+        <LoadFailed inPanel what="the sessions" onRetry={() => void sessionsQ.refetch()} />
       ) : sessions.length === 0 ? (
         <EmptyState
           text={
@@ -202,11 +220,7 @@ export function VisitorsDomain({
   return (
     <Bento>
       {/* Headline — how many people, how sticky, how spread out */}
-      <Panel
-        title="Visitors"
-        hint={`Sessions over the last ${data.rangeDays} days`}
-        action={<PillGroup options={RANGES} value={days} onChange={onDaysChange} />}
-      >
+      <Panel title="Visitors" hint={`Sessions over the last ${data.rangeDays} days`}>
         <View style={s.tiles}>
           <StatTile label="Sessions" value={totals.sessions.toLocaleString()} tint={COLORS.navy} />
           <StatTile
@@ -368,7 +382,26 @@ export function VisitorsDomain({
       </Bento.Row>
 
       {/* Who, one by one */}
-      {sessionsPanel}
+      <View ref={sessionsRef} style={s.anchor}>
+        {sessionsPanel}
+      </View>
+
+      {filterChips.length > 0 ? (
+        <FilterBar
+          narrow={narrow}
+          status={
+            sessionsQ.isLoading
+              ? 'loading'
+              : sessionsQ.isError
+                ? 'failed'
+                : `${sessions.length}${sessionsQ.hasNextPage ? '+' : ''}`
+          }
+          filters={filterChips}
+          onRemove={(k) => setFilter(k)(null)}
+          onClear={() => onFiltersChange({})}
+          onShow={showSessions}
+        />
+      ) : null}
     </Bento>
   );
 }
@@ -382,7 +415,7 @@ const s = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
   noteText: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
-  clear: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.orange },
+  // Clears the floating app bar when "See them" scrolls here on a phone.
+  anchor: { scrollMarginTop: 84 } as object,
   sessions: { gap: 8 },
 });

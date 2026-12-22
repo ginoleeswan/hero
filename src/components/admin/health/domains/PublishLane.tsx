@@ -1,6 +1,6 @@
 // Publish lane — outbound content in one place, ordered by the actual flow:
 // Social (what to post) → Promote (put money/a link behind it) → Insights
-// (what it earned on-platform) → Campaigns / Debate / OG (editorial surfaces).
+// (what it earned on-platform) → Campaigns / Debate / Share cards (editorial surfaces).
 // The app-side results (visitors/engaged/signups per campaign) live in
 // Audience → Acquisition; Promote cross-links there.
 import { useUrlTabState } from '../../../../hooks/useUrlTabState';
@@ -32,7 +32,7 @@ export function PublishLane({ onOpenAcquisition }: { onOpenAcquisition?: () => v
           { key: 'insights', label: 'Insights', icon: 'stats-chart-outline' },
           { key: 'campaigns', label: 'Campaigns', icon: 'megaphone-outline' },
           { key: 'debate', label: 'Debate', icon: 'flash-outline' },
-          { key: 'og', label: 'OG Cards', icon: 'image-outline' },
+          { key: 'og', label: 'Share cards', icon: 'image-outline' },
         ]}
         active={sub}
         onChange={setSub}

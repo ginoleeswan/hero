@@ -14,7 +14,7 @@ export function CardGrid({
   style,
 }: {
   children: ReactNode;
-  /** Minimum card width before a new column wraps in. */
+  /** Minimum card width before a new column wraps in; never wider than the page. */
   min?: number;
   style?: ViewStyle | ViewStyle[];
 }) {
@@ -23,7 +23,7 @@ export function CardGrid({
       style={
         [
           styles.grid,
-          { gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))` },
+          { gridTemplateColumns: `repeat(auto-fill, minmax(min(${min}px, 100%), 1fr))` },
           style,
         ] as object
       }

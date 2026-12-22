@@ -153,10 +153,7 @@ const EMPTY_TOTALS: AudienceBreakdown['totals'] = {
 /** Breakdown for the last `days` calendar days; null when not admin / not deployed. */
 export async function fetchAudienceBreakdown(days = 28): Promise<AudienceBreakdown | null> {
   const { data, error } = await supabase.rpc('admin_audience_breakdown', { p_days: days });
-  if (error) {
-    console.warn('[fetchAudienceBreakdown] error:', error.message);
-    return null;
-  }
+  if (error) throw new Error(error.message);
   const json = data as unknown as BreakdownJson;
   if (!json || json.authorized !== true) return null;
   return {
@@ -201,10 +198,7 @@ export async function fetchAudienceSessions({
     p_browser: filters.browser ?? undefined,
     p_source: filters.source ?? undefined,
   });
-  if (error) {
-    console.warn('[fetchAudienceSessions] error:', error.message);
-    return null;
-  }
+  if (error) throw new Error(error.message);
   const json = data as unknown as SessionsJson;
   if (!json || json.authorized !== true) return null;
   const sessions = (json.sessions ?? []).map((s) => ({ ...s, trail: s.trail ?? [] }));

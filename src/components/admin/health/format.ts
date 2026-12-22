@@ -157,6 +157,8 @@ export type DomainKey = 'command' | 'catalog' | 'pipelines' | 'inbox' | 'audienc
 export interface DomainDef {
   key: DomainKey;
   label: string;
+  /** What the lane is for, under its name in the header. */
+  blurb: string;
   icon: keyof typeof Ionicons.glyphMap;
   /** Which page-level badge count shows on this rail/tab item. */
   badge?: 'pending' | 'inbox';
@@ -168,12 +170,45 @@ export interface DomainDef {
 }
 
 export const DOMAINS: DomainDef[] = [
-  { key: 'command', label: 'Overview', icon: 'grid', fill: true },
-  { key: 'catalog', label: 'Catalog', icon: 'albums', badge: 'pending', fill: true },
-  { key: 'pipelines', label: 'Build', icon: 'construct-outline', fill: true },
-  { key: 'inbox', label: 'Inbox', icon: 'file-tray-full-outline', badge: 'inbox' },
-  { key: 'audience', label: 'Audience', icon: 'people-outline' },
-  { key: 'publish', label: 'Publish', icon: 'megaphone-outline' },
+  {
+    key: 'command',
+    label: 'Overview',
+    blurb: 'What is happening on Mythique right now',
+    icon: 'grid',
+    fill: true,
+  },
+  {
+    key: 'catalog',
+    label: 'Catalog',
+    blurb: 'How complete the character data is, and what is missing',
+    icon: 'albums',
+    badge: 'pending',
+  },
+  {
+    key: 'pipelines',
+    label: 'Build',
+    blurb: 'Add characters and fill in their data',
+    icon: 'construct-outline',
+  },
+  {
+    key: 'inbox',
+    label: 'Inbox',
+    blurb: 'Reports and suggestions waiting for a decision',
+    icon: 'file-tray-full-outline',
+    badge: 'inbox',
+  },
+  {
+    key: 'audience',
+    label: 'Audience',
+    blurb: 'Who visits, and what they do here',
+    icon: 'people-outline',
+  },
+  {
+    key: 'publish',
+    label: 'Publish',
+    blurb: 'Posts, daily debates, share cards and campaigns',
+    icon: 'megaphone-outline',
+  },
 ];
 
 // ── Premium surface tokens — the ink-on-paper execution (web-only screen, so
@@ -212,16 +247,16 @@ export const CC = {
 
 // ── Density scale (compact command-center spacing/sizing) ──────────────────────
 export const DENSITY = {
-  panelPad: 14,
+  panelPad: 18,
   // Mobile gets more inner breathing room than the dense desktop grid, so full-
   // width content (bar lists, rows) doesn't run flush to the card edge and read
   // as spilling out of the box.
   panelPadNarrow: 18,
-  radius: 14,
-  gap: 10,
+  radius: 16,
+  gap: 14,
   rowH: 28,
-  labelSize: 10,
-  hintSize: 11,
+  labelSize: 11,
+  hintSize: 12,
 } as const;
 
 // ── Command-center alert + backlog derivations (pure, unit-tested) ────────────
@@ -318,15 +353,4 @@ export function backlogEtaLabel(runs: RunLike[], actionable: number): string | n
   return etaMin >= 60
     ? `~${(etaMin / 60).toFixed(1)}h to clear`
     : `~${Math.ceil(etaMin)}m to clear`;
-}
-
-// ── Lane deep-links ──────────────────────────────────────────────────────────────
-
-/**
- * Cross-lane deep-link payload: which sub-tab to land on. `n` is a monotonically
- * increasing token so repeating the same jump re-fires the lane's effect.
- */
-export interface LaneJump<S extends string> {
-  sub: S;
-  n: number;
 }

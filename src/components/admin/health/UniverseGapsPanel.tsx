@@ -15,6 +15,8 @@ import { COLORS, PAPER_TEXT } from '../../../constants/colors';
 import { Panel } from './Panel';
 import { InfoTip } from './InfoTip';
 import { HeroThumb } from './atoms';
+import { LoadFailed } from './ui';
+import { SkRows } from './skeletons';
 import { setHeroUniverse, type UnbrandedHero } from '../../../lib/db/catalogHealth';
 import { refreshFameScores } from '../../../lib/db/build';
 import { searchUniverses } from '../../../lib/db/universes';
@@ -248,12 +250,19 @@ function LooseRow({
 
 export function UniverseGapsPanel({
   heroes,
+  total,
   loading,
+  failed,
+  onRetry,
   flash,
   onChanged,
 }: {
   heroes: UnbrandedHero[];
+  /** Every character that needs one; `heroes` is only the first few hundred. */
+  total: number;
   loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
   flash: Flash;
   onChanged: () => void;
 }) {
@@ -287,6 +296,13 @@ export function UniverseGapsPanel({
     return { clusters, loose: singles };
   }, [visible]);
 
+  if (failed) {
+    return (
+      <Panel title="Needs a universe">
+        <LoadFailed inPanel what="this list" onRetry={onRetry} />
+      </Panel>
+    );
+  }
   // Never appeared (clean catch-all) → render nothing.
   if (!loading && heroes.length === 0) return null;
 
@@ -361,16 +377,20 @@ export function UniverseGapsPanel({
     <Panel
       title="Needs a universe"
       hint={
-        allDone
-          ? 'Every enriched character has a universe'
-          : `${visible.length} enriched character${visible.length === 1 ? '' : 's'} without a universe`
+        loading
+          ? 'Characters with no franchise yet'
+          : allDone
+            ? 'Every enriched character has a universe'
+            : total > heroes.length
+              ? `Showing ${visible.length.toLocaleString()} of ${total.toLocaleString()} without a universe`
+              : `${visible.length} enriched character${visible.length === 1 ? '' : 's'} without a universe`
       }
       action={
         <InfoTip text="ComicVine-enriched characters with no real franchise — a NULL publisher, or the Company-Licensed / Creator-Owned catch-alls — which hides them from universe browsing and the fame pool. ComicVine gives the comic publisher, not the franchise, so these can't be auto-placed. Characters that share a best-guess franchise are grouped — correct the universe once and Set the whole cast (uncheck any that don't belong). Singletons place inline with canonical name suggestions. Placing a hero makes it fame-eligible; the last placement can be undone. (Un-enriched heroes are excluded — their universe fills automatically when the ComicVine drain reaches them.)" />
       }
     >
       {loading ? (
-        <ActivityIndicator color={COLORS.orange} style={styles.loader} />
+        <SkRows n={6} />
       ) : allDone ? (
         <View style={styles.done}>
           <Ionicons name="checkmark-circle" size={26} color={COLORS.green} />
@@ -433,8 +453,6 @@ export function UniverseGapsPanel({
 }
 
 const styles = StyleSheet.create({
-  loader: { paddingVertical: 24 },
-
   // Done state
   done: { alignItems: 'center', gap: 8, paddingVertical: 22 },
   doneText: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: COLORS.navy },

@@ -40,7 +40,8 @@ export async function getPendingStatsCount(): Promise<number> {
     .select('id', { count: 'exact', head: true })
     .eq('comicvine_status', 'done')
     .or(PENDING);
-  return error ? 0 : (count ?? 0);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
 }
 
 /** The next heroes that still need powerstats, most-recognizable first (capped). */
@@ -52,7 +53,8 @@ export async function getPendingStatsIds(limit = 25): Promise<string[]> {
     .or(PENDING)
     .order('fame_score', { ascending: false, nullsFirst: false })
     .limit(limit);
-  if (error || !data) return [];
+  if (error) throw new Error(error.message);
+  if (!data) return [];
   return (data as { id: string }[]).map((h) => h.id);
 }
 

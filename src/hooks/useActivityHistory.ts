@@ -20,7 +20,7 @@ export function useActivityHistory({
 }: {
   kind?: ActivityFilter;
   enabled?: boolean;
-  /** Poll the first page every 20s (the overview's "now" tick). */
+  /** Poll every 20s (the overview's "now" tick) until an older page is loaded. */
   live?: boolean;
   pageSize?: number;
 }) {
@@ -32,10 +32,10 @@ export function useActivityHistory({
     getNextPageParam: (last) => last?.nextBefore ?? undefined,
     enabled,
     staleTime: 15_000,
-    refetchInterval: live ? 20_000 : false,
-    // A poll refetches every loaded page; once someone has paged deep that gets
-    // expensive, so keep only the newest three pages hot during a live tick.
-    maxPages: live ? 3 : undefined,
+    // A poll refetches every loaded page, so it stops once someone starts reading
+    // back. (Capping the pages instead dropped the newest rows on "load older".)
+    refetchInterval: (query) =>
+      live && (query.state.data?.pages.length ?? 0) <= 1 ? 20_000 : false,
   });
 
   const pages = q.data?.pages ?? [];
@@ -48,6 +48,7 @@ export function useActivityHistory({
     items,
     unavailable,
     loading: q.isLoading,
+    failed: q.isError && pages.length === 0,
     loadingMore: q.isFetchingNextPage,
     hasMore: Boolean(q.hasNextPage),
     loadMore: () => {

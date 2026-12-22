@@ -8,6 +8,7 @@ import { Text } from '../../../ui/Text';
 import { Image } from 'expo-image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Panel } from '../Panel';
+import { EmptyState, LoadFailed, PillGroup } from '../ui';
 import { SkRows } from '../skeletons';
 import { COLORS } from '../../../../constants/colors';
 import {
@@ -33,7 +34,11 @@ const TARGET_COLOR: Record<ReportTargetType, string> = {
   ai_portrait: COLORS.red,
   take: COLORS.purple,
 };
-const STATUSES: ReportStatus[] = ['open', 'resolved', 'dismissed'];
+const STATUSES: { label: string; value: ReportStatus }[] = [
+  { label: 'Open', value: 'open' },
+  { label: 'Resolved', value: 'resolved' },
+  { label: 'Dismissed', value: 'dismissed' },
+];
 // Reason code → label across all contexts (for display).
 const REASON_LABEL: Record<string, string> = Object.fromEntries(
   [...REPORT_REASONS.page, ...REPORT_REASONS.image, ...REPORT_REASONS.take].map((r) => [
@@ -79,23 +84,34 @@ export function ReportsDomain() {
 
   return (
     <View style={s.wrap}>
-      <Panel title="Reports" hint={q.isLoading ? 'Loading…' : `${rows.length} ${status}`}>
-        <View style={s.filters}>
-          {STATUSES.map((st) => (
-            <Pressable
-              key={st}
-              onPress={() => setStatus(st)}
-              style={[s.chip, status === st && s.chipOn]}
-            >
-              <Text style={[s.chipText, status === st && s.chipTextOn]}>{st}</Text>
-            </Pressable>
-          ))}
-        </View>
+      <Panel
+        title="Reports"
+        hint={
+          q.data ? `${rows.length} ${status}` : 'Pages, portraits, images and takes people flagged'
+        }
+        action={
+          <PillGroup
+            label="Report status"
+            options={STATUSES}
+            value={status}
+            onChange={setStatus}
+            busy={q.isFetching}
+          />
+        }
+      >
         {!!err && <Text style={s.err}>{err}</Text>}
         {q.isLoading ? (
           <SkRows n={5} thumb={false} />
+        ) : q.isError ? (
+          <LoadFailed inPanel what="the reports" onRetry={() => void q.refetch()} />
         ) : rows.length === 0 ? (
-          <Text style={s.muted}>No {status} reports.</Text>
+          <EmptyState
+            text={
+              status === 'open'
+                ? 'No open reports. Nothing needs you here.'
+                : `No ${status} reports.`
+            }
+          />
         ) : (
           <View style={{ gap: 10 }}>
             {rows.map((r) => (
@@ -210,18 +226,7 @@ function ReportRowView({
 
 const s = StyleSheet.create({
   wrap: { gap: 12 },
-  filters: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  chip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: '#efe6d6' },
-  chipOn: { backgroundColor: COLORS.orange },
-  chipText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 12,
-    color: COLORS.navy,
-    textTransform: 'capitalize',
-  },
-  chipTextOn: { color: '#fff' },
   err: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.red, marginBottom: 8 },
-  muted: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: COLORS.grey },
   row: { backgroundColor: '#fff', borderRadius: 12, padding: 12, gap: 6 },
   rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hero: { fontFamily: 'Flame-Regular', fontSize: 16, color: COLORS.navy },

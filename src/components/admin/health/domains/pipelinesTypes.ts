@@ -3,31 +3,31 @@
 // show (data), what the buttons do (actions), and the orchestration state
 // (controls) — documents the boundary in one place and keeps the component tidy.
 import type { LogTone, LogEntry } from '../format';
+import type { Load } from '../ui';
 import type {
   AmbiguousHero,
-  CatalogHealth,
   CronJob,
   EnrichmentProgress,
-  EnrichmentRun,
   GeminiSpend,
   RecentlyEnriched,
+  RunHistoryPage,
 } from '../../../../lib/db/catalogHealth';
 
-/** Everything the Build views render — query results and screen-derived values. */
+/** Everything the Build views render — each request with its own state, so a
+ *  panel can tell "still loading" from "nothing there". */
 export interface PipelinesData {
-  h: CatalogHealth;
-  progress: EnrichmentProgress | undefined;
-  ambiguous: AmbiguousHero[];
+  /** ComicVine errors on record; undefined until the catalogue totals land. */
+  cvFailed: number | undefined;
+  progress: Load<EnrichmentProgress>;
+  ambiguous: Load<AmbiguousHero[]>;
   ambiguousFetching: boolean;
-  statsPending: number;
-  portraitsPending: number;
-  spend: GeminiSpend | undefined;
-  crons: CronJob[];
-  runs: EnrichmentRun[];
-  runsTotal: number;
-  runsLoading: boolean;
+  statsPending: Load<number>;
+  portraitsPending: Load<number>;
+  spend: Load<GeminiSpend>;
+  crons: Load<CronJob[]>;
+  runs: Load<RunHistoryPage>;
   runsFetching: boolean;
-  recentlyEnriched: RecentlyEnriched[];
+  recentlyEnriched: Load<RecentlyEnriched[]>;
   log: LogEntry[];
 }
 

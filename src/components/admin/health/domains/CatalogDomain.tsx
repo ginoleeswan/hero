@@ -1,4 +1,4 @@
-import { View, Pressable, ActivityIndicator, Animated, StyleSheet } from 'react-native';
+import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -7,9 +7,12 @@ import { Panel } from '../Panel';
 import { Bento } from '../Bento';
 import { HeroThumb } from '../atoms';
 import { Donut, BarRow } from '../charts';
+import { LoadFailed, PillGroup } from '../ui';
+import { SkBarList, SkBars, SkPanel, SkRows } from '../skeletons';
 import { pct, healthColor, METRICS, WORKLIST_LABEL, type MetricDef } from '../format';
 import {
   GAP_PAGE_SIZE,
+  publisherLabel,
   type CatalogHealth,
   type CoverageMetric,
   type PublisherCoverage,
@@ -117,7 +120,7 @@ function PublisherTable({
           }
         >
           <Text style={styles.pubCellName} numberOfLines={1}>
-            {p.publisher}
+            {publisherLabel(p.publisher)}
           </Text>
           <Text style={styles.pubCellNum}>{p.total.toLocaleString()}</Text>
           {cell(pct(p.portrait, p.total))}
@@ -155,7 +158,7 @@ function PublisherCard({
     <Pressable onPress={() => onPick(row.publisher)} style={styles.pubCard}>
       <View style={styles.pubCardHead}>
         <Text style={styles.pubCardName} numberOfLines={1}>
-          {row.publisher}
+          {publisherLabel(row.publisher)}
         </Text>
         <Text style={styles.pubCardCount}>{row.total.toLocaleString()} heroes</Text>
         <Ionicons name="chevron-forward" size={15} color="rgba(41,60,67,0.3)" />
@@ -169,62 +172,88 @@ function PublisherCard({
   );
 }
 
+const ALL_PUBLISHERS = '';
+/** How many publishers get a one-tap filter above the queue. */
+const QUICK_PUBLISHERS = 6;
+
 export function CatalogDomain({
   h,
+  healthFailed,
+  onRetryHealth,
   gaps,
   gapsLoading,
+  gapsUpdating,
+  gapsFailed,
+  onRetryGaps,
   dist,
+  distFailed,
+  onRetryDist,
   metric,
-  setMetric,
   page,
   setPage,
   pubFilter,
-  setPubFilter,
-  pickPublisher,
+  onFilter,
   anim,
   narrow,
   sub = 'coverage',
-  fill,
 }: {
   h?: CatalogHealth;
+  healthFailed: boolean;
+  onRetryHealth: () => void;
   gaps?: GapPage;
+  /** Nothing to show yet. */
   gapsLoading: boolean;
+  /** The previous list is still up while the one just asked for loads. */
+  gapsUpdating: boolean;
+  gapsFailed: boolean;
+  onRetryGaps: () => void;
   dist?: Distributions;
+  distFailed: boolean;
+  onRetryDist: () => void;
   metric: CoverageMetric;
-  setMetric: (m: CoverageMetric) => void;
   page: number;
   setPage: (fn: (p: number) => number) => void;
   pubFilter: string | null;
-  setPubFilter: (p: string | null) => void;
-  pickPublisher: (publisher: string) => void;
+  /** Point the queue at another metric and/or publisher. */
+  onFilter: (next: { metric?: CoverageMetric; publisher?: string | null }) => void;
   anim: Animated.Value;
   narrow: boolean;
   sub?: 'coverage' | 'distributions';
-  fill?: boolean;
 }) {
   const router = useRouter();
 
   const align = dist?.alignment;
   const alignTotal = align ? align.good + align.bad + align.neutral + align.unknown : 0;
+  const alignment = align
+    ? [
+        { label: 'Heroes', value: align.good, color: COLORS.green },
+        { label: 'Villains', value: align.bad, color: COLORS.red },
+        { label: 'Neutral', value: align.neutral, color: COLORS.yellow },
+        { label: 'Unknown', value: align.unknown, color: COLORS.grey },
+      ]
+    : [];
   const histMax = dist ? Math.max(1, ...dist.power_hist.map((b) => b.n)) : 1;
   const pubMax = h && h.byPublisher.length ? h.byPublisher[0].total : 1;
+
+  // The biggest publishers, plus whichever one is on even when it is a small one.
+  const quick = (h?.byPublisher ?? []).slice(0, QUICK_PUBLISHERS).map((p) => p.publisher);
+  if (pubFilter && !quick.includes(pubFilter)) quick.push(pubFilter);
+  const publisherOptions = [
+    { label: 'All publishers', value: ALL_PUBLISHERS },
+    ...quick.map((p) => ({ label: publisherLabel(p), value: p })),
+  ];
 
   return (
     <>
       {/* ── Coverage + Backfill queue ── */}
       {sub === 'coverage' ? (
-        <Bento.Row narrow={narrow} fill={fill}>
-          {/* Coverage — fixed width; short list, no internal scroll needed. */}
+        <Bento.Row narrow={narrow} align="start">
           <Panel
             title="Coverage"
-            hint="Sorted by weakest first · tap one to load its queue"
-            style={
-              { width: narrow ? undefined : 360, flexGrow: 0, flexShrink: 0, gap: 4 } as object
-            }
+            hint="Weakest first. Tap one to load its queue."
+            style={[styles.coverage, narrow && styles.coverageNarrow] as object}
           >
-            {!h ? (
-              <ActivityIndicator color={COLORS.orange} style={{ marginTop: 20 }} />
-            ) : (
+            {h ? (
               [...METRICS]
                 .sort((a, b) => pct(h.metrics[a.key], h.total) - pct(h.metrics[b.key], h.total))
                 .map((def) => (
@@ -236,73 +265,56 @@ export function CatalogDomain({
                     anim={anim}
                     compact={narrow}
                     active={def.worklist === metric}
-                    onPress={
-                      def.worklist
-                        ? () => {
-                            setMetric(def.worklist!);
-                            setPage(() => 0);
-                          }
-                        : undefined
-                    }
+                    onPress={def.worklist ? () => onFilter({ metric: def.worklist }) : undefined}
                   />
                 ))
+            ) : healthFailed ? (
+              <LoadFailed inPanel what="the coverage totals" onRetry={onRetryHealth} />
+            ) : (
+              <SkBarList n={5} />
             )}
           </Panel>
 
-          {/* Backfill queue */}
-          <Panel fill={fill} title="Backfill queue" hint="Most-viewed first">
-            <View style={styles.tabs}>
-              {(Object.keys(WORKLIST_LABEL) as CoverageMetric[]).map((m) => {
+          <Panel title="Backfill queue" hint="Most-viewed characters first" style={styles.queue}>
+            <PillGroup
+              label="Missing"
+              variant="solid"
+              busy={gapsUpdating}
+              value={metric}
+              onChange={(m) => onFilter({ metric: m })}
+              options={(Object.keys(WORKLIST_LABEL) as CoverageMetric[]).map((m) => {
                 const def = METRICS.find((d) => d.worklist === m)!;
-                const gap = h ? h.total - h.metrics[def.key] : 0;
-                const on = metric === m;
-                return (
-                  <Pressable
-                    key={m}
-                    onPress={() => {
-                      setMetric(m);
-                      setPage(() => 0);
-                    }}
-                    style={[styles.tab, on && { backgroundColor: def.tint }]}
-                  >
-                    <Text style={[styles.tabText, on && styles.tabTextOn]}>
-                      {WORKLIST_LABEL[m]}
-                    </Text>
-                    {h && (
-                      <View style={[styles.tabBadge, on && styles.tabBadgeOn]}>
-                        <Text style={[styles.tabBadgeText, on && { color: def.tint }]}>
-                          {gap.toLocaleString()}
-                        </Text>
-                      </View>
-                    )}
-                  </Pressable>
-                );
+                return {
+                  label: WORKLIST_LABEL[m],
+                  value: m,
+                  count: h ? h.total - h.metrics[def.key] : undefined,
+                };
               })}
-            </View>
+            />
+            <PillGroup
+              label="Publisher"
+              style={styles.publishers}
+              value={pubFilter ?? ALL_PUBLISHERS}
+              onChange={(p) => onFilter({ publisher: p === ALL_PUBLISHERS ? null : p })}
+              options={publisherOptions}
+              wrap
+            />
 
-            {pubFilter && (
-              <Pressable
-                onPress={() => {
-                  setPubFilter(null);
-                  setPage(() => 0);
-                }}
-                style={styles.filterChip}
-              >
-                <Ionicons name="funnel" size={12} color={COLORS.orange} />
-                <Text style={styles.filterChipText}>{pubFilter}</Text>
-                <Ionicons name="close" size={13} color={COLORS.navy} />
-              </Pressable>
-            )}
-
-            {gapsLoading || !gaps ? (
-              <ActivityIndicator color={COLORS.orange} style={{ marginTop: 24 }} />
+            {gapsLoading ? (
+              <SkRows n={10} />
+            ) : gapsFailed || !gaps ? (
+              <LoadFailed inPanel what="this queue" onRetry={onRetryGaps} />
             ) : gaps.heroes.length === 0 ? (
               <View style={styles.empty}>
                 <Ionicons name="checkmark-done-circle" size={40} color={COLORS.green} />
-                <Text style={styles.emptyText}>Queue clear — every hero has this.</Text>
+                <Text style={styles.emptyText}>
+                  {pubFilter
+                    ? `Queue clear: every ${publisherLabel(pubFilter)} character has this.`
+                    : 'Queue clear: every character has this.'}
+                </Text>
               </View>
             ) : (
-              <>
+              <View style={gapsUpdating && styles.updating}>
                 {gaps.heroes.map((hero, i) => (
                   <Pressable
                     key={hero.id}
@@ -320,7 +332,7 @@ export function CatalogDomain({
                       <View style={styles.gapSub}>
                         <View style={styles.pubChip}>
                           <Text style={styles.pubChipText} numberOfLines={1}>
-                            {hero.publisher ?? '—'}
+                            {hero.publisher ?? 'No publisher'}
                           </Text>
                         </View>
                         {hero.issue_count != null && (
@@ -335,20 +347,29 @@ export function CatalogDomain({
                 ))}
                 <View style={styles.pager}>
                   <Pressable
-                    disabled={page === 0}
+                    disabled={page === 0 || gapsUpdating}
                     onPress={() => setPage((p) => Math.max(0, p - 1))}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel="Previous page"
                     style={[styles.pageBtn, page === 0 && styles.pageBtnOff]}
                   >
                     <Ionicons name="arrow-back" size={15} color="#fff" />
                   </Pressable>
                   <Text style={styles.pageInfo}>
-                    {(page * GAP_PAGE_SIZE + 1).toLocaleString()}–
-                    {Math.min((page + 1) * GAP_PAGE_SIZE, gaps.total).toLocaleString()} of{' '}
-                    {gaps.total.toLocaleString()}
+                    {gapsUpdating
+                      ? 'Loading…'
+                      : `${(page * GAP_PAGE_SIZE + 1).toLocaleString()}–${Math.min(
+                          (page + 1) * GAP_PAGE_SIZE,
+                          gaps.total,
+                        ).toLocaleString()} of ${gaps.total.toLocaleString()}`}
                   </Text>
                   <Pressable
-                    disabled={(page + 1) * GAP_PAGE_SIZE >= gaps.total}
+                    disabled={(page + 1) * GAP_PAGE_SIZE >= gaps.total || gapsUpdating}
                     onPress={() => setPage((p) => p + 1)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel="Next page"
                     style={[
                       styles.pageBtn,
                       (page + 1) * GAP_PAGE_SIZE >= gaps.total && styles.pageBtnOff,
@@ -357,50 +378,59 @@ export function CatalogDomain({
                     <Ionicons name="arrow-forward" size={15} color="#fff" />
                   </Pressable>
                 </View>
-              </>
+              </View>
             )}
           </Panel>
         </Bento.Row>
       ) : null}
 
       {/* ── Distributions: Alignment + Power + Largest publishers ── */}
-      {sub === 'distributions' && dist && h && (
-        <Bento.Row narrow={narrow} fill={fill}>
+      {sub === 'distributions' && !dist ? (
+        distFailed ? (
+          <Panel title="Distributions">
+            <LoadFailed inPanel what="the distributions" onRetry={onRetryDist} />
+          </Panel>
+        ) : (
+          <Bento.Row narrow={narrow}>
+            <SkPanel style={styles.third}>
+              <SkBarList n={4} />
+            </SkPanel>
+            <SkPanel style={styles.third}>
+              <SkBars n={6} height={150} />
+            </SkPanel>
+            {narrow ? null : (
+              <SkPanel style={styles.third}>
+                <SkBarList n={6} />
+              </SkPanel>
+            )}
+          </Bento.Row>
+        )
+      ) : null}
+      {sub === 'distributions' && dist && (
+        <Bento.Row narrow={narrow}>
           {/* Alignment */}
-          <Panel title="Alignment" hint="Hero vs villain split" style={{ flex: 1 }}>
+          <Panel title="Alignment" hint="Heroes against villains" style={styles.third}>
             {narrow ? (
               <View style={styles.barList}>
-                {[
-                  { l: 'Heroes', v: align!.good, c: COLORS.green },
-                  { l: 'Villains', v: align!.bad, c: COLORS.red },
-                  { l: 'Neutral', v: align!.neutral, c: COLORS.yellow },
-                  { l: 'Unknown', v: align!.unknown, c: COLORS.grey },
-                ].map((s) => (
-                  <BarRow key={s.l} label={s.l} value={s.v} max={alignTotal} color={s.c} />
+                {alignment.map((s) => (
+                  <BarRow
+                    key={s.label}
+                    label={s.label}
+                    value={s.value}
+                    max={alignTotal}
+                    color={s.color}
+                  />
                 ))}
               </View>
             ) : (
               <View style={styles.donutWrap}>
-                <Donut
-                  total={alignTotal}
-                  segments={[
-                    { value: align!.good, color: COLORS.green, label: 'Heroes' },
-                    { value: align!.bad, color: COLORS.red, label: 'Villains' },
-                    { value: align!.neutral, color: COLORS.yellow, label: 'Neutral' },
-                    { value: align!.unknown, color: COLORS.grey, label: 'Unknown' },
-                  ]}
-                />
+                <Donut total={alignTotal} segments={alignment} />
                 <View style={styles.legend}>
-                  {[
-                    { c: COLORS.green, l: 'Heroes', v: align!.good },
-                    { c: COLORS.red, l: 'Villains', v: align!.bad },
-                    { c: COLORS.yellow, l: 'Neutral', v: align!.neutral },
-                    { c: COLORS.grey, l: 'Unknown', v: align!.unknown },
-                  ].map((s) => (
-                    <View key={s.l} style={styles.legendRow}>
-                      <View style={[styles.legendDot, { backgroundColor: s.c }]} />
-                      <Text style={styles.legendLabel}>{s.l}</Text>
-                      <Text style={styles.legendVal}>{s.v.toLocaleString()}</Text>
+                  {alignment.map((s) => (
+                    <View key={s.label} style={styles.legendRow}>
+                      <View style={[styles.legendDot, { backgroundColor: s.color }]} />
+                      <Text style={styles.legendLabel}>{s.label}</Text>
+                      <Text style={styles.legendVal}>{s.value.toLocaleString()}</Text>
                     </View>
                   ))}
                 </View>
@@ -409,7 +439,11 @@ export function CatalogDomain({
           </Panel>
 
           {/* Power distribution */}
-          <Panel title="Power distribution" hint="Total powerstats (0–600)" style={{ flex: 1 }}>
+          <Panel
+            title="Power distribution"
+            hint="Characters by total powerstats, out of 600"
+            style={styles.third}
+          >
             {narrow ? (
               <View style={styles.barList}>
                 {dist.power_hist.map((b) => (
@@ -443,13 +477,13 @@ export function CatalogDomain({
           </Panel>
 
           {/* Largest publishers — redundant with Coverage-by-publisher on mobile */}
-          {!narrow && (
-            <Panel title="Largest publishers" hint="By hero count" style={{ flex: 1 }}>
+          {!narrow && h && (
+            <Panel title="Largest publishers" hint="By number of characters" style={styles.third}>
               <View style={styles.barList}>
-                {h.byPublisher.slice(0, 8).map((p) => (
+                {h.byPublisher.slice(0, 6).map((p) => (
                   <BarRow
                     key={p.publisher}
-                    label={p.publisher}
+                    label={publisherLabel(p.publisher)}
                     value={p.total}
                     max={pubMax}
                     color={COLORS.blue}
@@ -462,30 +496,42 @@ export function CatalogDomain({
       )}
 
       {/* ── Coverage by publisher heatmap ── */}
+      {sub === 'distributions' && !h ? (
+        <Panel title="Coverage by publisher">
+          {healthFailed ? (
+            <LoadFailed inPanel what="the publisher totals" onRetry={onRetryHealth} />
+          ) : (
+            <SkRows n={8} thumb={false} />
+          )}
+        </Panel>
+      ) : null}
       {sub === 'distributions' && h && h.byPublisher.length > 0 && (
-        <Bento.Row narrow={narrow} fill={fill}>
+        <Bento.Row narrow={narrow}>
           <Panel
-            scroll={fill}
             title="Coverage by publisher"
-            hint={`Top ${h.byPublisher.length} by catalogue size`}
-            style={{ flex: 1 }}
+            hint={`The ${h.byPublisher.length} biggest. Tap one to see what it is missing.`}
+            style={styles.third}
           >
             {narrow ? (
               <View style={styles.pubCards}>
                 {h.byPublisher.map((p) => (
-                  <PublisherCard key={p.publisher} row={p} onPick={pickPublisher} />
+                  <PublisherCard
+                    key={p.publisher}
+                    row={p}
+                    onPick={(p) => onFilter({ publisher: p })}
+                  />
                 ))}
               </View>
             ) : (
               <View style={styles.pubSplit}>
                 <PublisherTable
                   rows={h.byPublisher.slice(0, Math.ceil(h.byPublisher.length / 2))}
-                  onPick={pickPublisher}
+                  onPick={(p) => onFilter({ publisher: p })}
                 />
                 <View style={styles.pubSplitDivider} />
                 <PublisherTable
                   rows={h.byPublisher.slice(Math.ceil(h.byPublisher.length / 2))}
-                  onPick={pickPublisher}
+                  onPick={(p) => onFilter({ publisher: p })}
                 />
               </View>
             )}
@@ -497,6 +543,13 @@ export function CatalogDomain({
 }
 
 const styles = StyleSheet.create({
+  // Stays beside the queue while it scrolls: it is what steers the queue.
+  coverage: { width: 360, flexGrow: 0, flexShrink: 0, position: 'sticky', top: 0 } as object,
+  coverageNarrow: { width: 'auto', position: 'relative' } as object,
+  queue: { flex: 1 },
+  publishers: { marginTop: 10, marginBottom: 12, alignSelf: 'flex-start' },
+  updating: { opacity: 0.45 },
+  third: { flex: 1 },
   // Coverage rows
   covRow: {
     flexDirection: 'row',
@@ -523,42 +576,6 @@ const styles = StyleSheet.create({
   covGap: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
 
   // Queue
-  tabs: { flexDirection: 'row', gap: 8, marginTop: 6, marginBottom: 8, flexWrap: 'wrap' },
-  tab: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: '#efe6d6',
-  },
-  tabText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.navy },
-  tabTextOn: { color: '#fff' },
-  tabBadge: {
-    backgroundColor: 'rgba(41,60,67,0.12)',
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-  },
-  tabBadgeOn: { backgroundColor: '#fff' },
-  tabBadgeText: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.navy },
-
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 7,
-    marginBottom: 8,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: COLORS.orange + '18',
-    borderWidth: 1,
-    borderColor: COLORS.orange + '33',
-  },
-  filterChipText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
-
   empty: { alignItems: 'center', gap: 10, paddingVertical: 36 },
   emptyText: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: COLORS.grey },
 

@@ -7,6 +7,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../../../ui/Text';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Panel } from '../Panel';
+import { EmptyState, LoadFailed } from '../ui';
 import { SkRows } from '../skeletons';
 import { COLORS } from '../../../../constants/colors';
 import {
@@ -62,18 +63,18 @@ export function ReviewDomain() {
       <Panel
         title="Review queue"
         hint={
-          queueQ.isLoading
-            ? 'Loading…'
-            : queue.length === 0
-              ? 'Nothing awaiting review'
-              : `${queue.length} awaiting review`
+          queue.length > 0
+            ? `${queue.length} awaiting review`
+            : 'Field edits and facts people suggested'
         }
       >
         {!!err && <Text style={s.err}>{err}</Text>}
         {queueQ.isLoading ? (
           <SkRows n={5} thumb />
+        ) : queueQ.isError && !queueQ.data ? (
+          <LoadFailed inPanel what="the review queue" onRetry={() => void queueQ.refetch()} />
         ) : queue.length === 0 ? (
-          <Text style={s.muted}>The queue is clear — no pending contributions.</Text>
+          <EmptyState text="The queue is clear — no pending contributions." />
         ) : (
           <View style={{ gap: 10 }}>
             {queue.map((item) => (

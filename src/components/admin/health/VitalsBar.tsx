@@ -1,6 +1,6 @@
 // Always-on ops vitals strip — the live signals you must see on every tab:
 // pending backlog + ETA, ComicVine health/usage, the active run (+ stop),
-// auto-drain state, and month-to-date spend. Compact, data-dense, wraps on
+// and auto-drain state. Compact, data-dense, wraps on
 // narrow. The masthead owns the static catalogue snapshot; this owns the
 // dynamic operational state.
 import { View, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
@@ -8,19 +8,16 @@ import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/colors';
 import { CV_HOURLY_CAP, relTime } from './format';
-import type {
-  EnrichmentRun,
-  CronJob,
-  GeminiSpend,
-  ComicvineStatus,
-} from '../../../lib/db/catalogHealth';
+import type { EnrichmentRun, CronJob, ComicvineStatus } from '../../../lib/db/catalogHealth';
 
 interface Props {
   narrow: boolean;
-  pending: number;
+  /** Null while the build progress loads. */
+  pending: number | null;
   etaLabel: string | null;
   cvPing?: ComicvineStatus;
-  cvUsage: number;
+  /** Null while it loads. */
+  cvUsage: number | null;
   cvColor: string;
   cvPctUsed: number;
   activeRun?: EnrichmentRun;
@@ -28,9 +25,9 @@ interface Props {
   onStop: (id: number) => void;
   buildActive?: boolean;
   onStopBuild?: () => void;
-  cronOn: boolean;
+  /** Null while the scheduled jobs load. */
+  cronOn: boolean | null;
   drainJob?: CronJob;
-  spend?: GeminiSpend;
 }
 
 const Divider = () => <View style={s.divider} />;
@@ -50,7 +47,6 @@ export function VitalsBar({
   onStopBuild,
   cronOn,
   drainJob,
-  spend,
 }: Props) {
   const cvLabel =
     cvPing === 'ok'
@@ -74,9 +70,11 @@ export function VitalsBar({
           BACKLOG
         </Text>
         <Text style={val} numberOfLines={1}>
-          {pending.toLocaleString()}
+          {pending === null ? '…' : pending.toLocaleString()}
         </Text>
-        {!narrow && <Text style={s.sub}>{etaLabel ?? 'to enrich'}</Text>}
+        {!narrow && (
+          <Text style={s.sub}>{pending === null ? 'checking…' : (etaLabel ?? 'to enrich')}</Text>
+        )}
       </View>
       {!narrow && <Divider />}
 
@@ -91,7 +89,7 @@ export function VitalsBar({
             <View style={s.row}>
               <View style={[s.dot, { backgroundColor: cvDot }]} />
               <Text style={[...val, { color: cvColor }]} numberOfLines={1}>
-                {cvUsage}/{CV_HOURLY_CAP}
+                {cvUsage ?? '…'}/{CV_HOURLY_CAP}
               </Text>
             </View>
           </>
@@ -101,7 +99,7 @@ export function VitalsBar({
               <View style={[s.dot, { backgroundColor: cvDot }]} />
               <Text style={s.label}>COMICVINE</Text>
               <Text style={[s.usage, { color: cvColor }]}>
-                {cvUsage}/{CV_HOURLY_CAP}
+                {cvUsage ?? '…'}/{CV_HOURLY_CAP}
               </Text>
             </View>
             <View style={s.track}>
@@ -169,25 +167,17 @@ export function VitalsBar({
           {narrow ? 'DRAIN' : 'AUTO-DRAIN'}
         </Text>
         <Text style={[...val, { color: cronOn ? COLORS.green : COLORS.grey }]} numberOfLines={1}>
-          {cronOn ? 'ON' : 'OFF'}
+          {cronOn === null ? '…' : cronOn ? 'ON' : 'OFF'}
         </Text>
         {!narrow && (
           <Text style={s.sub}>
-            {drainJob?.last_run ? `ran ${relTime(drainJob.last_run)}` : 'manual'}
+            {cronOn === null
+              ? 'checking…'
+              : drainJob?.last_run
+                ? `ran ${relTime(drainJob.last_run)}`
+                : 'manual'}
           </Text>
         )}
-      </View>
-      {!narrow && <Divider />}
-
-      {/* Spend */}
-      <View style={[s.cell, narrow && s.cellNarrow]}>
-        <Text style={lbl} numberOfLines={1}>
-          {narrow ? 'SPEND' : 'SPEND · MTD'}
-        </Text>
-        <Text style={[...val, { color: '#fff' }]} numberOfLines={1}>
-          {spend?.available ? `$${(spend.monthToDate ?? 0).toFixed(0)}` : '—'}
-        </Text>
-        {!narrow && <Text style={s.sub}>{spend?.available ? 'this month' : 'no data'}</Text>}
       </View>
     </View>
   );
@@ -217,7 +207,8 @@ const s = StyleSheet.create({
   },
   cell: { gap: 2, minWidth: 80, justifyContent: 'center' },
   cellWide: { flex: 1, minWidth: 150 },
-  cellNarrow: { flex: 1, minWidth: 90, gap: 1 },
+  // Four to a line, down to a 375pt phone.
+  cellNarrow: { flex: 1, minWidth: 68, gap: 1 },
   // 10px is the legibility floor for tracked uppercase labels (see EYEBROW note in colors.ts).
   labelNarrow: { fontSize: 10, letterSpacing: 0.4 },
   // lineHeight ≥ 1.22× fontSize so clamped Flame values keep their descenders.
@@ -232,7 +223,7 @@ const s = StyleSheet.create({
   },
   value: { fontFamily: 'Flame-Regular', fontSize: 21, color: '#fff', lineHeight: 26 },
   usage: { fontFamily: 'Flame-Regular', fontSize: 14, marginLeft: 'auto' },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: 'rgba(255,255,255,0.45)' },
+  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: 'rgba(255,255,255,0.62)' },
   dot: { width: 8, height: 8, borderRadius: 8 },
   track: {
     height: 5,

@@ -1,108 +1,85 @@
-// Command-center: curate the Arena's daily debate pair (overrides the
-// server's auto-pick RPC, pick_daily_debate). Smallest possible control — a
-// date field, two hero-search pickers, an optional hook line, and a submit
-// that calls the admin-gated set_daily_debate RPC.
-import { useEffect, useState } from 'react';
-import { View, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+// Publish › Debate — choose the Arena's daily pair for a date, beside the week it
+// lands in. A day nobody has chosen is filled by the server (pick_daily_debate);
+// choosing one here overrides that through the admin-gated set_daily_debate RPC.
+import { useState } from 'react';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../../../ui/Text';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bento } from '../Bento';
 import { Panel } from '../Panel';
+import { SkRows } from '../skeletons';
 import { COLORS } from '../../../../constants/colors';
-import { searchHeroes, type HeroSearchResult } from '../../../../lib/db/heroes';
-import { setDailyDebate } from '../../../../lib/db/dailyDebate';
+import { LABEL } from '../../../../design/type';
+import { Button, HeroPicker, HeroThumb, Loaded, toLoad } from '../ui';
+import type { HeroSearchResult } from '../../../../lib/db/heroes';
+import {
+  getDebateSchedule,
+  setDailyDebate,
+  todayIso,
+  type ScheduledDebate,
+} from '../../../../lib/db/dailyDebate';
 
-function tomorrowIso(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
+/** The date `n` days from today, as YYYY-MM-DD. */
+const dayFromNow = (n: number) => todayIso(new Date(Date.now() + n * 86_400_000));
+const tomorrowIso = () => dayFromNow(1);
+const WEEK = 7;
 
-export function HeroField({
-  label,
-  picked,
-  onPick,
+const dayName = (iso: string) => {
+  if (iso === todayIso()) return 'Today';
+  if (iso === tomorrowIso()) return 'Tomorrow';
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+};
+
+function DayRow({
+  date,
+  set,
+  chosen,
+  onChoose,
 }: {
-  label: string;
-  picked: HeroSearchResult | null;
-  onPick: (h: HeroSearchResult | null) => void;
+  date: string;
+  set: ScheduledDebate | undefined;
+  /** The form is pointed at this day. */
+  chosen: boolean;
+  onChoose: () => void;
 }) {
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<HeroSearchResult[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (query.trim().length < 2) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setResults([]);
-      return;
-    }
-    let active = true;
-    setLoading(true);
-    const t = setTimeout(() => {
-      searchHeroes(query, 'All', 6)
-        .then((r) => {
-          if (active) setResults(r);
-        })
-        .catch(() => {
-          if (active) setResults([]);
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-    }, 300);
-    return () => {
-      active = false;
-      clearTimeout(t);
-    };
-  }, [query]);
-
   return (
-    <View style={s.field}>
-      <Text style={s.fieldLabel}>{label}</Text>
-      {picked ? (
-        <View style={s.pickedRow}>
-          <Text style={s.pickedName} numberOfLines={1}>
-            {picked.name}
+    <View style={[s.day, chosen && s.dayChosen]}>
+      <Text style={s.dayName}>{dayName(date)}</Text>
+      {set ? (
+        <View style={s.pair}>
+          <HeroThumb uri={set.a.image} size={30} radius={8} />
+          <HeroThumb uri={set.b.image} size={30} radius={8} />
+          <Text style={s.pairText} numberOfLines={2}>
+            {set.a.name} vs {set.b.name}
           </Text>
-          <Pressable onPress={() => onPick(null)}>
-            <Text style={s.clearText}>Change</Text>
-          </Pressable>
         </View>
       ) : (
-        <>
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search hero…"
-            placeholderTextColor={COLORS.grey}
-            style={s.input as object}
-          />
-          {loading ? <ActivityIndicator size="small" color={COLORS.orange} /> : null}
-          {results.length > 0 ? (
-            <View style={s.results}>
-              {results.map((r) => (
-                <Pressable
-                  key={r.id}
-                  onPress={() => {
-                    onPick(r);
-                    setQuery('');
-                    setResults([]);
-                  }}
-                  style={s.resultRow}
-                >
-                  <Text style={s.resultText} numberOfLines={1}>
-                    {r.name}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-        </>
+        <Text style={[s.pair, s.auto]}>Picked automatically</Text>
       )}
+      <Button
+        size="sm"
+        label={set ? 'Change' : 'Choose'}
+        accessibilityLabel={`${set ? 'Change' : 'Choose'} the debate for ${dayName(date)}`}
+        onPress={onChoose}
+      />
     </View>
   );
 }
 
 export function DebatePickerPanel() {
+  const narrow = useWindowDimensions().width < 760;
+  const qc = useQueryClient();
+  const [days] = useState(() => Array.from({ length: WEEK }, (_, n) => dayFromNow(n)));
+  const scheduleQ = useQuery({
+    queryKey: ['debateSchedule', days[0]],
+    queryFn: () => getDebateSchedule(days[0], days[WEEK - 1]),
+    staleTime: 60_000,
+  });
+  const setFor = (d: string) => scheduleQ.data?.find((x) => x.date === d);
   const [date, setDate] = useState(tomorrowIso());
   const [heroA, setHeroA] = useState<HeroSearchResult | null>(null);
   const [heroB, setHeroB] = useState<HeroSearchResult | null>(null);
@@ -133,51 +110,84 @@ export function DebatePickerPanel() {
       setHeroB(null);
       setHook('');
       setDate(tomorrowIso());
+      void qc.invalidateQueries({ queryKey: ['debateSchedule'] });
     } else {
       setMsg({ text: result.error, error: true });
     }
   };
 
+  const replacing = setFor(date.trim());
+
   return (
-    <Panel
-      title="Daily debate"
-      hint="Curate the Arena's featured pair for a date — overrides the auto-pick. Defaults to tomorrow."
-    >
-      <View style={s.field}>
-        <Text style={s.fieldLabel}>Date</Text>
-        <TextInput
-          value={date}
-          onChangeText={setDate}
-          placeholder="YYYY-MM-DD"
-          placeholderTextColor={COLORS.grey}
-          style={s.input as object}
+    <Bento.Row narrow={narrow} align="start">
+      <Panel
+        title="Choose a debate"
+        hint="The Arena’s featured pair for one day, instead of the automatic pick"
+        style={s.panel}
+      >
+        <View style={s.field}>
+          <Text style={s.fieldLabel}>Date</Text>
+          <TextInput
+            value={date}
+            onChangeText={setDate}
+            placeholder="YYYY-MM-DD"
+            placeholderTextColor={COLORS.grey}
+            style={s.input as object}
+          />
+        </View>
+        <View style={s.formGrid}>
+          <HeroPicker label="Hero A" picked={heroA} onPick={setHeroA} />
+          <HeroPicker label="Hero B" picked={heroB} onPick={setHeroB} />
+        </View>
+        <View style={s.field}>
+          <Text style={s.fieldLabel}>Hook line (optional)</Text>
+          <TextInput
+            value={hook}
+            onChangeText={setHook}
+            placeholder="A rivalry decades in the making."
+            placeholderTextColor={COLORS.grey}
+            style={s.input as object}
+          />
+        </View>
+        {msg ? <Text style={[s.msg, msg.error && s.msgError] as object}>{msg.text}</Text> : null}
+        {replacing && !msg ? (
+          <Text style={s.replacing}>
+            This replaces {replacing.a.name} vs {replacing.b.name}.
+          </Text>
+        ) : null}
+        <Button
+          tone="primary"
+          label={saving ? 'Saving…' : 'Set debate'}
+          loading={saving}
+          onPress={save}
+          style={s.save}
         />
-      </View>
-      <View style={s.formGrid}>
-        <HeroField label="Hero A" picked={heroA} onPick={setHeroA} />
-        <HeroField label="Hero B" picked={heroB} onPick={setHeroB} />
-      </View>
-      <View style={s.field}>
-        <Text style={s.fieldLabel}>Hook line (optional)</Text>
-        <TextInput
-          value={hook}
-          onChangeText={setHook}
-          placeholder="A rivalry decades in the making."
-          placeholderTextColor={COLORS.grey}
-          style={s.input as object}
-        />
-      </View>
-      {msg ? <Text style={[s.msg, msg.error && s.msgError] as object}>{msg.text}</Text> : null}
-      <Pressable onPress={save} disabled={saving} style={[s.btn, s.btnPrimary] as object}>
-        <Text style={s.btnPrimaryText}>{saving ? 'Saving…' : 'Set debate'}</Text>
-      </Pressable>
-    </Panel>
+      </Panel>
+      <Panel title="The next 7 days" hint="What the Arena will show" style={s.panel}>
+        <Loaded load={toLoad(scheduleQ)} what="the next debates" skeleton={<SkRows n={WEEK} />}>
+          {() =>
+            days.map((d) => (
+              <DayRow
+                key={d}
+                date={d}
+                set={setFor(d)}
+                chosen={d === date.trim()}
+                onChoose={() => {
+                  setDate(d);
+                  setMsg(null);
+                }}
+              />
+            ))
+          }
+        </Loaded>
+      </Panel>
+    </Bento.Row>
   );
 }
 
 const s = StyleSheet.create({
-  formGrid: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  field: { flex: 1, gap: 4, marginTop: 8, minWidth: 160 },
+  formGrid: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', marginVertical: 14 },
+  field: { gap: 5 },
   fieldLabel: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
@@ -196,44 +206,24 @@ const s = StyleSheet.create({
     fontSize: 13,
     color: COLORS.black,
   } as object,
-  results: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(41,60,67,0.1)',
-    overflow: 'hidden',
-  },
-  resultRow: { paddingHorizontal: 10, paddingVertical: 8 },
-  resultText: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: COLORS.navy },
-  pickedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#efe6d6',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-  },
-  // Clamped Flame text needs lineHeight ≥ 1.22 × fontSize or descenders clip.
-  pickedName: {
-    flex: 1,
-    fontFamily: 'Flame-Regular',
-    fontSize: 14,
-    lineHeight: 18,
-    color: COLORS.navy,
-  },
-  clearText: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.orange },
   msg: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.green, marginTop: 10 },
   msgError: { color: COLORS.red } as object,
-  btn: {
-    marginTop: 12,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: '#efe6d6',
-    cursor: 'pointer',
-  } as object,
-  btnPrimary: { backgroundColor: COLORS.orange } as object,
-  btnPrimaryText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: '#fff' },
+  replacing: { ...LABEL.regular, color: COLORS.grey, marginTop: 12 },
+  save: { alignSelf: 'flex-start', marginTop: 16 },
+  panel: { flex: 1 },
+  day: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    marginHorizontal: -10,
+    borderRadius: 12,
+  },
+  dayChosen: { backgroundColor: 'rgba(231,115,51,0.1)' },
+  dayName: { width: 86, ...LABEL.md, color: COLORS.navy },
+  pair: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pairText: { flex: 1, minWidth: 0, ...LABEL.md, color: COLORS.black },
+  auto: { ...LABEL.regular, color: COLORS.grey },
 });

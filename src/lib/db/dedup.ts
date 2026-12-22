@@ -34,9 +34,9 @@ interface DupRow {
 /** Candidate duplicate groups (same normalised name, ≥1 unlinked row), grouped. */
 export async function listDuplicateGroups(limit = 60): Promise<DupGroup[]> {
   const { data, error } = await supabase.rpc('find_duplicate_heroes', { p_limit: limit });
-  if (error || !data) return [];
+  if (error) throw new Error(error.message);
   const byName = new Map<string, DupHero[]>();
-  for (const r of data as DupRow[]) {
+  for (const r of (data ?? []) as DupRow[]) {
     const key = r.name.toLowerCase().trim();
     const arr = byName.get(key) ?? [];
     arr.push({

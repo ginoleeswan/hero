@@ -79,15 +79,12 @@ type OverviewJson = ({ authorized: false } | ({ authorized: true } & TrafficOver
 
 /**
  * Fetch the traffic overview for the last `days` calendar days. Returns `null`
- * when the caller isn't an admin or on error, so the UI shows an empty/locked
- * state rather than crashing.
+ * when the caller isn't an admin; throws when the request fails, so the page can
+ * say so and offer a retry instead of showing an empty state.
  */
 export async function fetchTrafficOverview(days = 28): Promise<TrafficOverview | null> {
   const { data, error } = await supabase.rpc('admin_traffic_overview', { p_days: days });
-  if (error) {
-    console.warn('[fetchTrafficOverview] error:', error.message);
-    return null;
-  }
+  if (error) throw new Error(error.message);
   const json = data as unknown as OverviewJson;
   if (!json || json.authorized !== true) return null;
   return {
