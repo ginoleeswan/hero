@@ -1,8 +1,7 @@
 /* eslint-disable react-hooks/immutability -- assigning to `.value` is how a
    Reanimated shared value is written, and the only way to drive a worklet. */
-// The top of a profile: the heroes you have named, as stickers you can drag
-// about. Until there are any, today's packet sits there waiting to be opened.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+// The heroes you have named, as stickers you can drag about.
+import { useCallback, useEffect, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -25,9 +24,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { COLORS, INK_TEXT } from '../../constants/colors';
-import { useCoverStickers, type CoverSticker } from '../../hooks/useCoverStickers';
-import { PACKET_ASPECT } from '../../lib/game/packetLayout';
+import { INK_TEXT } from '../../constants/colors';
+import type { CoverSticker, useCoverStickers } from '../../hooks/useCoverStickers';
 import { heroStickerUrl } from '../../lib/game/packets';
 import {
   coverLayout,
@@ -36,7 +34,6 @@ import {
   type CoverBox,
   type CoverSpot,
 } from '../../lib/profile/cover';
-import { MiniPacket } from '../game/packet/MiniPacket';
 import { Sheen } from '../game/packet/Sheen';
 import { slapStyle } from '../game/packet/slap';
 import { Text } from '../ui/Text';
@@ -178,25 +175,14 @@ function Sticker({
 
 export function StickerCover({
   height,
-  top = 0,
-  bottom = 0,
-  photo,
-  children,
+  board: { cover, move, tidy },
   style,
 }: {
   height: number;
-  /** Kept clear for the site header or the status bar. */
-  top?: number;
-  /** Kept clear for an avatar or buttons over the lower edge. */
-  bottom?: number;
-  /** Your own cover picture. The stickers go on top of it. */
-  photo?: string | null;
-  children?: ReactNode;
+  board: ReturnType<typeof useCoverStickers>;
   style?: StyleProp<ViewStyle>;
 }) {
   const router = useRouter();
-  const reduced = useReducedMotion();
-  const { cover, move, tidy } = useCoverStickers();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const open = useCallback(
@@ -205,19 +191,13 @@ export function StickerCover({
   );
 
   const pad = Math.round(height * 0.05);
-  const box: CoverBox = { w: width, h: height, top: top + pad, bottom: bottom + pad };
+  const box: CoverBox = { w: width, h: height, top: pad, bottom: pad };
   const shown = cover && width ? cover.stickers.slice(0, coverRoom(width)) : [];
   const { size, spots } = coverLayout(shown.length, box);
-  const packetH = Math.min(230, height - top - bottom - 84);
-  const empty = cover && width > 0 && cover.stickers.length === 0;
 
   return (
     <View onLayout={onLayout} style={[styles.cover, { height }, style]}>
-      {photo ? (
-        <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      ) : (
-        <LinearGradient colors={['#16272f', '#294450']} style={StyleSheet.absoluteFill} />
-      )}
+      <LinearGradient colors={['#16272f', '#294450']} style={StyleSheet.absoluteFill} />
 
       {shown.map((sticker, i) => {
         const put = cover?.placed[sticker.id];
@@ -236,34 +216,6 @@ export function StickerCover({
           />
         );
       })}
-
-      {empty ? (
-        <View style={[styles.empty, { paddingTop: top, paddingBottom: bottom }]}>
-          <Pressable
-            onPress={() => router.push(cover.sealed ? '/play' : '/album')}
-            role="link"
-            accessibilityLabel={cover.sealed ? "Open today's packet" : 'Open an older packet'}
-            style={({ pressed }) => [styles.packetLink, pressed && styles.pressed]}
-          >
-            <Animated.View style={reduced ? null : slapStyle(120)}>
-              <View style={[styles.packet, isWeb && styles.sticker]}>
-                <MiniPacket
-                  hero={cover.sealed ? cover.today : null}
-                  height={packetH}
-                  style={{ width: packetH * PACKET_ASPECT }}
-                />
-              </View>
-            </Animated.View>
-            <View style={styles.open}>
-              <Text style={styles.openText}>
-                {cover.sealed ? "Open today's packet" : 'Open an older packet'}
-              </Text>
-            </View>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {children}
 
       {cover && Object.keys(cover.placed).length > 0 && shown.length > 0 ? (
         <Pressable onPress={tidy} role="button" hitSlop={8} style={[styles.tidy, { bottom: 12 }]}>
@@ -290,18 +242,6 @@ const styles = StyleSheet.create({
     cursor: 'grabbing',
     filter: 'drop-shadow(0 2px 2px rgba(4,12,16,0.35)) drop-shadow(0 22px 22px rgba(4,12,16,0.45))',
   } as object,
-  empty: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  packetLink: { alignItems: 'center', gap: 16 },
-  pressed: { transform: [{ scale: 0.97 }] },
-  packet: { transform: [{ rotate: '-4deg' }] },
-  open: {
-    height: 44,
-    paddingHorizontal: 22,
-    borderRadius: 999,
-    justifyContent: 'center',
-    backgroundColor: COLORS.beige,
-  },
-  openText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.deepNavy },
   tidy: {
     position: 'absolute',
     right: 12,

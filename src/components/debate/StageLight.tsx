@@ -15,7 +15,7 @@ import { SETTLE } from './FacingPair';
 /** More of it than there is screen, for when it has been pushed. */
 const SPARE = 120;
 
-interface Spot {
+export interface Spot {
   x: number;
   y: number;
   rx: number;
@@ -23,7 +23,7 @@ interface Spot {
 }
 
 /** A lamp that is not round, which on the web only a transform can make it. */
-function Lamp({ id, colours, at }: { id: string; colours: Light; at: Spot }) {
+export function Lamp({ id, colours, at }: { id: string; colours: Light; at: Spot }) {
   const squash = at.rx / at.ry;
   return (
     <RadialGradient

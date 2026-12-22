@@ -1,19 +1,13 @@
-import { useCallback, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import Animated, {
-  FadeIn,
-  useAnimatedScrollHandler,
-  useReducedMotion,
-  useSharedValue,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProfilePage, ProfileToast } from '../../src/components/profile/page/ProfilePage';
 import { COLORS } from '../../src/constants/colors';
 import { TAB_BAR_CLEARANCE } from '../../src/constants/layout';
 import { useProfilePage } from '../../src/hooks/useProfilePage';
 import { useStableTopInset } from '../../src/hooks/useStableTopInset';
-import { deepOf, groundOf } from '../../src/lib/profile/star';
 import { DUR } from '../../src/lib/nativeMotion';
 
 export default function ProfileScreen() {
@@ -23,10 +17,11 @@ export default function ProfileScreen() {
   const { refresh } = page;
   const [refreshing, setRefreshing] = useState(false);
   const still = useReducedMotion();
-  const scroll = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    if (!still) scroll.value = Math.max(0, e.contentOffset.y);
-  });
+  const scroller = useRef<ScrollView>(null);
+  const scrollTo = useCallback(
+    (y: number) => scroller.current?.scrollTo({ y, animated: !still }),
+    [still],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -36,15 +31,11 @@ export default function ProfileScreen() {
 
   return (
     // Arrives as the other tabs do.
-    <Animated.View
-      style={[styles.screen, { backgroundColor: deepOf(groundOf(page.cover.star?.id)) }]}
-      entering={FadeIn.duration(DUR.base)}
-    >
-      {/* Pulled past the end it is paper, and past the top it is the cover. */}
+    <Animated.View style={styles.screen} entering={FadeIn.duration(DUR.base)}>
+      {/* Pulled past the end it is paper, and past the top it is the stage. */}
       <View style={styles.beyond} />
-      <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
+      <ScrollView
+        ref={scroller}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }}
         automaticallyAdjustContentInsets={false}
@@ -63,15 +54,15 @@ export default function ProfileScreen() {
           />
         }
       >
-        <ProfilePage page={page} top={topInset} scroll={scroll} />
-      </Animated.ScrollView>
+        <ProfilePage page={page} top={topInset} scrollTo={scrollTo} />
+      </ScrollView>
       <ProfileToast page={page} />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
+  screen: { flex: 1, backgroundColor: COLORS.deepNavy },
   beyond: {
     position: 'absolute',
     left: 0,

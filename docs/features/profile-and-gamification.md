@@ -63,78 +63,90 @@ matchup votes are anon-friendly, but favourites, takes, contributions, and
 profile edits require auth — check `useAuth().user` and route to
 `/(auth)/login`.
 
-## The page: a cover, then the paper
+## The page: a stage, then the paper
 
 Both screens (`app/(tabs)/profile.tsx`, `.web.tsx`) are only what the page
 scrolls in. What it knows and does is `src/hooks/useProfilePage.ts`; what it
 shows is `src/components/profile/page/ProfilePage.tsx`, which is the same code
 in the app, on a phone and on a desktop (`wide` from 900px).
 
-| File                                        | What it is                                                      |
-| ------------------------------------------- | --------------------------------------------------------------- |
-| `cover/ProfileCover.tsx`                    | the cover: the painting, your name, and the line-up             |
-| `cover/StarStage.tsx`                       | the layers — painting, your name, the cut-out in front of it    |
-| `cover/Bench.tsx`, `cover/StarPicker.tsx`   | who else it could be: one tap, or a search                      |
-| `cover/CoverLines.tsx`                      | rank, numbers, who that is, sign-in                             |
-| `page/Characters.tsx`                       | favourites as comic panels (`galleryRows`), with Edit to remove |
-| `page/Offered.tsx`                          | twelve famous characters to save with one tap                   |
-| `page/Taste.tsx`, `Badges.tsx`, `Takes.tsx` | the rest, each a `Section`                                      |
+| File                                        | What it is                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| `stage/ProfileStage.tsx`                    | the top: you, your name, and whoever is with you. Editing is here |
+| `stage/Companion.tsx`                       | whoever is with you, cut out, in the light of their own colour    |
+| `stage/YourPhoto.tsx`, `StageLines.tsx`     | your photo; rank, numbers, buttons                                |
+| `cover/LineUp.tsx`, `StarPicker.tsx`        | who else it could be: one tap, or a search. The landing page too  |
+| `page/TodayCard.tsx`                        | the one thing to do next, and the last seven days                 |
+| `page/Characters.tsx`                       | favourites as comic panels (`galleryRows`), with Edit to remove   |
+| `page/Offered.tsx`                          | twelve famous characters to save with one tap                     |
+| `page/Taste.tsx`, `Badges.tsx`, `Takes.tsx` | the rest, each a `Section`                                        |
 
-**The cover star.** Anybody can be on it. The pick is one id: on the device
+**Whose page it is.** You come first: your photo and your name are on the left, in the
+open. The character is company, standing at the right-hand edge and looking at you.
+
+**Who is with you** can be anybody. The pick is one id: on the device
 under `cover_star_v1`, and for a signed-in user also in the account's
 `user_metadata.cover_star` (`src/lib/db/coverStar.ts`). There is no table: only
 its owner ever reads it, and it arrives with the session. Order: picked just
 now, account, device, latest favourite, nobody. Somebody who picks while signed
 out keeps the pick when they sign up. Picking does **not** save them as a
-favourite; the cover offers that beside their name.
+favourite; the stage offers that beside their name.
 
-**Where they stand** is worked out in `src/lib/profile/star.ts` from the
+**Where they stand** is worked out in `src/lib/profile/stage.ts` from the
 measurements the fights already use (`faces.json`, `cutouts.json`). Traps:
 
 - **Seven in eight portraits have no back to the head** (418 of 481): they were painted
   running off the side. So that side is always at the edge of the screen, or past it,
-  where nobody expects to see more (`starSpot`). Never stand one in open space.
-- On a phone the painting fills the screen from edge to edge (`fill`), and the head is as
-  near the middle as that leaves room for. From 600px (`BESIDE`) they stand against the
-  left, and your name is in front of their face.
-- There is no ink behind them. Where a painting stops, it goes into the colour it is
-  painted on (`groundOf`). Your name is paper or ink, whichever can be read on that
-  (`wordsOn`), and so is everything else on the cover.
-- The top bar's shade is ink on every other page. Over yellow that is mud, so the cover
-  gives it the painting's own dark colour (`useCoverShade`).
-- Ears, horns and hair are in front of the name, so how far up it they reach is
-  the same for everybody (`BEHIND`). Raise it and names stop being readable.
-- A name is woven through the head: letters that turn into another one without
-  their lower part (y into v, E into F) are drawn again in front of it (`woven`).
-  Both copies have to be laid out the same, so only the colour differs.
-- A chin is never lost under the paper. Everybody is shown to `COLLAR`, 87% of the way
-  down their painting, because every chin in every painting is above that. Do not use the
-  eyes in `faces.json` for this: some are wrong, and those people lost their chins.
-- On a phone the line-up is the first thing on the paper. Any lower, and whoever taps one
-  cannot see the cover change.
+  where nobody expects to see more. Never stand one in open space.
+- Everybody's head is the same size, and their eyes are at the same height, whoever they
+  are. A tall crown (ears, horns, a hat) makes the whole figure smaller, not cut off.
+- They are clipped at the foot of the stage (`spot.foot`). A cloak is longer than that,
+  and came out again under the fade.
+- The light is their painting's own colour (`lampOf`), turned up if it is a dull one.
+- When one is swapped for another, the first has gone before the next is seen. Two faces
+  seen through each other are nobody's.
+- With nobody picked there is a shape, and a different one every couple of seconds.
 
-**Nothing on it moves with a finger.** With a mouse the layers drift apart as the
-page scrolls. On a phone scrolling is not done where scripts run, so anything a
-script moves arrives a frame late and shakes: there the page only scrolls.
+**Editing is on the stage itself**, not on another screen: tap your photo, and the numbers
+give way to Name, Photo and the line-up, with the whole result in view as it changes.
+
+**Today** (`src/lib/profile/today.ts`, `useToday`). One thing at a time: the packet, then a
+fight, then what was won and when the next one is. It is the only place on the page that
+offers the packet, so "Your stickers" is not there until there is one.
+
+**Where a number leads.** Saved and badges scroll to their part of the page. That is
+measured as it is tapped, because a browser's `onLayout` says when something changes size
+and never that whatever is above it has moved it.
 
 **What you have added** (`page/Added.tsx`) says the same edit to many characters
 once, over their portraits (`src/lib/profile/added.ts`): "The Muppets, Publisher of
 31 characters". A rail on a phone, rows of six on a desktop.
 
 **Nobody saved anything yet** is the usual case (17 of 29 accounts when this was
-built), so it is designed for. The cover shows a different shape every couple of
+built), so it is designed for. The stage shows a different shape every couple of
 seconds, and `Offered` stays for the whole visit once shown, so that saving
 somebody does not move the others from under a thumb.
 
 There is no cover photo upload any more: no account had ever used it. The
 `cover_url` column is still there.
 
-### Confirmations on web
+### Pop-ups
+
+All of them are a `src/components/ui/Sheet.tsx`, on ink, made of `SheetParts.tsx`: what it
+asks, one line about it, and one or two things to do. On a phone it comes up from the
+bottom, in the app and in a browser alike, and a drag on the grabber takes it away; from
+640px it is a dialog in the middle. A phone's browser lays its keyboard over the page, so
+one with a field in it (`avoidKeyboard`) is lifted by `useKeyboardInset`.
+
+**Ask only about what cannot be undone.** Removing a character just does it, and the
+message at the foot of the screen has Undo, which puts them back where they were. That
+message is `Toast.tsx`; on the web it is `position: fixed`, because it is the page that
+scrolls there and "absolute" is the foot of the page, where nobody saw it.
 
 `Alert.alert` is an empty function in react-native-web, so a confirmation built on
 it silently does nothing. Web screens hold a `ConfirmRequest | null` in state and
-render `src/components/ui/ConfirmSheet.tsx`; Profile uses it for removing the
-photo, a favourite or a take, and Settings for deleting the account.
+render `src/components/ui/ConfirmSheet.tsx`; Profile uses it for deleting a take, and
+Settings for deleting the account.
 `__tests__/webAlert.test.ts` fails if a web-only file calls `Alert.alert`. Native
 screens keep the system alert.
 

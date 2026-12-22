@@ -84,3 +84,20 @@ it('takes them back out, and says so, when it could not be saved', async () => {
   expect(result.current.favourites).toEqual([]);
   expect(mockShowToast).toHaveBeenLastCalledWith(expect.stringContaining("Couldn't save"));
 });
+
+it('puts somebody back where they were when that is undone', async () => {
+  add.mockResolvedValue(undefined);
+  remove.mockResolvedValue(undefined);
+  const { result } = renderHook(() => useProfilePage());
+  const [a, b, c] = result.current.offered;
+  for (const who of [a, b, c]) await act(async () => result.current.toggleSaved(who));
+  const before = result.current.favourites.map((h) => h.id);
+  expect(before).toEqual([c.id, b.id, a.id]);
+  await act(async () => result.current.unsave(result.current.favourites[1]));
+  expect(result.current.favourites.map((h) => h.id)).toEqual([c.id, a.id]);
+  const [, undo] = mockShowToast.mock.lastCall as [string, { label: string; run: () => void }];
+  expect(undo.label).toBe('Undo');
+  await act(async () => undo.run());
+  expect(result.current.favourites.map((h) => h.id)).toEqual(before);
+  expect(add).toHaveBeenLastCalledWith('u', b.id);
+});

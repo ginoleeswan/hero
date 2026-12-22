@@ -1,5 +1,4 @@
-// Everybody who could be on the cover, along the bottom of it. Tap one and they step
-// up. The last card opens a search for anybody else.
+// Everybody who could be with you, in a row. Tap one and they step up. The last card opens a search for anybody else.
 import { memo, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,7 +22,6 @@ const Seat = memo(function Seat({
   star,
   size,
   up,
-  lit,
   color,
   place,
   still,
@@ -31,10 +29,8 @@ const Seat = memo(function Seat({
 }: {
   star: Star;
   size: number;
-  /** On the cover now. */
+  /** With you now. */
   up: boolean;
-  /** Being hinted at, while there is nobody on the cover. */
-  lit: boolean;
   color: string;
   place: number;
   still: boolean;
@@ -72,7 +68,7 @@ const Seat = memo(function Seat({
             styles.ring,
             { borderColor: up || ringed ? color : 'transparent' },
             {
-              transform: [{ translateY: up ? -6 : over || lit ? -3 : 0 }],
+              transform: [{ translateY: up ? -6 : over ? -3 : 0 }],
               transitionProperty: ['transform', 'borderColor'],
               transitionDuration: still ? 0 : 320,
               transitionTimingFunction: SPRING,
@@ -92,7 +88,6 @@ const Seat = memo(function Seat({
 export function Bench({
   stars,
   star,
-  hint,
   size,
   inset,
   width,
@@ -103,7 +98,6 @@ export function Bench({
 }: {
   stars: Star[];
   star: Star | null;
-  hint: string | null;
   size: number;
   inset: number;
   width: number;
@@ -140,7 +134,6 @@ export function Bench({
           star={s}
           size={size}
           up={s.id === star?.id}
-          lit={s.id === hint}
           color={color}
           place={i}
           still={still}
@@ -150,7 +143,7 @@ export function Bench({
       <Pressable
         onPress={onSearch}
         role="button"
-        accessibilityLabel="Find somebody else for your cover"
+        accessibilityLabel="Find somebody else"
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           styles.more,
           { width: size, height: size, borderColor: `${color}55` },
