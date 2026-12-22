@@ -3,11 +3,11 @@
 // our own small copy of the painting if there is one, and to the character's ordinary
 // picture if not. It only ever goes to an address in our own database.
 import { hasRealArt, withComicVineScale } from '../src/constants/heroImages';
-import copies from './_lib/backupPaintings.json';
+import { BACKUP_PAINTINGS } from './_lib/backupPaintings';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '';
-const COPIES = new Set<string>(copies);
+const COPIES = new Set(BACKUP_PAINTINGS);
 
 // Minimal req/res typing — avoids a dependency on @vercel/node just for types.
 type Req = { query: Record<string, string | string[] | undefined> };

@@ -17,6 +17,7 @@ import sharp from 'sharp';
 /** How wide each is kept: big enough to look right on a phone, and no bigger. */
 const WIDTH = { figure: 440, sticker: 340, clue: 260, icon: 200, versus: 360, painting: 560 };
 const OUT = 'public/backup';
+const LIST = 'api/_lib/backupPaintings.ts';
 const AT_ONCE = 6;
 
 const [dir] = process.argv.slice(2);
@@ -48,7 +49,11 @@ for (const [kind, width] of Object.entries(WIDTH)) {
   console.log(`${kind}: ${files.length} pictures, ${(bytes / 1e6).toFixed(1)} MB`);
   if (kind === 'painting') {
     const ids = files.map((f) => parse(f).name).sort();
-    await writeFile('api/_lib/backupPaintings.json', `${JSON.stringify(ids)}\n`);
+    await writeFile(
+      LIST,
+      `// Written by scripts/art/backup.mjs: every character with a painting in ${OUT}.\n` +
+        `export const BACKUP_PAINTINGS: readonly string[] =\n  '${ids.join(' ')}'.split(\n    ' ',\n  );\n`,
+    );
   }
 }
 console.log(`${(total / 1e6).toFixed(1)} MB in all`);

@@ -47,7 +47,21 @@ function webFontFor(moduleName) {
   return null;
 }
 
+// On a phone, our own screens get expo-image with a fallback for when Cloudinary is
+// down. Only ours: the wrapper itself, and any library, still get the real one.
+const backedImage = path.resolve(__dirname, 'src/components/ui/BackedImage.tsx');
+const ourCode = [
+  path.resolve(__dirname, 'src') + path.sep,
+  path.resolve(__dirname, 'app') + path.sep,
+];
+
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (platform !== 'web' && moduleName === 'expo-image') {
+    const from = context.originModulePath;
+    if (from !== backedImage && ourCode.some((dir) => from.startsWith(dir))) {
+      return { filePath: backedImage, type: 'sourceFile' };
+    }
+  }
   if (platform === 'web') {
     if (webAliases[moduleName]) return { filePath: webAliases[moduleName], type: 'sourceFile' };
     const font = webFontFor(moduleName);
