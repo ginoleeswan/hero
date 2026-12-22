@@ -134,15 +134,11 @@ type OverviewJson = ({ authorized: false } | ({ authorized: true } & CommunityOv
 
 /**
  * Fetch the whole community overview in one round trip. Returns `null` when the
- * caller isn't an admin or on error, so the UI shows a calm empty/locked state
- * instead of crashing.
+ * caller isn't an admin; throws when the request fails.
  */
 export async function fetchCommunityOverview(): Promise<CommunityOverview | null> {
   const { data, error } = await supabase.rpc('admin_community_overview');
-  if (error) {
-    console.warn('[fetchCommunityOverview] error:', error.message);
-    return null;
-  }
+  if (error) throw new Error(error.message);
   const json = data as unknown as OverviewJson;
   if (!json || json.authorized !== true) return null;
   // Re-pick the fields explicitly so the `authorized` flag never leaks out.
@@ -164,14 +160,11 @@ type MemberDetailJson = ({ authorized: false } | ({ authorized: true } & MemberD
 
 /**
  * Fetch one member's full drill-down (profile, counts, favourites, activity).
- * Returns `null` for non-admins or on error, mirroring the overview fetcher.
+ * Returns `null` for non-admins; throws when the request fails.
  */
 export async function fetchMemberDetail(userId: string): Promise<MemberDetail | null> {
   const { data, error } = await supabase.rpc('admin_member_detail', { p_user_id: userId });
-  if (error) {
-    console.warn('[fetchMemberDetail] error:', error.message);
-    return null;
-  }
+  if (error) throw new Error(error.message);
   const json = data as unknown as MemberDetailJson;
   if (!json || json.authorized !== true) return null;
   return { profile: json.profile, favourites: json.favourites, recent: json.recent };

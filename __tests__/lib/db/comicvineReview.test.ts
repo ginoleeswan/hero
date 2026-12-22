@@ -57,9 +57,9 @@ describe('listComicvineNeedsReview', () => {
     ]);
   });
 
-  it('returns [] on error', async () => {
+  it('throws on error, so a failure never reads as an empty queue', async () => {
     mockResult = { data: null as unknown as unknown[], error: { message: 'boom' } };
-    await expect(listComicvineNeedsReview()).resolves.toEqual([]);
+    await expect(listComicvineNeedsReview()).rejects.toThrow('boom');
   });
 });
 
@@ -68,9 +68,9 @@ describe('countComicvineNeedsReview', () => {
     mockResult = { count: 83, error: null };
     await expect(countComicvineNeedsReview()).resolves.toBe(83);
   });
-  it('returns 0 on error', async () => {
+  it('throws on error', async () => {
     mockResult = { count: undefined, error: { message: 'boom' } };
-    await expect(countComicvineNeedsReview()).resolves.toBe(0);
+    await expect(countComicvineNeedsReview()).rejects.toThrow('boom');
   });
 });
 

@@ -22,7 +22,7 @@ export async function listComicvineNeedsReview(limit = 25): Promise<ComicvineRev
     .eq('comicvine_status', 'needs_review')
     .order('issue_count', { ascending: false, nullsFirst: false })
     .limit(limit);
-  if (error || !data) return [];
+  if (error) throw new Error(error.message);
   return (
     data as {
       id: string;
@@ -45,7 +45,7 @@ export async function countComicvineNeedsReview(): Promise<number> {
     .from('heroes')
     .select('id', { count: 'exact', head: true })
     .eq('comicvine_status', 'needs_review');
-  if (error) return 0;
+  if (error) throw new Error(error.message);
   return count ?? 0;
 }
 

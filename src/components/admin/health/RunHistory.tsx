@@ -1,25 +1,31 @@
 // Run-history dashboard — KPI summary + per-day grouped runs + load-more.
 import { useState } from 'react';
-import { View, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../ui/Text';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/colors';
-import { getRunHeroes, type EnrichmentRun } from '../../../lib/db/catalogHealth';
+import {
+  getRunHeroes,
+  type EnrichmentRun,
+  type RunHistoryPage,
+} from '../../../lib/db/catalogHealth';
 import { relTime, runStatusColor, runSourceChip, runTypeLabel, dayKey, dayLabel } from './format';
-import { Chip, StatTile, LoadMore, EmptyState } from './ui';
+import { Chip, StatTile, LoadMore, EmptyState, LoadFailed, Loaded, type Load } from './ui';
+import { SkRows, SkTiles } from './skeletons';
 
 // Lazy-loaded list of the heroes a run touched (per-run audit). Click to open.
 function RunHeroes({ runId }: { runId: number }) {
   const router = useRouter();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['runHeroes', runId],
     queryFn: () => getRunHeroes(runId),
     staleTime: 60_000,
   });
-  if (isLoading)
-    return <ActivityIndicator size="small" color={COLORS.orange} style={{ marginVertical: 10 }} />;
+  if (isLoading) return <SkRows n={2} thumb={false} />;
+  if (isError)
+    return <LoadFailed inPanel what="this run’s heroes" onRetry={() => void refetch()} />;
   if (!data || data.length === 0) {
     return <Text style={styles.runHeroesEmpty}>No per-hero audit recorded for this run.</Text>;
   }
@@ -148,23 +154,45 @@ function RunItem({ run: r, narrow, open }: { run: EnrichmentRun; narrow: boolean
 }
 
 export function RunHistory({
+  load,
+  ...rest
+}: {
+  load: Load<RunHistoryPage>;
+  narrow: boolean;
+  fetching: boolean;
+  onLoadMore: () => void;
+}) {
+  return (
+    <Loaded
+      load={load}
+      what="the run history"
+      skeleton={
+        <View style={styles.loading}>
+          <SkTiles n={4} />
+          <SkRows n={8} thumb={false} />
+        </View>
+      }
+    >
+      {({ runs, total }) => <RunList runs={runs} total={total} {...rest} />}
+    </Loaded>
+  );
+}
+
+function RunList({
   runs,
   total,
   narrow,
-  loading,
   fetching,
   onLoadMore,
 }: {
   runs: EnrichmentRun[];
   total: number;
   narrow: boolean;
-  loading: boolean;
   fetching: boolean;
   onLoadMore: () => void;
 }) {
-  if (loading) return <ActivityIndicator color={COLORS.orange} style={{ marginTop: 16 }} />;
   if (runs.length === 0) {
-    return <EmptyState text="No runs logged yet — hit “Run batch · 25”." />;
+    return <EmptyState text="No runs logged yet — start one from Enrich." />;
   }
 
   // KPI summary over the loaded window.
@@ -195,21 +223,25 @@ export function RunHistory({
     <>
       <View style={styles.kpiRow}>
         <StatTile
+          ofFour
           label={`Enriched · last ${runs.length}`}
           value={winDone.toLocaleString()}
           tint={COLORS.green}
         />
         <StatTile
+          ofFour
           label="Failed"
           value={winFailed.toLocaleString()}
           tint={winFailed ? COLORS.red : COLORS.grey}
         />
         <StatTile
+          ofFour
           label="Success rate"
           value={`${successRate}%`}
           tint={successRate >= 95 ? COLORS.green : successRate >= 80 ? COLORS.yellow : COLORS.red}
         />
         <StatTile
+          ofFour
           label="Throughput"
           value={throughput > 0 ? `${throughput}/min` : '—'}
           tint={COLORS.navy}
@@ -258,6 +290,7 @@ export function RunHistory({
 }
 
 const styles = StyleSheet.create({
+  loading: { gap: 14 },
   // KPI summary row (tiles are the shared <StatTile>)
   kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4, marginBottom: 4 },
 
@@ -364,8 +397,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.grey,
   },
-  runCardStats: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  runStatCell: { alignItems: 'center', gap: 1, minWidth: 48 },
+  runCardStats: { flexDirection: 'row', gap: 8 },
+  runStatCell: { flex: 1, minWidth: 0, gap: 1 },
   runStatValue: { fontFamily: 'Flame-Regular', fontSize: 19, lineHeight: 21 },
   runStatLabel: {
     fontFamily: 'Nunito_700Bold',

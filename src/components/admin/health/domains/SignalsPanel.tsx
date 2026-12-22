@@ -18,9 +18,13 @@ import { useQuery } from '@tanstack/react-query';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { COLORS } from '../../../../constants/colors';
-import { Button, EmptyState } from '../ui';
+import { LABEL } from '../../../../design/type';
+import { Bento } from '../Bento';
+import { Panel } from '../Panel';
+import { SkRows } from '../skeletons';
+import { Button, EmptyState, Loaded, toLoad } from '../ui';
 import { InfoTip } from '../InfoTip';
-import { relTime } from '../format';
+import { DENSITY, relTime } from '../format';
 import {
   getEventsHealth,
   setEventApproval,
@@ -138,14 +142,14 @@ function ChannelRow({ c }: { c: ChannelHealth }) {
   );
 }
 
-export function SignalsPanel() {
+export function SignalsPanel({ narrow }: { narrow: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [actionErr, setActionErr] = useState<string | null>(null);
 
   // React Query rather than useEffect + setState: it is this repo's standard
   // data layer, and the effect form trips react-hooks/set-state-in-effect, which
   // the lint ratchet has no budget left for.
-  const { data, error, refetch } = useQuery({
+  const healthQ = useQuery({
     queryKey: ['admin-events-health'],
     queryFn: getEventsHealth,
     // Detector state moves every 30 minutes; the panel is read while deciding
@@ -157,7 +161,7 @@ export function SignalsPanel() {
     setBusy(slug);
     try {
       await setEventApproval(slug, approval);
-      await refetch();
+      await healthQ.refetch();
       setActionErr(null);
     } catch (e) {
       setActionErr(e instanceof Error ? e.message : 'Could not update.');
@@ -166,97 +170,104 @@ export function SignalsPanel() {
     }
   };
 
-  const err = actionErr ?? (error instanceof Error ? error.message : null);
-  if (err) return <EmptyState text={err} />;
-  if (!data) return <EmptyState text="Loading signals…" />;
-
-  const quietChannels = data.channels.filter((c) => {
+  const load = toLoad(healthQ);
+  const quiet = healthQ.data?.channels.filter((c) => {
     const q = ageMs(c.lastVideoAt);
     return q === null || q > CHANNEL_QUIET_MS;
   }).length;
 
   return (
-    <View style={styles.stack}>
-      <View style={styles.head}>
-        <Text style={styles.title}>Watched events</Text>
-        <InfoTip
-          text="Detected from Wikipedia readership, not a calendar. A live verdict publishes itself — approval is a veto, not a prerequisite — so this list is where you see what is about to appear."
-          size={13}
-        />
-      </View>
-      {data.events.length === 0 ? (
-        <EmptyState text="No watched events." />
-      ) : (
-        data.events.map((e) => (
-          <EventRow
-            key={e.slug}
-            e={e}
-            busy={busy}
-            onReject={(s) => setApproval(s, 'rejected')}
-            onAllow={(s) => setApproval(s, 'approved')}
-          />
-        ))
-      )}
+    <Bento.Row narrow={narrow} align="start">
+      <Panel
+        title="Watched events"
+        hint="What the site has noticed people reading about"
+        style={styles.main}
+        action={
+          <InfoTip text="Detected from Wikipedia readership, not a calendar. A live verdict publishes itself — approval is a veto, not a prerequisite — so this list is where you see what is about to appear." />
+        }
+      >
+        {actionErr ? <Text style={styles.error}>{actionErr}</Text> : null}
+        <Loaded load={load} what="the watched events" skeleton={<SkRows n={8} thumb={false} />}>
+          {({ events }) =>
+            events.length === 0 ? (
+              <EmptyState text="No watched events." />
+            ) : (
+              events.map((e) => (
+                <EventRow
+                  key={e.slug}
+                  e={e}
+                  busy={busy}
+                  onReject={(s) => setApproval(s, 'rejected')}
+                  onAllow={(s) => setApproval(s, 'approved')}
+                />
+              ))
+            )
+          }
+        </Loaded>
+      </Panel>
 
-      <View style={styles.head}>
-        <Text style={styles.title}>Channels</Text>
-        <Text style={styles.count}>
-          {quietChannels > 0 ? `${quietChannels} quiet` : 'all active'}
-        </Text>
-        <InfoTip
-          text="Official studio feeds, read hourly over YouTube RSS. Quiet is not the same as broken — but a feed that has said nothing for a fortnight is worth a look."
-          size={13}
-        />
+      <View style={styles.side}>
+        <Panel
+          title="Channels"
+          hint={
+            quiet === undefined
+              ? 'Official studio video feeds'
+              : quiet > 0
+                ? `Official studio video feeds · ${quiet} quiet`
+                : 'Official studio video feeds · all active'
+          }
+          action={
+            <InfoTip text="Official studio feeds, read hourly over YouTube RSS. Quiet is not the same as broken — but a feed that has said nothing for a fortnight is worth a look." />
+          }
+        >
+          <Loaded load={load} what="the channels" skeleton={<SkRows n={5} thumb={false} />}>
+            {({ channels }) => channels.map((c) => <ChannelRow key={c.id} c={c} />)}
+          </Loaded>
+        </Panel>
+        <Panel
+          title="Archived editions"
+          hint="Past events, kept as they were"
+          action={
+            <InfoTip text="Frozen while an event is live, because watched_events is overwritten every 30 minutes. If this list stops growing during a detected event, the freeze has stopped working — and that data cannot be recovered later." />
+          }
+        >
+          <Loaded load={load} what="the archive" skeleton={<SkRows n={3} thumb={false} />}>
+            {({ editions }) =>
+              editions.length === 0 ? (
+                <EmptyState text="Nothing archived yet." />
+              ) : (
+                editions.map((e) => (
+                  <View key={`${e.slug}-${e.editionSlug}`} style={styles.row}>
+                    <View style={[styles.dot, { backgroundColor: COLORS.green }]} />
+                    <View style={styles.info}>
+                      <Text style={styles.name} numberOfLines={1}>
+                        {e.headline} {e.editionSlug}
+                      </Text>
+                      <Text style={styles.meta} numberOfLines={1}>
+                        {[
+                          e.spikeRatio !== null ? `${e.spikeRatio}×` : null,
+                          `${e.movers} moved`,
+                          e.frozenAt ? `frozen ${relTime(e.frozenAt)}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join('  ·  ')}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              )
+            }
+          </Loaded>
+        </Panel>
       </View>
-      {data.channels.map((c) => (
-        <ChannelRow key={c.id} c={c} />
-      ))}
-
-      <View style={styles.head}>
-        <Text style={styles.title}>Archived editions</Text>
-        <InfoTip
-          text="Frozen while an event is live, because watched_events is overwritten every 30 minutes. If this list stops growing during a detected event, the freeze has stopped working — and that data cannot be recovered later."
-          size={13}
-        />
-      </View>
-      {data.editions.length === 0 ? (
-        <EmptyState text="Nothing archived yet." />
-      ) : (
-        data.editions.map((e) => (
-          <View key={`${e.slug}-${e.editionSlug}`} style={styles.row}>
-            <View style={[styles.dot, { backgroundColor: COLORS.green }]} />
-            <View style={styles.info}>
-              <Text style={styles.name} numberOfLines={1}>
-                {e.headline} {e.editionSlug}
-              </Text>
-              <Text style={styles.meta} numberOfLines={1}>
-                {[
-                  e.spikeRatio !== null ? `${e.spikeRatio}×` : null,
-                  `${e.movers} moved`,
-                  e.frozenAt ? `frozen ${relTime(e.frozenAt)}` : null,
-                ]
-                  .filter(Boolean)
-                  .join('  ·  ')}
-              </Text>
-            </View>
-          </View>
-        ))
-      )}
-    </View>
+    </Bento.Row>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 2 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, marginBottom: 4 },
-  title: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 11,
-    letterSpacing: 0.5,
-    color: COLORS.grey,
-    textTransform: 'uppercase',
-  },
-  count: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey },
+  main: { flex: 1.3 },
+  side: { flex: 1, minWidth: 0, gap: DENSITY.gap },
+  error: { ...LABEL.md, color: COLORS.red, marginBottom: 8 },
   wrap: { borderBottomWidth: 1, borderBottomColor: 'rgba(41,60,67,0.06)' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   dot: { width: 8, height: 8, borderRadius: 8 },

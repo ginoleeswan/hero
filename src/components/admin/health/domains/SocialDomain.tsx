@@ -10,7 +10,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Panel } from '../Panel';
-import { CardGrid, PillGroup } from '../ui';
+import { CardGrid, EmptyState, LoadFailed, PillGroup } from '../ui';
+import {
+  matchesPostFilter,
+  postFilterOptions,
+  type PostFilter,
+} from '../../../../lib/social/postFilters';
 import { CC } from '../format';
 import { SkRows } from '../skeletons';
 import { COLORS } from '../../../../constants/colors';
@@ -42,9 +47,6 @@ function batchLabel(batch: string): string {
   return batch;
 }
 
-type Filter =
-  'all' | 'matchup' | 'ranking' | 'guess' | 'fact' | 'lore' | 'brand' | 'reel' | 'carousel';
-
 // The tab is organized by JOB, not by batch: Queue = what do I post now,
 // Boost = what can I put money behind, Library = browse everything.
 type PubView = 'queue' | 'boost' | 'library';
@@ -64,18 +66,6 @@ function batchPriority(b: string): number {
   if (b.startsWith('week-')) return 3;
   return 4;
 }
-
-const FILTER_OPTIONS: { label: string; value: Filter }[] = [
-  { label: 'All', value: 'all' },
-  { label: 'Matchup', value: 'matchup' },
-  { label: 'Ranking', value: 'ranking' },
-  { label: 'Guess', value: 'guess' },
-  { label: 'Fact', value: 'fact' },
-  { label: 'Lore', value: 'lore' },
-  { label: 'Brand', value: 'brand' },
-  { label: 'Reels', value: 'reel' },
-  { label: 'Carousels', value: 'carousel' },
-];
 
 // Cloudinary's fl_attachment flag turns a delivery URL into a download
 // (Content-Disposition: attachment) — lets "Save all" fetch every slide/reel
@@ -664,7 +654,7 @@ export function SocialDomain() {
   // Boosting rules are reference material — collapsed by default so the queue
   // (the actual work) leads the lane.
   const [rulesOpen, setRulesOpen] = useState(false);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<PostFilter>('all');
   const [view, setView] = useState<PubView>('queue');
   // Per-batch collapse; fully-posted batches start collapsed (see render).
   const [openBatches, setOpenBatches] = useState<Record<string, boolean>>({});
@@ -695,19 +685,11 @@ export function SocialDomain() {
     qc.invalidateQueries({ queryKey: ['socialPosts'] });
   };
 
-  const matches = (p: SocialPost) =>
-    filter === 'all'
-      ? true
-      : filter === 'reel'
-        ? p.media_type === 'video'
-        : filter === 'carousel'
-          ? p.media_type !== 'video'
-          : p.angle === filter;
-
   // Memoised because `?? []` builds a NEW array every render, which made the
   // useMemo below it recompute on every render — the memo was doing nothing.
   const allPosts = useMemo(() => postsQ.data ?? [], [postsQ.data]);
-  const posts = allPosts.filter(matches);
+  const posts = allPosts.filter((p) => matchesPostFilter(p, filter));
+  const filterOptions = useMemo(() => postFilterOptions(allPosts), [allPosts]);
   const batches = [...new Set(posts.map((p) => p.batch))].sort(
     (a, b) => batchPriority(a) - batchPriority(b) || b.localeCompare(a),
   );
@@ -786,13 +768,20 @@ export function SocialDomain() {
     </Panel>
   );
 
-  const batchPanel = (batch: string, group: SocialPost[], title?: string) => {
+  // `openByDefault`: a filter asks for specific posts, so a finished batch that
+  // holds some of them opens instead of hiding the answer behind "Show".
+  const batchPanel = (
+    batch: string,
+    group: SocialPost[],
+    title?: string,
+    openByDefault = false,
+  ) => {
     const sorted = [...group].sort(
       (a, b) => Number(!!a.posted_at) - Number(!!b.posted_at) || a.ord - b.ord,
     );
     const done = sorted.filter((p) => p.posted_at).length;
     const allDone = done === sorted.length;
-    const open = openBatches[batch] ?? !allDone;
+    const open = openBatches[batch] ?? (openByDefault || !allDone);
     return (
       <Panel
         key={batch}
@@ -994,21 +983,24 @@ export function SocialDomain() {
   const libraryView = (
     <>
       <PillGroup
-        options={FILTER_OPTIONS}
+        label="Filter posts"
+        options={filterOptions}
         value={filter}
         onChange={setFilter}
         variant="solid"
         style={styles.filterRow}
       />
       {posts.length === 0 ? (
-        <Panel title="Library" hint="No posts match this filter">
-          <Text style={styles.empty}>Try a different chip above.</Text>
+        <Panel title="Library">
+          <EmptyState text="No posts match this filter." />
         </Panel>
       ) : (
         batches.map((batch) =>
           batchPanel(
             batch,
             posts.filter((p) => p.batch === batch),
+            undefined,
+            filter !== 'all',
           ),
         )
       )}
@@ -1020,6 +1012,10 @@ export function SocialDomain() {
       {postsQ.isLoading ? (
         <Panel title="Social queue">
           <SkRows n={4} />
+        </Panel>
+      ) : postsQ.isError && allPosts.length === 0 ? (
+        <Panel title="Social queue">
+          <LoadFailed inPanel what="your posts" onRetry={() => void postsQ.refetch()} />
         </Panel>
       ) : allPosts.length === 0 ? (
         <Panel
@@ -1056,7 +1052,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   viewHint: {
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: 'Nunito_700Bold',
     fontSize: 12.5,
     color: 'rgba(245,235,220,0.6)',
     marginBottom: 10,
@@ -1087,7 +1083,7 @@ const styles = StyleSheet.create({
   },
   streakMeta: { alignItems: 'flex-end', gap: 1 },
   streakText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.navy },
-  streakSub: { fontFamily: 'Nunito_600SemiBold', fontSize: 12, color: 'rgba(41,60,67,0.55)' },
+  streakSub: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: 'rgba(41,60,67,0.55)' },
   queueMain: { flexGrow: 2, flexBasis: 560, minWidth: 320 },
   queueRail: { flexGrow: 1, flexBasis: 300, minWidth: 280 },
   // RN defaults flexShrink to 0, so the desktop flexBasis (560/300) would refuse
@@ -1134,7 +1130,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   todayCaptionText: {
-    fontFamily: 'Nunito_600SemiBold',
+    fontFamily: 'Nunito_700Bold',
     fontSize: 13,
     lineHeight: 19,
     color: 'rgba(41,60,67,0.62)',
@@ -1233,7 +1229,7 @@ const styles = StyleSheet.create({
   weekThumb: { width: '100%', height: '100%' },
   weekMeta: { flex: 1, gap: 1 },
   weekTitle: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: COLORS.navy },
-  weekWhere: { fontFamily: 'Nunito_600SemiBold', fontSize: 11.5, color: 'rgba(41,60,67,0.5)' },
+  weekWhere: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: 'rgba(41,60,67,0.5)' },
   dayLaneDotInline: { width: 9, height: 9, borderRadius: 5 },
   resultBtn: {
     borderRadius: 999,

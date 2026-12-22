@@ -12,7 +12,7 @@ import { ActivityFeed } from './overview/ActivityFeed';
 import { eventToFeedItem } from './overview/feed';
 import { useActivityHistory } from '../../../../hooks/useActivityHistory';
 import type { ActivityFilter } from '../../../../lib/db/activityFeed';
-import { TrafficSkeleton } from '../skeletons';
+import { SkRows } from '../skeletons';
 
 const KINDS: { label: string; value: ActivityFilter }[] = [
   { label: 'All', value: 'all' },
@@ -32,35 +32,44 @@ export function ActivityHistoryDomain({
 }) {
   const history = useActivityHistory({ kind, live: true });
 
-  if (history.loading && history.items.length === 0) {
-    return <TrafficSkeleton narrow={narrow} />;
-  }
-  if (history.unavailable) {
-    return <LoadFailed what="the activity history" onRetry={() => void history.refetch()} />;
-  }
-
   const items = history.items.map(eventToFeedItem);
   return (
     <Bento>
       <Panel
         title="Activity history"
         hint="Every page view, favourite, vote, edit and enrichment run — newest first"
-        action={<PillGroup options={KINDS} value={kind} onChange={onKindChange} />}
-      >
-        <Text style={s.count}>
-          {items.length.toLocaleString()} loaded
-          {history.hasMore ? ' · more below' : ' · end of history'}
-        </Text>
-        <View style={s.list}>
-          <ActivityFeed
-            items={items}
-            narrow={narrow}
-            dense={false}
-            hasMore={history.hasMore}
-            loadingMore={history.loadingMore}
-            onLoadMore={history.loadMore}
+        action={
+          <PillGroup
+            label="Activity kind"
+            options={KINDS}
+            value={kind}
+            onChange={onKindChange}
+            busy={history.loading}
           />
-        </View>
+        }
+      >
+        {history.loading ? (
+          <SkRows n={12} />
+        ) : history.failed || history.unavailable ? (
+          <LoadFailed inPanel what="the activity history" onRetry={() => void history.refetch()} />
+        ) : (
+          <>
+            <Text style={s.count}>
+              {items.length.toLocaleString()} loaded
+              {history.hasMore ? ' · more below' : ' · end of history'}
+            </Text>
+            <View style={s.list}>
+              <ActivityFeed
+                items={items}
+                narrow={narrow}
+                dense={false}
+                hasMore={history.hasMore}
+                loadingMore={history.loadingMore}
+                onLoadMore={history.loadMore}
+              />
+            </View>
+          </>
+        )}
       </Panel>
     </Bento>
   );

@@ -105,9 +105,11 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: '#fff' },
   body: { flex: 1, minWidth: 0, gap: 5 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // Wraps on a phone, where the figures drop below the stage's name.
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
   name: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: COLORS.black, flexShrink: 1 },
   bottleneck: {
+    flexShrink: 0,
     fontFamily: 'Nunito_700Bold',
     fontSize: 9.5,
     color: COLORS.red,
@@ -120,6 +122,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   count: {
+    flexShrink: 0,
     marginLeft: 'auto',
     fontFamily: 'Nunito_700Bold',
     fontSize: 13,

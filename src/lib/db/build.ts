@@ -84,7 +84,8 @@ export async function getRecentlyAddedHeroes(
     )
     .order('added_at', { ascending: false })
     .limit(limit);
-  if (error || !data) return [];
+  if (error) throw new Error(error.message);
+  if (!data) return [];
   return (data as (HeroRow & { added_at: string })[]).map((h) => ({
     id: h.id,
     name: h.name,
@@ -117,7 +118,8 @@ export const stepEnrich = (id: string) =>
  *  are mostly already enriched, so it returned far fewer than asked — e.g. 1 of 25.) */
 export async function getPendingBuildIds(limit = 25): Promise<string[]> {
   const { data, error } = await supabase.rpc('get_pending_build_ids', { p_limit: limit });
-  if (error || !data) return [];
+  if (error) throw new Error(error.message);
+  if (!data) return [];
   return data as string[];
 }
 

@@ -1,7 +1,7 @@
 // Sources — one place to see what each external provider contributes to the
 // catalogue and how healthy its link is. The app's data spine is source-agnostic
 // (internal id = identity; each source id is an attribute), so this reads each
-// source's coverage + status side by side. A no-scroll dashboard (fills the view).
+// source's coverage + status side by side.
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import { Panel } from '../Panel';
 import { pct } from '../format';
 import type { SourceCoverage } from '../../../../lib/db/catalogHealth';
 import { SourcesSkeleton } from '../skeletons';
+import { LoadFailed } from '../ui';
 
 function Stat({ value, label, tint }: { value: number | string; label: string; tint?: string }) {
   return (
@@ -73,20 +74,21 @@ function SourceCard({
 
 export function SourcesDomain({
   cov,
-  loading,
+  failed,
+  onRetry,
   narrow,
 }: {
   cov: SourceCoverage | null | undefined;
-  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
   narrow: boolean;
 }) {
-  if (loading || !cov) {
-    return <SourcesSkeleton narrow={narrow} />;
-  }
+  if (failed) return <LoadFailed what="the source totals" onRetry={onRetry} />;
+  if (!cov) return <SourcesSkeleton narrow={narrow} />;
   const total = cov.total;
   return (
-    <Bento fill={!narrow}>
-      <Bento.Row narrow={narrow} fill>
+    <Bento>
+      <Bento.Row narrow={narrow}>
         <SourceCard
           icon="flash-outline"
           name="SuperheroAPI"
@@ -118,7 +120,7 @@ export function SourcesDomain({
         </SourceCard>
       </Bento.Row>
 
-      <Bento.Row narrow={narrow} fill>
+      <Bento.Row narrow={narrow}>
         <SourceCard
           icon="git-network-outline"
           name="Wikidata"

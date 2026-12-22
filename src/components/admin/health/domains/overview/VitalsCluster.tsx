@@ -5,12 +5,14 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../../constants/colors';
+import { SkLine } from '../../skeletons';
 import { CC, healthColor } from '../../format';
 
 export interface Vital {
   key: string;
   label: string;
-  value: string;
+  /** Null while it is loading. */
+  value: string | null;
   icon: keyof typeof Ionicons.glyphMap;
   tint?: string;
   /** Optional delta chip, e.g. "+18%". */
@@ -21,9 +23,13 @@ export interface Vital {
 function VitalTile({ v }: { v: Vital }) {
   return (
     <Pressable
-      style={styles.tile}
+      style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.tile,
+        hovered && styles.tileHover,
+      ]}
       onPress={v.onPress}
-      accessibilityLabel={`${v.label}: ${v.value}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${v.label}: ${v.value ?? 'loading'}`}
     >
       <View style={styles.head}>
         <Ionicons name={v.icon} size={13} color={v.tint ?? COLORS.navy} />
@@ -32,10 +38,14 @@ function VitalTile({ v }: { v: Vital }) {
         </Text>
       </View>
       <View style={styles.valueRow}>
-        <Text style={[styles.value, v.tint ? { color: v.tint } : null]} numberOfLines={1}>
-          {v.value}
-        </Text>
-        {v.delta ? (
+        {v.value === null ? (
+          <SkLine w={64} h={20} style={styles.valueLoading} />
+        ) : (
+          <Text style={[styles.value, v.tint ? { color: v.tint } : null]} numberOfLines={1}>
+            {v.value}
+          </Text>
+        )}
+        {v.value !== null && v.delta ? (
           <View style={[styles.delta, v.delta.up ? styles.up : styles.down]}>
             <Ionicons
               name={v.delta.up ? 'caret-up' : 'caret-down'}
@@ -82,11 +92,14 @@ const styles = StyleSheet.create({
     gap: 6,
     boxShadow: CC.cardShadow,
   } as object,
+  tileHover: { borderColor: COLORS.orange },
+  // As tall as the number that replaces it.
+  valueLoading: { marginVertical: 5 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: {
     flex: 1,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 10.5,
+    fontSize: 11,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
     color: COLORS.grey,

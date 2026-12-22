@@ -1,11 +1,14 @@
 // Command-center domain: schedule & manage Explore's editorial campaigns
 // (premieres, events, launches). List + create/edit form + delete, all through
 // the is_admin-gated RPCs. Web-only, like the rest of the command center.
-import { useState } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { useRef, useState } from 'react';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../../../ui/Text';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ConfirmSheet, type ConfirmRequest } from '../../../ui/ConfirmSheet';
+import { Bento } from '../Bento';
 import { Panel } from '../Panel';
+import { Button, EmptyState, Loaded, PillGroup, toLoad } from '../ui';
 import { SkRows } from '../skeletons';
 import { COLORS } from '../../../../constants/colors';
 import {
@@ -52,6 +55,12 @@ const STATUS_COLOR: Record<CampaignStatus, string> = {
   ended: COLORS.grey,
 };
 
+const TARGETS: { label: string; value: TargetType }[] = [
+  { label: 'Franchise', value: 'franchise' },
+  { label: 'Film or show', value: 'title' },
+  { label: 'Heroes', value: 'heroes' },
+];
+
 const TARGET_HINT: Record<TargetType, string> = {
   franchise: 'Franchise name, e.g. "The Boys"',
   title: 'Title id, e.g. "tmdb:454639"',
@@ -64,6 +73,9 @@ export function CampaignsDomain() {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [asking, setAsking] = useState<ConfirmRequest | null>(null);
+  const formRef = useRef<View>(null);
+  const narrow = useWindowDimensions().width < 760;
 
   const set =
     <K extends keyof FormState>(k: K) =>
@@ -90,6 +102,11 @@ export function CampaignsDomain() {
             : (c.franchise ?? ''),
     });
     setErr(null);
+    // On a phone the form is above the list, usually out of sight.
+    (formRef.current as unknown as HTMLElement | null)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+    });
   };
 
   const save = async () => {
@@ -141,164 +158,192 @@ export function CampaignsDomain() {
     }
   };
 
-  const campaigns = campaignsQ.data ?? [];
+  const live = campaignsQ.data?.filter((c) => campaignStatus(c) === 'live').length ?? 0;
 
   return (
-    <View style={s.wrap}>
-      <Panel
-        title={form.id ? 'Edit campaign' : 'New campaign'}
-        hint="Schedule an editorial moment — it surfaces at the top of Explore while live."
-      >
-        <View style={s.formGrid}>
-          <Field
-            label="Label (eyebrow)"
-            value={form.label}
-            onChange={set('label')}
-            placeholder="In Theaters Now"
-          />
-          <Field
-            label="Headline"
-            value={form.headline}
-            onChange={set('headline')}
-            placeholder="Masters of the Universe"
-          />
-        </View>
-        <Field
-          label="Blurb (optional)"
-          value={form.blurb}
-          onChange={set('blurb')}
-          placeholder="One-line description"
-        />
-        <View style={s.formGrid}>
-          <Field
-            label="Accent (hex)"
-            value={form.accent}
-            onChange={set('accent')}
-            placeholder="#E77333"
-          />
-          <Field
-            label="Priority"
-            value={form.priority}
-            onChange={set('priority')}
-            placeholder="0"
-          />
-        </View>
-        <View style={s.formGrid}>
-          <Field
-            label="Start date (optional)"
-            value={form.startsAt}
-            onChange={set('startsAt')}
-            placeholder="YYYY-MM-DD"
-          />
-          <Field
-            label="End date"
-            value={form.endsAt}
-            onChange={set('endsAt')}
-            placeholder="YYYY-MM-DD"
-          />
-        </View>
-
-        <Text style={s.fieldLabel}>Target</Text>
-        <View style={s.targetRow}>
-          {(['franchise', 'title', 'heroes'] as TargetType[]).map((t) => (
-            <Pressable
-              key={t}
-              onPress={() => setForm((f) => ({ ...f, targetType: t }))}
-              style={[s.chip, form.targetType === t && s.chipOn] as object}
-            >
-              <Text style={[s.chipText, form.targetType === t && s.chipTextOn] as object}>{t}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Field
-          label=""
-          value={form.targetValue}
-          onChange={set('targetValue')}
-          placeholder={TARGET_HINT[form.targetType]}
-        />
-
-        {!!err && <Text style={s.err}>{err}</Text>}
-
-        <View style={s.actions}>
-          <Pressable onPress={save} disabled={saving} style={[s.btn, s.btnPrimary] as object}>
-            <Text style={s.btnPrimaryText}>
-              {saving ? 'Saving…' : form.id ? 'Update campaign' : 'Create campaign'}
-            </Text>
-          </Pressable>
-          {form.id && (
-            <Pressable onPress={() => setForm(EMPTY)} style={s.btn as object}>
-              <Text style={s.btnText}>Cancel edit</Text>
-            </Pressable>
-          )}
-        </View>
-      </Panel>
-
-      <Panel title="Campaigns" hint={`${campaigns.length} total`}>
-        {campaignsQ.isLoading ? (
-          <SkRows n={4} thumb={false} />
-        ) : campaigns.length === 0 ? (
-          <Text style={s.muted}>No campaigns yet — create one above.</Text>
-        ) : (
-          <View style={{ gap: 8 }}>
-            {campaigns.map((c) => {
-              const status = campaignStatus(c);
-              const target = c.hero_ids?.length
-                ? `${c.hero_ids.length} heroes`
-                : c.title_id
-                  ? `title ${c.title_id}`
-                  : c.franchise
-                    ? c.franchise
-                    : '—';
-              return (
-                <View key={c.id} style={s.row}>
-                  <View style={[s.statusDot, { backgroundColor: STATUS_COLOR[status] }]} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.rowTitle} numberOfLines={1}>
-                      {c.headline}
-                      <Text style={s.rowMeta}>{`   ·   ${c.label}`}</Text>
-                    </Text>
-                    <Text style={s.rowSub} numberOfLines={1}>
-                      {`${status.toUpperCase()} · P${c.priority} · ${target} · ends ${c.ends_at.slice(0, 10)}`}
-                    </Text>
-                  </View>
-                  <Pressable onPress={() => editRow(c)} style={s.smallBtn as object}>
-                    <Text style={s.smallBtnText}>Edit</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => remove(c.id)}
-                    style={[s.smallBtn, s.smallBtnDanger] as object}
-                  >
-                    <Text style={[s.smallBtnText, { color: COLORS.red }] as object}>Delete</Text>
-                  </Pressable>
-                </View>
-              );
-            })}
+    <Bento.Row narrow={narrow} align="start">
+      <View ref={formRef} style={s.col}>
+        <Panel
+          title={form.id ? 'Edit campaign' : 'New campaign'}
+          hint="Schedule an editorial moment — it surfaces at the top of Explore while live."
+        >
+          <View style={s.formGrid}>
+            <Field
+              inRow
+              label="Label (eyebrow)"
+              value={form.label}
+              onChange={set('label')}
+              placeholder="In Theaters Now"
+            />
+            <Field
+              inRow
+              label="Headline"
+              value={form.headline}
+              onChange={set('headline')}
+              placeholder="Masters of the Universe"
+            />
           </View>
-        )}
+          <Field
+            label="Blurb (optional)"
+            value={form.blurb}
+            onChange={set('blurb')}
+            placeholder="One-line description"
+          />
+          <View style={s.formGrid}>
+            <Field
+              inRow
+              label="Accent (hex)"
+              value={form.accent}
+              onChange={set('accent')}
+              placeholder="#E77333"
+            />
+            <Field
+              inRow
+              label="Priority"
+              value={form.priority}
+              onChange={set('priority')}
+              placeholder="0"
+            />
+          </View>
+          <View style={s.formGrid}>
+            <Field
+              inRow
+              label="Start date (optional)"
+              value={form.startsAt}
+              onChange={set('startsAt')}
+              placeholder="YYYY-MM-DD"
+            />
+            <Field
+              inRow
+              label="End date"
+              value={form.endsAt}
+              onChange={set('endsAt')}
+              placeholder="YYYY-MM-DD"
+            />
+          </View>
+
+          <View style={s.target}>
+            <Text style={s.fieldLabel}>What it points at</Text>
+            <PillGroup
+              label="What it points at"
+              options={TARGETS}
+              value={form.targetType}
+              onChange={(t) => setForm((f) => ({ ...f, targetType: t }))}
+            />
+          </View>
+          <Field
+            label={TARGETS.find((t) => t.value === form.targetType)?.label ?? ''}
+            value={form.targetValue}
+            onChange={set('targetValue')}
+            placeholder={TARGET_HINT[form.targetType]}
+          />
+
+          {!!err && <Text style={s.err}>{err}</Text>}
+
+          <View style={s.actions}>
+            <Button
+              tone="primary"
+              label={saving ? 'Saving…' : form.id ? 'Update campaign' : 'Create campaign'}
+              loading={saving}
+              onPress={save}
+            />
+            {form.id ? <Button label="Cancel edit" onPress={() => setForm(EMPTY)} /> : null}
+          </View>
+        </Panel>
+      </View>
+
+      <Panel
+        title="Campaigns"
+        hint={campaignsQ.data ? `${campaignsQ.data.length} in all · ${live} live now` : undefined}
+        style={s.col}
+      >
+        <Loaded
+          load={toLoad(campaignsQ)}
+          what="the campaigns"
+          skeleton={<SkRows n={4} thumb={false} />}
+        >
+          {(campaigns) =>
+            campaigns.length === 0 ? (
+              <EmptyState text="No campaigns yet — create your first one with the form." />
+            ) : (
+              <View>
+                {campaigns.map((c) => {
+                  const status = campaignStatus(c);
+                  const target = c.hero_ids?.length
+                    ? `${c.hero_ids.length} heroes`
+                    : c.title_id
+                      ? `title ${c.title_id}`
+                      : c.franchise
+                        ? c.franchise
+                        : '—';
+                  return (
+                    <View key={c.id} style={s.row}>
+                      <View style={[s.statusDot, { backgroundColor: STATUS_COLOR[status] }]} />
+                      <View style={s.rowMain}>
+                        <Text style={s.rowTitle} numberOfLines={1}>
+                          {c.headline}
+                          <Text style={s.rowMeta}>{`   ·   ${c.label}`}</Text>
+                        </Text>
+                        <Text style={s.rowSub} numberOfLines={1}>
+                          {`${status.toUpperCase()} · P${c.priority} · ${target} · ends ${c.ends_at.slice(0, 10)}`}
+                        </Text>
+                      </View>
+                      <Button
+                        size="sm"
+                        label="Edit"
+                        accessibilityLabel={`Edit ${c.headline}`}
+                        onPress={() => editRow(c)}
+                      />
+                      <Button
+                        size="sm"
+                        icon="trash-outline"
+                        label="Delete"
+                        accessibilityLabel={`Delete ${c.headline}`}
+                        onPress={() =>
+                          setAsking({
+                            title: 'Delete this campaign?',
+                            message: `“${c.headline}” will be removed for good. If it is live, it leaves Explore straight away.`,
+                            confirmLabel: 'Delete',
+                            onConfirm: () => void remove(c.id),
+                          })
+                        }
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+            )
+          }
+        </Loaded>
       </Panel>
-    </View>
+      <ConfirmSheet request={asking} onClose={() => setAsking(null)} />
+    </Bento.Row>
   );
 }
 
 function Field({
+  inRow,
   label,
   value,
   onChange,
   placeholder,
 }: {
+  /** Shares its line with another field. */
+  inRow?: boolean;
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
 }) {
   return (
-    <View style={{ flex: 1, gap: 4 }}>
+    <View style={inRow ? s.fieldInRow : s.field}>
       {!!label && <Text style={s.fieldLabel}>{label}</Text>}
       <TextInput
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
         placeholderTextColor={COLORS.grey}
+        accessibilityLabel={label}
         style={s.input as object}
       />
     </View>
@@ -306,15 +351,19 @@ function Field({
 }
 
 const s = StyleSheet.create({
-  wrap: { gap: 14 },
-  formGrid: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  col: { flex: 1, minWidth: 0 },
+  field: { gap: 5, marginBottom: 14 },
+  // Side by side until there is no longer 180pt for each.
+  fieldInRow: { flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: 5, marginBottom: 14 },
+  target: { gap: 8, marginBottom: 14, alignItems: 'flex-start' },
+  rowMain: { flex: 1, minWidth: 0 },
+  formGrid: { flexDirection: 'row', columnGap: 12, flexWrap: 'wrap' },
   fieldLabel: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: COLORS.grey,
-    marginTop: 8,
   },
   input: {
     backgroundColor: '#f5efe3',
@@ -326,49 +375,19 @@ const s = StyleSheet.create({
     fontFamily: 'Nunito_400Regular',
     fontSize: 13,
     color: COLORS.black,
-    marginTop: 4,
   } as object,
-  targetRow: { flexDirection: 'row', gap: 8, marginTop: 6 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: '#efe6d6',
-    cursor: 'pointer',
-  } as object,
-  chipOn: { backgroundColor: COLORS.navy } as object,
-  chipText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 12,
-    color: COLORS.navy,
-    textTransform: 'capitalize',
-  },
-  chipTextOn: { color: COLORS.beige } as object,
   err: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.red, marginTop: 10 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  btn: {
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: '#efe6d6',
-    cursor: 'pointer',
-  } as object,
-  btnText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.navy },
-  btnPrimary: { backgroundColor: COLORS.orange } as object,
-  btnPrimaryText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: '#fff' },
-  muted: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: COLORS.grey, paddingVertical: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(41,60,67,0.06)',
+  },
   statusDot: { width: 9, height: 9, borderRadius: 5 },
   rowTitle: { fontFamily: 'Flame-Regular', fontSize: 15, color: COLORS.black },
   rowMeta: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.grey },
   rowSub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey, marginTop: 1 },
-  smallBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 7,
-    backgroundColor: '#efe6d6',
-    cursor: 'pointer',
-  } as object,
-  smallBtnDanger: { backgroundColor: COLORS.red + '14' } as object,
-  smallBtnText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
 });

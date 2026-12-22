@@ -11,7 +11,7 @@ import { useRouter } from 'expo-router';
 import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
-import { EmptyState, HeroThumb, PillGroup } from '../ui';
+import { EmptyState, HeroThumb } from '../ui';
 import { TrafficSkeleton } from '../skeletons';
 import { TrafficKpi, pctDelta } from './traffic/TrafficKpi';
 import { TrafficTrendChart } from './traffic/TrafficTrendChart';
@@ -23,12 +23,6 @@ import type {
   DeviceViews,
   HeroViews,
 } from '../../../../lib/db/traffic';
-
-const RANGES = [
-  { label: '7d', value: 7 },
-  { label: '28d', value: 28 },
-  { label: '90d', value: 90 },
-];
 
 // Horizontal bar-list row: label on the left, a proportional fill, value right.
 function BarRow({ label, value, max }: { label: string; value: number; max: number }) {
@@ -113,14 +107,10 @@ export function TrafficDomain({
   data,
   loading,
   narrow,
-  days,
-  onDaysChange,
 }: {
   data: TrafficOverview | null;
   loading: boolean;
   narrow: boolean;
-  days: number;
-  onDaysChange: (d: number) => void;
 }) {
   const router = useRouter();
 
@@ -191,7 +181,6 @@ export function TrafficDomain({
         hint={`Views & visitors · last ${data.rangeDays} days${
           data.bots.views > 0 ? ` · ${data.bots.views.toLocaleString()} bot views excluded` : ''
         }`}
-        action={<PillGroup options={RANGES} value={days} onChange={onDaysChange} />}
       >
         {totals.pageViews === 0 ? (
           <EmptyState text="No views recorded yet — the trend fills in daily." />

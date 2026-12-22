@@ -3,7 +3,8 @@
 // survivor, mark any genuinely-distinct same-name character as "separate", and
 // merge the rest in one click (admin_merge_heroes repoints data + deletes losers).
 // Renders nothing when the catalogue is clean.
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { View, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +12,8 @@ import { COLORS } from '../../../constants/colors';
 import { Panel } from './Panel';
 import { InfoTip } from './InfoTip';
 import { HeroThumb } from './atoms';
+import { LoadFailed } from './ui';
+import { SkRows } from './skeletons';
 import {
   listDuplicateGroups,
   mergeHeroes,
@@ -32,32 +35,22 @@ function defaultWinner(heroes: DupHero[]): string {
 }
 
 export function DuplicatesPanel({ flash, onChanged }: { flash: Flash; onChanged: () => void }) {
-  const [groups, setGroups] = useState<DupGroup[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [winner, setWinner] = useState<Record<string, string>>({});
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['duplicateGroups'],
+    queryFn: () => listDuplicateGroups(60),
+    staleTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+  const groups = q.data ?? [];
+  // Only what was changed by hand; the default is worked out from the group.
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [separate, setSeparate] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const g = await listDuplicateGroups(60);
-      setGroups(g);
-      setWinner(Object.fromEntries(g.map((grp) => [grp.name, defaultWinner(grp.heroes)])));
-      setSeparate(new Set());
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // Initial load on mount. `load` sets loading/data state internally.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
+  const winnerOf = (grp: DupGroup) => picked[grp.name] ?? defaultWinner(grp.heroes);
 
   const mergeGroup = async (grp: DupGroup) => {
-    const win = winner[grp.name];
+    const win = winnerOf(grp);
     const losers = grp.heroes.filter((h) => h.heroId !== win && !separate.has(h.heroId));
     if (!win || losers.length === 0) return;
     setBusy(grp.name);
@@ -68,7 +61,7 @@ export function DuplicatesPanel({ flash, onChanged }: { flash: Flash; onChanged:
         'success',
       );
       onChanged();
-      await load();
+      await qc.invalidateQueries({ queryKey: ['duplicateGroups'] });
     } catch (e) {
       flash(`Merge failed: ${(e as Error).message}`, 'error');
     } finally {
@@ -76,10 +69,14 @@ export function DuplicatesPanel({ flash, onChanged }: { flash: Flash; onChanged:
     }
   };
 
-  if (loading) {
+  if (!q.data) {
     return (
-      <Panel title="Possible duplicates" hint="Scanning the catalogue…">
-        <ActivityIndicator color={COLORS.orange} style={{ marginVertical: 10 }} />
+      <Panel title="Possible duplicates" hint="Same-name characters that may be one and the same">
+        {q.isLoading ? (
+          <SkRows n={3} />
+        ) : (
+          <LoadFailed inPanel what="the duplicates check" onRetry={() => void q.refetch()} />
+        )}
       </Panel>
     );
   }
@@ -95,7 +92,7 @@ export function DuplicatesPanel({ flash, onChanged }: { flash: Flash; onChanged:
     >
       <View style={styles.groups}>
         {groups.map((grp) => {
-          const win = winner[grp.name];
+          const win = winnerOf(grp);
           const toMerge = grp.heroes.filter(
             (h) => h.heroId !== win && !separate.has(h.heroId),
           ).length;
@@ -110,7 +107,7 @@ export function DuplicatesPanel({ flash, onChanged }: { flash: Flash; onChanged:
                 return (
                   <View key={h.heroId} style={styles.row}>
                     <Pressable
-                      onPress={() => setWinner((w) => ({ ...w, [grp.name]: h.heroId }))}
+                      onPress={() => setPicked((w) => ({ ...w, [grp.name]: h.heroId }))}
                       style={styles.radio}
                       accessibilityLabel={`Keep ${h.name} (${h.heroId})`}
                     >

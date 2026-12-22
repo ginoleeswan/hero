@@ -5,7 +5,7 @@
 // (docs/marketing/utm-attribution.md) so the process lives in the UI, not in
 // memory. The link builder (AdLinksPanel) has its canonical home here — the
 // Acquisition tab shows results and points back to this tab for links.
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
@@ -21,7 +21,7 @@ const STEPS: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string
   },
   {
     icon: 'link-outline',
-    title: 'Build the destination link below',
+    title: 'Build the ad link',
     body: 'Battle page for matchup creatives (it paints instantly and captures the vote); homepage otherwise. One campaign name per creative.',
   },
   {
@@ -37,11 +37,14 @@ const STEPS: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string
 ];
 
 export function PromotePanel({ onOpenAcquisition }: { onOpenAcquisition?: () => void }) {
+  const narrow = useWindowDimensions().width < 760;
   return (
-    <Bento>
+    <Bento.Row narrow={narrow} align="start">
+      <AdLinksPanel />
       <Panel
         title="How to boost"
         hint="The four steps, in order"
+        style={s.panel}
         action={
           onOpenAcquisition ? (
             <Pressable style={s.resultsBtn} onPress={onOpenAcquisition}>
@@ -68,13 +71,12 @@ export function PromotePanel({ onOpenAcquisition }: { onOpenAcquisition?: () => 
           ))}
         </View>
       </Panel>
-
-      <AdLinksPanel />
-    </Bento>
+    </Bento.Row>
   );
 }
 
 const s = StyleSheet.create({
+  panel: { flex: 1 },
   steps: { gap: 12 },
   step: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   stepNum: {

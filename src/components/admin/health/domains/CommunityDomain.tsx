@@ -3,14 +3,7 @@
 // is a pure view of that data. No mutations: moderation lives in ReviewDomain
 // (the "Open review" action just deep-links there).
 import { useState, type ReactNode } from 'react';
-import {
-  View,
-  Pressable,
-  ActivityIndicator,
-  StyleSheet,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { View, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -18,8 +11,8 @@ import { useQuery } from '@tanstack/react-query';
 import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
-import { HeroThumb, StatTile, EmptyState, Chip, Well } from '../ui';
-import { CommunitySkeleton } from '../skeletons';
+import { HeroThumb, StatTile, EmptyState, Chip, LoadFailed, Well } from '../ui';
+import { CommunitySkeleton, SkRows, SkTiles } from '../skeletons';
 import { relTime, withAlpha } from '../format';
 import { fetchMemberDetail } from '../../../../lib/db/community';
 import type {
@@ -365,15 +358,16 @@ function MemberDetailCard({ userId, onHero }: { userId: string; onHero: (id: str
 
   if (q.isLoading) {
     return (
-      <View style={s.detailLoading}>
-        <ActivityIndicator size="small" color={COLORS.orange} />
+      <View style={s.detailCard}>
+        <SkTiles n={4} />
+        <SkRows n={3} />
       </View>
     );
   }
   if (!q.data) {
     return (
       <View style={s.detailCard}>
-        <Text style={s.rowSub}>Couldn’t load this member’s detail.</Text>
+        <LoadFailed inPanel what="this member’s details" onRetry={() => void q.refetch()} />
       </View>
     );
   }
@@ -382,10 +376,20 @@ function MemberDetailCard({ userId, onHero }: { userId: string; onHero: (id: str
   return (
     <View style={s.detailCard}>
       <View style={s.tiles}>
-        <StatTile label="Views" value={counts.views.toLocaleString()} tint={COLORS.blue} />
-        <StatTile label="Favourites" value={counts.favourites.toLocaleString()} tint={COLORS.red} />
-        <StatTile label="Votes" value={counts.votes.toLocaleString()} tint={COLORS.gold} />
-        <StatTile label="Edits" value={counts.contributions.toLocaleString()} tint={COLORS.green} />
+        <StatTile ofFour label="Views" value={counts.views.toLocaleString()} tint={COLORS.blue} />
+        <StatTile
+          ofFour
+          label="Favourites"
+          value={counts.favourites.toLocaleString()}
+          tint={COLORS.red}
+        />
+        <StatTile ofFour label="Votes" value={counts.votes.toLocaleString()} tint={COLORS.gold} />
+        <StatTile
+          ofFour
+          label="Edits"
+          value={counts.contributions.toLocaleString()}
+          tint={COLORS.green}
+        />
         {counts.approved > 0 || counts.pending > 0 ? (
           <StatTile
             label={counts.pending > 0 ? `Approved · ${counts.pending} pending` : 'Approved'}
@@ -791,7 +795,6 @@ const s = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   chev: { marginLeft: 2 },
-  detailLoading: { paddingVertical: 18, alignItems: 'center' },
   detailCard: {
     gap: 10,
     marginLeft: 48,

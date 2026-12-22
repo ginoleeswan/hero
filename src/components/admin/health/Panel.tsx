@@ -13,6 +13,7 @@ import { Text } from '../../ui/Text';
 import { type ReactNode } from 'react';
 import { COLORS } from '../../../constants/colors';
 import { CC, DENSITY } from './format';
+import { DISPLAY } from '../../../design/type';
 
 export function Panel({
   title,
@@ -105,10 +106,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: 8,
+    // A wide control (a row of pills) drops below the title when it can't fit.
+    flexWrap: 'wrap',
+    gap: 10,
     marginBottom: DENSITY.gap,
   },
-  headText: { flex: 1, gap: 1 },
-  title: { fontFamily: 'Flame-Regular', fontSize: 15, color: COLORS.black, lineHeight: 18 },
-  hint: { fontFamily: 'Nunito_400Regular', fontSize: DENSITY.hintSize, color: COLORS.grey },
+  headText: { flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: 1 },
+  title: { ...DISPLAY.xs, color: COLORS.black },
+  hint: { fontFamily: 'Nunito_400Regular', fontSize: 12, lineHeight: 17, color: COLORS.grey },
 });

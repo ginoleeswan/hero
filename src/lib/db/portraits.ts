@@ -18,7 +18,8 @@ export async function getPendingPortraitCount(): Promise<number> {
     .select('id', { count: 'exact', head: true })
     .is('portrait_url', null)
     .not('image_url', 'is', null);
-  return error ? 0 : (count ?? 0);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
 }
 
 /** The next heroes that still need a portrait, most-recognizable first (capped). */
@@ -30,7 +31,8 @@ export async function getPendingPortraitIds(limit = 10): Promise<string[]> {
     .not('image_url', 'is', null)
     .order('fame_score', { ascending: false, nullsFirst: false })
     .limit(limit);
-  if (error || !data) return [];
+  if (error) throw new Error(error.message);
+  if (!data) return [];
   return (data as { id: string }[]).map((h) => h.id);
 }
 

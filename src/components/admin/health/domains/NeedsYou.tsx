@@ -2,13 +2,14 @@
 // candidates (name · description · score) to pick inline, with a manual-QID
 // escape hatch. Owns its own Wikidata-summary fetch + manual-entry state.
 import { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { InfoTip } from '../InfoTip';
-import { HeroThumb, LoadMore, EmptyState } from '../ui';
+import { HeroThumb, LoadMore, EmptyState, Loaded, type Load } from '../ui';
+import { SkRows } from '../skeletons';
 import { withAlpha, type LogTone } from '../format';
 import { fetchWikidataEntities, type WikidataSummary } from '../../../../lib/api';
 import type { AmbiguousHero } from '../../../../lib/db/catalogHealth';
@@ -21,29 +22,32 @@ const openWiki = (qid: string) => {
     window.open(`https://www.wikidata.org/wiki/${qid}`, '_blank', 'noopener');
 };
 
+const NONE: AmbiguousHero[] = [];
+
 export function NeedsYou({
-  ambiguous,
+  ambiguous: load,
   ambiguousTotal,
   ambiguousFetching,
   busy,
-  fill,
   onResolveQid,
   onMarkUnresolved,
   onBulkAccept,
   onLoadMoreAmbiguous,
   flash,
 }: {
-  ambiguous: AmbiguousHero[];
-  ambiguousTotal: number;
+  ambiguous: Load<AmbiguousHero[]>;
+  /** Undefined until the build progress lands. */
+  ambiguousTotal: number | undefined;
   ambiguousFetching: boolean;
   busy: string | null;
-  fill: boolean;
   onResolveQid: (id: string, qid: string, name: string) => void;
   onMarkUnresolved: (id: string, name: string) => void;
   onBulkAccept: (heroes: AmbiguousHero[], threshold: number) => void;
   onLoadMoreAmbiguous: () => void;
   flash: (msg: string, tone?: LogTone) => void;
 }) {
+  const ambiguous = load.data ?? NONE;
+  const total = Math.max(ambiguousTotal ?? 0, ambiguous.length);
   // Wikidata label + description per candidate QID, fetched lazily.
   const [wdInfo, setWdInfo] = useState<Record<string, WikidataSummary>>({});
   // Per-hero manual QID entry, for when the resolver missed the right match.
@@ -160,7 +164,8 @@ export function NeedsYou({
                 <TextInput
                   value={manualQid[hero.id] ?? ''}
                   onChangeText={(t) => setManualQid((prev) => ({ ...prev, [hero.id]: t }))}
-                  placeholder="paste QID… (Q12345)"
+                  placeholder="Q12345"
+                  accessibilityLabel={`Wikidata ID for ${hero.name}`}
                   placeholderTextColor={COLORS.grey}
                   autoCapitalize="characters"
                   style={[styles.manualInput, { outlineStyle: 'none' }] as object}
@@ -184,11 +189,11 @@ export function NeedsYou({
           </View>
         );
       })}
-      {ambiguous.length < ambiguousTotal ? (
+      {ambiguous.length < total ? (
         <LoadMore
           onPress={onLoadMoreAmbiguous}
           loading={ambiguousFetching}
-          label={`Load more · ${(ambiguousTotal - ambiguous.length).toLocaleString()} left`}
+          label={`Load more · ${(total - ambiguous.length).toLocaleString()} left`}
         />
       ) : null}
     </>
@@ -196,32 +201,31 @@ export function NeedsYou({
 
   return (
     <Panel
-      fill={fill}
-      scroll={fill}
       title="Needs you"
+      style={styles.panel}
       hint={
-        ambiguousTotal > 0 ? `${ambiguousTotal.toLocaleString()} to review` : 'Decisions land here'
+        load.data === undefined
+          ? undefined
+          : total > 0
+            ? `${total.toLocaleString()} to review`
+            : 'Decisions land here'
       }
       action={
         <InfoTip text="Heroes the resolver couldn't confidently match to one Wikidata identity. Each candidate shows its Wikidata name, description and confidence score — tap the right one to lock it in, no need to leave the page. The ↗ still opens Wikidata if you want to dig deeper." />
       }
     >
-      {ambiguous.length === 0 ? (
-        <EmptyState text="All clear — nothing waiting on you." />
-      ) : fill ? (
-        body
-      ) : (
-        <ScrollView style={styles.boundedScroll} nestedScrollEnabled showsVerticalScrollIndicator>
-          {body}
-        </ScrollView>
-      )}
+      <Loaded load={load} what="the review list" skeleton={<SkRows n={5} />}>
+        {(heroes) =>
+          heroes.length === 0 ? <EmptyState text="All clear — nothing waiting on you." /> : body
+        }
+      </Loaded>
     </Panel>
   );
 }
 
 const styles = StyleSheet.create({
   dim: { opacity: 0.4 },
-  boundedScroll: { maxHeight: 340 } as object,
+  panel: { flex: 1 },
   row: {
     flexDirection: 'column',
     gap: 8,
