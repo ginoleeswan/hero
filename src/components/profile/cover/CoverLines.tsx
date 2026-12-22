@@ -330,7 +330,14 @@ const styles = StyleSheet.create({
   numberWide: { fontSize: 38, lineHeight: 48, minWidth: 48, textAlign: 'right' },
   credit: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 },
   creditWide: { justifyContent: 'flex-end', marginTop: 14 },
-  name: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  name: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+    paddingVertical: 10,
+    marginVertical: -10,
+  },
   star: {
     flexShrink: 1,
     fontFamily: 'Flame-Regular',

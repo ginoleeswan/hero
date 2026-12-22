@@ -27,10 +27,10 @@ export function Section({
           <Pressable
             onPress={action.onPress}
             role={action.role ?? 'link'}
-            hitSlop={10}
-            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) =>
-              pressed || hovered ? styles.dim : null
-            }
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+              styles.press,
+              (pressed || hovered) && styles.dim,
+            ]}
           >
             <Text style={styles.action}>{action.label}</Text>
           </Pressable>
@@ -53,6 +53,8 @@ const styles = StyleSheet.create({
     color: PAPER_TEXT.primary,
   },
   action: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 22, color: ORANGE_INK },
+  // Room for a thumb, that takes up none: browsers have no hitSlop.
+  press: { padding: 11, margin: -11 },
   dim: { opacity: 0.7 },
   line: {
     marginTop: 2,

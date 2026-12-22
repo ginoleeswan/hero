@@ -1,6 +1,6 @@
 // Anybody at all, for the cover. Search for them, or take one of the well-known ones.
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, INK_TEXT } from '../../../constants/colors';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
@@ -129,8 +129,8 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_400Regular',
     fontSize: 16,
     color: INK_TEXT.primary,
-    outlineStyle: 'none',
-  } as object,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+  },
   results: { height: 420, marginTop: 14 },
   wait: { marginTop: 80 },
   grid: { paddingHorizontal: PAD, paddingBottom: 12, rowGap: 14 },
