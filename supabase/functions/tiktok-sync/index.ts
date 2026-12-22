@@ -15,6 +15,7 @@
 // SCOPE: read-only analytics. TikTok has NO official reply-to-comments write
 // API for third-party apps — comment reply is a separate, triage-only feature.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { isAdmin, refused } from '../_shared/caller.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -84,6 +85,7 @@ interface TikTokVideo {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
+  if (!(await isAdmin(req))) return refused();
   try {
     const { data: cred } = await supabase
       .from('platform_credentials')

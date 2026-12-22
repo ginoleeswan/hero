@@ -81,6 +81,10 @@ serve(async (req: Request) => {
   );
 
   try {
+    // Fetched once. Asking again would spend ComicVine's hourly allowance for nothing.
+    const { data: have } = await sb.from('comic_issues').select('id').eq('id', issueId).maybeSingle();
+    if (have) return json({ ok: true, id: issueId });
+
     const res = await fetch(`${CV}/issue/4000-${cvId}/?api_key=${KEY}&format=json&field_list=${FIELDS}`, {
       headers: UA,
     });

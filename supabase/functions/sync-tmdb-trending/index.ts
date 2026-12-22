@@ -12,6 +12,7 @@
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isServer, refused } from '../_shared/caller.ts';
 
 const TMDB_API_KEY = Deno.env.get('TMDB_API_KEY') ?? '';
 const TMDB_BASE = 'https://api.themoviedb.org/3';
@@ -30,6 +31,7 @@ interface TrendingResult {
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await isServer(req))) return refused();
   let pages = 2;
   let triggeredBy = 'cron';
   try {

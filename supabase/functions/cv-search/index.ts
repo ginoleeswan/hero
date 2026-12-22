@@ -10,6 +10,7 @@
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isAdmin, refused } from '../_shared/caller.ts';
 
 const CV = 'https://comicvine.gamespot.com/api';
 const KEY = Deno.env.get('COMICVINE_API_KEY') ?? '';
@@ -55,6 +56,7 @@ const img = (image: Record<string, string> | null | undefined): string | null =>
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await isAdmin(req))) return refused();
   let kind = '',
     query = '',
     resource = '',

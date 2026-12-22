@@ -8,6 +8,7 @@
 // secrets (returns { skipped } otherwise) — same fail-soft posture as ig-sync.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { isServer, refused } from '../_shared/caller.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -114,7 +115,8 @@ interface SubRow {
   auth: string;
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req: Request) => {
+  if (!(await isServer(req))) return refused();
   try {
     // VAPID gates the WEB leg only. It used to return here, which was right
     // when web was the only channel — but with native tokens in the table that

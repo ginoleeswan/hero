@@ -101,6 +101,15 @@ created in `public` can be read but not written by `anon` and `authenticated`,
 and a function can be called by neither. Grant what is needed in the migration
 that creates it. "permission denied" on something new means the grant is missing.
 
+**A server function has to ask who is calling.** They all run with the service
+role, and `verify_jwt` only proves the caller holds *some* key, which every
+browser does. Start each one with a check from
+`supabase/functions/_shared/caller.ts`: `isServer` for cron jobs and triggers,
+`isAdmin` when the command center calls it too. The few that visitors need take
+ids only and look the rest up, because what they save is shown to everybody.
+`__tests__/supabase/callerGuard.test.ts` fails on a new function that does
+neither.
+
 **Blocking is account-only — unlike matchup votes.** `blockUser` /
 `unblockUser` / `getBlockedUsers` (`src/lib/db/blocks.ts`) require a session;
 there is no anon voter-key path for blocks the way there is for votes and take

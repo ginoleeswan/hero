@@ -34,6 +34,7 @@
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isServer, refused } from '../_shared/caller.ts';
 
 type SB = ReturnType<typeof createClient>;
 
@@ -167,6 +168,7 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, '');
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await isServer(req))) return refused();
 
   let slug: string | null = null;
   let dryRun = false;

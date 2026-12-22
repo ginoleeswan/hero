@@ -317,9 +317,10 @@ the freshness syncs.
 - `backfill-enemies` — superseded by the ComicVine drain (harmless; leave or
   delete). **`backfill-family` is NOT dead** — it is the only writer of
   `hero_relatives` (the family tree); keep it.
-- Public `verify_jwt:false` functions still deployed: `seed-comicvine-characters`,
-  `enrich-tmdb-batch`, `get-hero-gallery` are cron/render-used, so locking them
-  needs their callers updated — don't flip blindly.
+- Only `get-hero-gallery` and `tiktok-oauth-callback` run with
+  `verify_jwt = false`, set in `supabase/config.toml` so a deploy keeps it. Every
+  drain and seeder answers only to the server (`_shared/caller.ts`), so one run by
+  hand needs the service key.
 
 ### Why not consolidate the drains behind one dispatcher?
 

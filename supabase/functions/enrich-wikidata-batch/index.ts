@@ -5,6 +5,7 @@
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isAdmin, refused } from '../_shared/caller.ts';
 
 type SB = ReturnType<typeof createClient>;
 const WD_SPARQL = 'https://query.wikidata.org/sparql';
@@ -304,6 +305,7 @@ async function runEnrich(
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await isAdmin(req))) return refused();
   const startedAt = Date.now();
   let limit = 10,
     retry = false,

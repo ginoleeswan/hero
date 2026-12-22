@@ -5,6 +5,7 @@
 // exposing the API key to the browser.
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
+import { isAdmin, refused } from '../_shared/caller.ts';
 
 const COMICVINE_API_KEY = Deno.env.get('COMICVINE_API_KEY') ?? '';
 const CORS_HEADERS = {
@@ -18,6 +19,7 @@ const json = (data: unknown) =>
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
+  if (!(await isAdmin(req))) return refused();
   try {
     const res = await fetch(
       `https://comicvine.gamespot.com/api/character/4005-1443/?api_key=${COMICVINE_API_KEY}&format=json&field_list=id`,

@@ -4,6 +4,7 @@
 // gracefully if BREVO_API_KEY is unset, so reports never depend on email.
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isServer, refused } from '../_shared/caller.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -177,6 +178,7 @@ function reportEmailHtml(o: {
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await isServer(req))) return refused();
   try {
     const body = await req.json().catch(() => ({}));
     const id = Number(body?.id);

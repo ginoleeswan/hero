@@ -1,0 +1,10 @@
+# Only what a function deploy needs. Everything else is set in the dashboard.
+project_id = "rpvgqfaeiowisdubgxkg"
+
+# Every other function requires a key. These two are opened by signed-out browsers:
+# TikTok's redirect carries none, and the gallery does its own checks.
+[functions.get-hero-gallery]
+verify_jwt = false
+
+[functions.tiktok-oauth-callback]
+verify_jwt = false

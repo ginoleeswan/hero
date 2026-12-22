@@ -20,6 +20,7 @@
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isServer, refused } from '../_shared/caller.ts';
 
 type SB = ReturnType<typeof createClient>;
 
@@ -166,6 +167,7 @@ export function specificWorkFromTitle(videoTitle: string, matchedTitle: string):
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await isServer(req))) return refused();
 
   let limit = 50;
   let triggeredBy = 'cron';

@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { pickComicvineMatch } from '../_shared/comicvineMatch.ts';
+import { isAdmin } from '../_shared/caller.ts';
 
 const COMICVINE_API_KEY = Deno.env.get('COMICVINE_API_KEY') ?? '';
 const COMICVINE_BASE = 'https://comicvine.gamespot.com/api';
@@ -79,8 +80,8 @@ serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
 
   try {
-    const { heroId, heroName } = (await req.json()) as { heroId: string; heroName: string };
-    if (!heroId || !heroName) return json({ error: 'heroId and heroName required' }, 400);
+    const { heroId } = (await req.json()) as { heroId: string };
+    if (!heroId) return json({ error: 'heroId required' }, 400);
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -105,9 +106,18 @@ serve(async (req: Request) => {
     // to a name search only when there's no id on file (or the stored id is stale).
     const { data: row } = await supabase
       .from('heroes')
-      .select('comicvine_id, publisher')
+      .select('name, comicvine_id, comicvine_status, igdb_id, publisher')
       .eq('id', heroId)
       .maybeSingle();
+    if (!row) return json({ error: 'Hero not found' }, 404);
+    // Anybody can open a character page, so the name comes from our own row: a name
+    // from the caller could write another character's story over this one.
+    const heroName = row.name as string;
+    // Settled rows (no match, failed, waiting for review) and game characters are
+    // only looked up again for an admin or a job.
+    const status = row.comicvine_status as string | null;
+    const open = row.igdb_id == null && (status == null || status === 'pending' || status === 'done');
+    if (!open && !(await isAdmin(req))) return json(NULL_RESPONSE);
 
     let cvId: string | null = row?.comicvine_id ? String(row.comicvine_id) : null;
     const heroPublisher: string | null = (row?.publisher as string | null) ?? null;
