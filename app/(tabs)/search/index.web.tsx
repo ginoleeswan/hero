@@ -716,9 +716,23 @@ export default function WebSearchScreen() {
               </View>
             ))}
           {!loading && gridHeroes.length === 0 && !topResult && (
-            <View style={styles.center}>
-              <Text style={styles.empty}>No characters match {title}.</Text>
-            </View>
+            <>
+              <View style={styles.nobody}>
+                <Text style={styles.empty}>
+                  Nobody called {title}. Check the spelling, or try one of these.
+                </Text>
+              </View>
+              {/* Somewhere to go: an empty page is where a visit ends. */}
+              {popular.length > 0 && (
+                <HeroRail
+                  heroes={popular}
+                  edge={contentPad}
+                  onPress={(h) =>
+                    router.push(`/character/${h.id}` as Parameters<typeof router.push>[0])
+                  }
+                />
+              )}
+            </>
           )}
           {capped && (
             <Text style={styles.moreHint as object}>
@@ -896,7 +910,13 @@ const styles = StyleSheet.create({
   // Stale results stay up (just dimmed) while the next query resolves — no flash.
   gridLoading: { opacity: 0.55, transition: 'opacity 140ms ease' } as object,
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 80 },
-  empty: { fontFamily: 'Nunito_400Regular', fontSize: 16, color: 'rgba(245,235,220,0.55)' },
+  nobody: { paddingTop: 28, paddingBottom: 24 },
+  empty: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 16,
+    lineHeight: 23,
+    color: 'rgba(245,235,220,0.7)',
+  },
   moreHint: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 13,

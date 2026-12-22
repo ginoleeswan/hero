@@ -160,7 +160,7 @@ export default function WebSignupScreen() {
         <TextInput
           ref={passwordRef}
           style={styles.passwordInput as object}
-          placeholder="••••••••"
+          placeholder="At least 8 characters"
           placeholderTextColor={PAPER_TEXT.placeholder}
           value={password}
           onChangeText={setPassword}

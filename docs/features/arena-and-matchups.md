@@ -361,6 +361,9 @@ candidate shares one. It is lossless — a rail of nothing but Batman rivalries
 cannot be spread, and dropping cards to fake it would make the count beside the
 rail a lie.
 
+**Rivals have met.** `mapRivalryRows` drops pairs from two different universes, which
+the function returns because it ranks by fame. They belong in Marvel against DC.
+
 **Today's split needs a crowd before it is a split, on every surface.**
 `crowdSplit` (`src/lib/home/matchupVote.ts`) is the single place the floor is
 applied. Four surfaces once drew this with their own copy of `tally.total > 0`,

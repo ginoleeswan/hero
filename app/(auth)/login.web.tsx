@@ -130,7 +130,7 @@ export default function WebLoginScreen() {
         <TextInput
           ref={passwordRef}
           style={styles.passwordInput as object}
-          placeholder="••••••••"
+          placeholder="Your password"
           placeholderTextColor={PAPER_TEXT.placeholder}
           value={password}
           onChangeText={setPassword}

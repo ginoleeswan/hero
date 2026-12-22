@@ -1,4 +1,5 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text } from '../ui/Text';
 
 /**
  * The page's main heading where the design shows a logo or a picture instead of words. Screen

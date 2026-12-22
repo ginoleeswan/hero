@@ -171,6 +171,9 @@ job it belongs to.
   hourly pass catches counts for up to an hour, and rows from before the
   2026-09-15 classifier have no user agent, so period-over-period deltas that
   reach back that far still include that crawl.
+- **Visits that are never sent.** `isSomebody` (`src/lib/visitorContext.ts`) keeps local
+  copies of the site, automated browsers and windows that are exactly square out of
+  `page_views`. Local copies do not record errors either.
 - **Audience atlas.** Visitors opens with `AudienceGlobe` — a three.js
   dot-matrix globe (`domains/audience/globeScene.ts`) where each land dot
   carries its country, so the countries breakdown colours land directly
