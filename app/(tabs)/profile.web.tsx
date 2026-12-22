@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { queryClient } from '../../src/lib/query/queryClient';
 import { exploreKeys } from '../../src/lib/query/keys';
-import { View, Alert, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { EditDisplayNameModal } from '../../src/components/ui/EditDisplayNameModal';
+import { ConfirmSheet, type ConfirmRequest } from '../../src/components/ui/ConfirmSheet';
 import { BadgeDetailModal } from '../../src/components/ui/BadgeDetailModal';
 import type { GettingStartedStep } from '../../src/components/ui/GettingStartedCard';
 import { useUniverseShareImage } from '../../src/hooks/useUniverseShareImage';
@@ -71,6 +72,7 @@ export default function WebProfileScreen() {
   } = useProfileData(user?.id);
   const [showEditName, setShowEditName] = useState(false);
   const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
+  const [confirming, setConfirming] = useState<ConfirmRequest | null>(null);
   const { toast, showToast } = useToast();
 
   useEffect(() => {
@@ -88,19 +90,23 @@ export default function WebProfileScreen() {
   const handleAvatarRightClick = (e: { preventDefault: () => void }) => {
     e.preventDefault();
     if (!profile?.avatar_url) return;
-    Alert.alert('Profile Photo', 'Remove your profile photo?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove Photo', style: 'destructive', onPress: removeAvatar },
-    ]);
+    setConfirming({
+      title: 'Profile Photo',
+      message: 'Remove your profile photo?',
+      confirmLabel: 'Remove Photo',
+      onConfirm: removeAvatar,
+    });
   };
 
   const handleCoverRightClick = (e: { preventDefault: () => void }) => {
     e.preventDefault();
     if (!profile?.cover_url) return;
-    Alert.alert('Cover Photo', 'Remove your cover photo?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove Photo', style: 'destructive', onPress: removeCover },
-    ]);
+    setConfirming({
+      title: 'Cover Photo',
+      message: 'Remove your cover photo?',
+      confirmLabel: 'Remove Photo',
+      onConfirm: removeCover,
+    });
   };
 
   const email = user?.email ?? '';
@@ -259,33 +265,33 @@ export default function WebProfileScreen() {
         })
         .catch(() => {});
     };
-    Alert.alert('Delete Take', 'Delete this take? This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: confirm },
-    ]);
+    setConfirming({
+      title: 'Delete Take',
+      message: 'Delete this take? This cannot be undone.',
+      confirmLabel: 'Delete',
+      onConfirm: confirm,
+    });
   };
 
   const handleUnfavourite = (hero: FavouriteHero) => {
     if (!user) return;
-    Alert.alert('Remove Favourite', `Remove ${hero.name} from your favourites?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => {
-          // Optimistic removal WITH rollback — a swallowed failure left the UI
-          // and DB diverged (hero reappeared on the next refetch with a false
-          // "Removed" toast already shown).
-          setFavourites((prev) => prev.filter((h) => h.id !== hero.id));
-          showToast(`Removed ${hero.name}`);
-          void queryClient.invalidateQueries({ queryKey: exploreKeys.favourites(user.id) });
-          removeFavourite(user.id, hero.id).catch(() => {
-            setFavourites((prev) => (prev.some((h) => h.id === hero.id) ? prev : [hero, ...prev]));
-            showToast(`Couldn't remove ${hero.name} — try again`);
-          });
-        },
+    setConfirming({
+      title: 'Remove Favourite',
+      message: `Remove ${hero.name} from your favourites?`,
+      confirmLabel: 'Remove',
+      onConfirm: () => {
+        // Optimistic removal WITH rollback — a swallowed failure left the UI
+        // and DB diverged (hero reappeared on the next refetch with a false
+        // "Removed" toast already shown).
+        setFavourites((prev) => prev.filter((h) => h.id !== hero.id));
+        showToast(`Removed ${hero.name}`);
+        void queryClient.invalidateQueries({ queryKey: exploreKeys.favourites(user.id) });
+        removeFavourite(user.id, hero.id).catch(() => {
+          setFavourites((prev) => (prev.some((h) => h.id === hero.id) ? prev : [hero, ...prev]));
+          showToast(`Couldn't remove ${hero.name} — try again`);
+        });
       },
-    ]);
+    });
   };
 
   const thumbSize = (width - 32 - 8) / 3;
@@ -342,6 +348,7 @@ export default function WebProfileScreen() {
         onClose={() => setShowEditName(false)}
         onSubmit={handleUpdateName}
       />
+      <ConfirmSheet request={confirming} onClose={() => setConfirming(null)} />
       <BadgeDetailModal badge={selectedBadge} onClose={() => setSelectedBadge(null)} />
       {universeCard}
       <Toast message={toast.message} visible={toast.visible} />
