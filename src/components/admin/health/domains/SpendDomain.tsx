@@ -11,7 +11,7 @@ import { Bento } from '../Bento';
 import { Panel } from '../Panel';
 import { SkBarList, SkBars, SkLine } from '../skeletons';
 import { EmptyState, Loaded, type Load } from '../ui';
-import { BudgetBar } from './build/GenerateTab';
+import { BudgetBar } from './pipelines/GenerateTab';
 
 const money = (n: number, cur?: string) =>
   cur && cur !== 'USD' ? `${n.toFixed(2)} ${cur}` : `$${n.toFixed(2)}`;
