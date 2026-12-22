@@ -11,7 +11,6 @@ import {
   type Hero,
   type FearedVillain,
 } from '../lib/db/heroes';
-import { getTodaysTeamBattle, type TodaysTeamBattle } from '../lib/db/teams';
 import { getDailyDebate, getYesterdayResult, todayIso } from '../lib/db/dailyDebate';
 import { getTakes } from '../lib/db/takes';
 import { matchupVoteKey } from '../lib/home/matchupVote';
@@ -119,12 +118,6 @@ export function useVersusHub() {
     staleTime: 1000 * 60 * 30,
   });
 
-  const teamBattleQ = useQuery<TodaysTeamBattle | null>({
-    queryKey: ['versus', 'todaysTeamBattle'],
-    queryFn: getTodaysTeamBattle,
-    staleTime: 1000 * 60 * 60,
-  });
-
   const mostFearedQ = useQuery<FearedVillain[]>({
     queryKey: ['versus', 'mostFeared', 12],
     queryFn: () => getMostFeared(12),
@@ -160,7 +153,6 @@ export function useVersusHub() {
     (!yesterdayResult || !yesterdayHeroesQ.isPending) &&
     !rivalriesQ.isPending &&
     !iconicQ.isPending &&
-    !teamBattleQ.isPending &&
     !mostFearedQ.isPending;
 
   return {
@@ -172,7 +164,6 @@ export function useVersusHub() {
     iconicPool: iconicQ.data ?? [],
     loading: matchupQ.isPending || rivalriesQ.isPending || iconicQ.isPending,
     feedSettled,
-    teamBattle: teamBattleQ.data ?? null,
     mostFeared: mostFearedQ.data ?? [],
   };
 }

@@ -40,6 +40,8 @@ export interface EventMap {
   daily_shared: Record<string, never>;
 
   // ── the arena ──
+  clash_started: { daily: boolean };
+  clash_finished: { won: boolean; rounds_won: number; daily: boolean };
   matchup_opened: { source: 'explore' | 'search' | 'character' | 'link' };
   take_posted: Record<string, never>;
   take_agreed: Record<string, never>;
@@ -70,6 +72,7 @@ export type MatchupSource = 'explore' | 'arena' | 'daily_debate' | 'web';
 export type ShareSurface =
   | 'character'
   | 'arena'
+  | 'team_clash'
   | 'daily_game'
   | 'daily_debate'
   | 'universe'

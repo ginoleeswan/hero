@@ -5,6 +5,7 @@
 // emoji grid, it is the third line: a grid with no URL is a score nobody can
 // act on, and this one did not even name the app it came from. Pure + tested.
 import { shareLink } from '../share';
+import type { Outcome } from '../clash/clash';
 import { CLUE_KINDS } from './packets';
 
 export function buildShareGrid(opts: {
@@ -22,4 +23,17 @@ export function buildShareGrid(opts: {
       ? 'Got it on the last guess'
       : `${left} ${left === 1 ? 'sticker' : 'stickers'} left`;
   return `Who's inside? Mythique No. ${number.toLocaleString('en-US')}\n${row}  ${score}\n${shareLink.daily()}`;
+}
+
+/** A team battle, one square a round, and a link that opens the same battle. */
+export function buildClashShare(opts: {
+  mine: string;
+  theirs: string;
+  outcomes: Outcome[];
+  link: string;
+}): string {
+  const { mine, theirs, outcomes, link } = opts;
+  const count = (o: Outcome) => outcomes.filter((x) => x === o).length;
+  const row = outcomes.map((o) => (o === 'win' ? '🟧' : o === 'loss' ? '🟦' : '⬜')).join('');
+  return `${mine} ${count('win')}–${count('loss')} ${theirs}\n${row}  Can you do better?\n${link}`;
 }

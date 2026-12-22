@@ -29,6 +29,9 @@ export const shareLink = {
   event: (slug: string) => `${SITE_URL}/event/${encodeURIComponent(slug)}`,
   title: (id: string) => `${SITE_URL}/title/${encodeURIComponent(id)}`,
   daily: () => `${SITE_URL}/play`,
+  clash: (slug: string) => `${SITE_URL}/versus/team/${encodeURIComponent(slug)}`,
+  draftClash: (a: string[], b: string[]) =>
+    `${SITE_URL}/versus/team/draft?a=${encodeURIComponent(a.join(','))}&b=${encodeURIComponent(b.join(','))}`,
 } as const;
 
 /** The bare domain, for print on a poster where a full URL would be noise. */

@@ -33,17 +33,8 @@ export default function VersusHubWeb() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
   const contentPad = width < 640 ? 16 : 32;
-  const {
-    matchup,
-    hookText,
-    takesCount,
-    yesterday,
-    iconicPool,
-    loading,
-    feedSettled,
-    mostFeared,
-    teamBattle,
-  } = useVersusHub();
+  const { matchup, hookText, takesCount, yesterday, iconicPool, loading, feedSettled, mostFeared } =
+    useVersusHub();
 
   const openArena = (a: FighterArt, b: FighterArt) => {
     stashFighters(a, b);
@@ -197,16 +188,7 @@ export default function VersusHubWeb() {
             <TodaysDailies
               onPuzzle={() => router.push('/play')}
               onDebate={() => (matchup ? openArena(matchup.heroA, matchup.heroB) : undefined)}
-              onTeamBattle={
-                teamBattle
-                  ? () =>
-                      router.push(
-                        `/versus/team/${teamBattle.teamA.id}-vs-${teamBattle.teamB.id}` as Parameters<
-                          typeof router.push
-                        >[0],
-                      )
-                  : undefined
-              }
+              onTeamBattle={() => router.push('/versus/team/today')}
             />
           </View>
         </View>

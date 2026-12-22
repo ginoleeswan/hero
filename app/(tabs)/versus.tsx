@@ -45,17 +45,8 @@ export default function VersusScreen() {
   const insets = useSafeAreaInsets();
   const topInset = useStableTopInset();
   const { width: winW } = useWindowDimensions();
-  const {
-    matchup,
-    hookText,
-    takesCount,
-    yesterday,
-    rivalries,
-    iconicPool,
-    loading,
-    teamBattle,
-    mostFeared,
-  } = useVersusHub();
+  const { matchup, hookText, takesCount, yesterday, rivalries, iconicPool, loading, mostFeared } =
+    useVersusHub();
 
   // Showdown block only — the stage's eyebrow and title are already real. pre →
   // nothing, so a cached matchup never blinks a skeleton.
@@ -68,9 +59,8 @@ export default function VersusScreen() {
   };
 
   const openTeamBattle = () => {
-    if (!teamBattle) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push(`/versus/team/${teamBattle.teamA.id}-vs-${teamBattle.teamB.id}`);
+    router.push('/versus/team/today');
   };
 
   // The clash currently dealt into "Make a fight". Held here rather than in the
@@ -176,13 +166,9 @@ export default function VersusScreen() {
               <TodaysLedger
                 onPuzzle={() => router.push('/play')}
                 onDebate={() => (matchup ? openArena(matchup.heroA, matchup.heroB) : undefined)}
-                onTeamBattle={teamBattle ? openTeamBattle : undefined}
+                onTeamBattle={openTeamBattle}
                 debateNote={matchup ? 'Tap a card above to call it' : 'Loading'}
-                teamNote={
-                  teamBattle
-                    ? `${teamBattle.teamA.name} vs ${teamBattle.teamB.name}`
-                    : 'Eight a side'
-                }
+                teamNote="Pick a side, five rounds"
               />
             </View>
           </PageColumn>
