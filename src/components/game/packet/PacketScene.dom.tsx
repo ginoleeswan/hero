@@ -6,7 +6,7 @@
 // the stickers.
 import { useEffect, useRef, useState } from 'react';
 import type { DOMProps } from 'expo/dom';
-import type { Box } from '../../../lib/game/packetLayout';
+import { CLUE_TEXTURE, PRIZE_TEXTURE, type Box } from '../../../lib/game/packetLayout';
 import type { Finish } from '../../../lib/game/packetRules';
 import type { ClueKind } from '../../../lib/game/packets';
 import { cropPainting, drawBacking, drawPrint, loadImage, toCanvas } from './art';
@@ -84,7 +84,7 @@ export default function PacketScene(props: PacketSceneProps) {
         print: drawPrint(),
         backing: drawBacking(),
         face: card.face,
-        stickers: start.stickers.map((s, i) => ({ id: s.id, art: toCanvas(art[i], 512) })),
+        stickers: start.stickers.map((s, i) => ({ id: s.id, art: toCanvas(art[i], CLUE_TEXTURE) })),
         reduced,
         sound: (kind, volume) => {
           if (latest.current.sound) playSound(kind, volume);
@@ -135,7 +135,7 @@ export default function PacketScene(props: PacketSceneProps) {
       if (!finished) await made.burst();
       if (!alive) return;
       void latest.current.onOpened();
-      const sticker = toCanvas(await art, 1024);
+      const sticker = toCanvas(await art, PRIZE_TEXTURE);
       if (alive) await made.award(sticker, finish, finished);
     };
     run().catch(() => {

@@ -4,11 +4,15 @@
  *   node scripts/game/upload-stickers.mjs <dir> [--overwrite]
  *
  * <dir> holds any of `hero/<heroId>.webp` (a character die-cut from its own
- * portrait), `clue/<name>.webp` (every other sticker), `vs/<kind>-<piece>.webp`
- * (from `cut-vs.mjs`), `icon/<name>.webp` (a sticker with no white border, for
- * use as a small label) and `figure/<heroId>.webp` (a character with no border).
- * They land at `game-stickers/hero`, `game-stickers/clue`, `game-stickers/versus`,
- * `game-icons` and `game-figures/hero`, where the app builds its URLs from.
+ * portrait, from `cut-stickers.mjs`), `clue/<name>.webp` (every other sticker, from
+ * `cut-sheets.mjs`), `vs/<kind>-<piece>.webp` (from `cut-vs.mjs`), `icon/<name>.webp`
+ * (a sticker with no white border, for use as a small label, from `cut-sheets.mjs`
+ * too) and `figure/<heroId>.webp` (a character with no border). They land in the
+ * folders below, where the app builds its URLs from.
+ *
+ * Phones and the CDN keep a picture for a month, so better ones of everything want a
+ * new folder: that is what `sharp` is. The ones before it are still there, for
+ * versions of the app that ask for them.
  *
  * Without --overwrite an image that is already hosted is left alone, so a run
  * that stopped half way can simply be run again.
@@ -29,10 +33,10 @@ if (!dir || !cloud || !key || !secret) {
   process.exit(1);
 }
 const FOLDER = {
-  hero: 'game-stickers/hero',
-  clue: 'game-stickers/clue',
+  hero: 'game-stickers/sharp/hero',
+  clue: 'game-stickers/sharp/clue',
   vs: 'game-stickers/versus',
-  icon: 'game-icons',
+  icon: 'game-icons/sharp',
   figure: 'game-figures/hero',
 };
 const overwrite = String(flag === '--overwrite');
@@ -71,7 +75,7 @@ for (const kind of Object.keys(FOLDER)) {
 }
 const tally = { new: 0, kept: 0, failed: 0 };
 await Promise.all(
-  Array.from({ length: 12 }, async () => {
+  Array.from({ length: 6 }, async () => {
     for (let job = queue.pop(); job; job = queue.pop()) {
       try {
         tally[await upload(...job)] += 1;

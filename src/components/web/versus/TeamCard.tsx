@@ -75,7 +75,7 @@ export function TeamCard({
             {who.map((f, k) => (
               <Image
                 key={f.id}
-                source={{ uri: figureUrl(f.id, 200) }}
+                source={{ uri: figureUrl(f.id, at[k].w) }}
                 style={
                   [
                     s.figure,

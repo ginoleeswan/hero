@@ -92,6 +92,10 @@ function acting(act: Act, way: { x: number; y: number }, size: number): object |
   };
 }
 
+/** How wide they are drawn, at their largest: what to fetch them at ahead of time. */
+export const figureWidth = (ar: number | null, base: { w: number; h: number }): number =>
+  Math.min(base.w, base.h * (ar ?? FRAMED));
+
 export const FighterFigure = memo(function FighterFigure({
   fighter,
   spot,
@@ -118,8 +122,8 @@ export const FighterFigure = memo(function FighterFigure({
   const [ready, setReady] = useState(fighter.ar === null && painting === null);
   // Their own size inside the base box, so its edges are where they end.
   const ar = fighter.ar ?? FRAMED;
-  const h = Math.min(base.h, base.w / ar);
-  const w = h * ar;
+  const w = figureWidth(fighter.ar, base);
+  const h = w / ar;
   const scale = Math.min(spot.w / w, spot.h / h);
   const x = spot.x + spot.w / 2 - w / 2;
   // Feet on the floor of the box, not floating in the middle of it.
@@ -176,7 +180,7 @@ export const FighterFigure = memo(function FighterFigure({
         >
           {fighter.ar !== null ? (
             <Image
-              source={figureUrl(fighter.id)}
+              source={figureUrl(fighter.id, w)}
               style={styles.fill}
               contentFit="contain"
               accessible={false}

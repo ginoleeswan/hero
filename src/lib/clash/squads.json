@@ -260,7 +260,7 @@
     "24": {
       "name": "Angel",
       "stats": [13, 46, 63, 64, 28, 42],
-      "art": "v1780864361/hero-portraits/24.png"
+      "art": "v1797926558/hero-portraits/framed/24.jpg"
     },
     "38": {
       "name": "Aquaman",
@@ -295,7 +295,7 @@
     "149": {
       "name": "Captain America",
       "stats": [19, 38, 69, 55, 60, 100],
-      "art": "v1780864279/hero-portraits/149.png"
+      "art": "v1797926558/hero-portraits/framed/149.jpg"
     },
     "172": {
       "name": "Cheetah",
@@ -315,7 +315,7 @@
     "196": {
       "name": "Cyclops",
       "stats": [10, 23, 75, 42, 76, 80],
-      "art": "v1780864342/hero-portraits/196.png"
+      "art": "v1797926558/hero-portraits/framed/196.jpg"
     },
     "201": {
       "name": "Daredevil",
@@ -400,7 +400,7 @@
     "344": {
       "name": "Invisible Woman",
       "stats": [10, 27, 88, 85, 93, 56],
-      "art": "v1781819856/hero-portraits/344.png"
+      "art": "v1797926557/hero-portraits/framed/344.jpg"
     },
     "346": {
       "name": "Iron Man",
@@ -510,7 +510,7 @@
     "589": {
       "name": "She-Hulk",
       "stats": [100, 42, 81, 100, 40, 70],
-      "art": "v1781428523/hero-portraits/589.png"
+      "art": "v1797926556/hero-portraits/framed/589.jpg"
     },
     "594": {
       "name": "Sif",
@@ -525,7 +525,7 @@
     "601": {
       "name": "Sinestro",
       "stats": [85, 53, 75, 64, 100, 55],
-      "art": "v1781820087/hero-portraits/601.jpg"
+      "art": "v1797926556/hero-portraits/framed/601.jpg"
     },
     "619": {
       "name": "Spider-Gwen",
@@ -670,7 +670,7 @@
     "h_9aee3642-3b54-4f7a-b123-3d13b55d8457": {
       "name": "Valkyrie",
       "stats": [85, 55, 60, 85, 80, 88],
-      "art": "v1781820253/hero-portraits/h_9aee3642-3b54-4f7a-b123-3d13b55d8457.png"
+      "art": "v1797926550/hero-portraits/framed/h_9aee3642-3b54-4f7a-b123-3d13b55d8457.jpg"
     },
     "cv-3584": {
       "name": "Raven",
@@ -680,7 +680,7 @@
     "cv-3586": {
       "name": "Beast Boy",
       "stats": [85, 80, 65, 80, 85, 88],
-      "art": "v1780864910/hero-portraits/cv-3586.jpg"
+      "art": "v1797926553/hero-portraits/framed/cv-3586.jpg"
     },
     "cv-29992": {
       "name": "Boomerang",
@@ -755,7 +755,7 @@
     "cv-1690": {
       "name": "Huntress",
       "stats": [10, 23, 69, 28, 34, 95],
-      "art": "v1780864526/hero-portraits/cv-1690.jpg"
+      "art": "v1797926556/hero-portraits/framed/cv-1690.jpg"
     },
     "cv-40727": {
       "name": "Piccolo",
@@ -805,7 +805,7 @@
     "cv-2206": {
       "name": "Obi-Wan",
       "stats": [45, 65, 85, 45, 75, 95],
-      "art": "v1780864629/hero-portraits/cv-2206.png"
+      "art": "v1797926555/hero-portraits/framed/cv-2206.jpg"
     },
     "cv-5395": {
       "name": "Mace Windu",
@@ -830,7 +830,7 @@
     "cv-5392": {
       "name": "Count Dooku",
       "stats": [25, 50, 80, 40, 80, 88],
-      "art": "v1782835341/hero-portraits/cv-5392.jpg"
+      "art": "v1797926552/hero-portraits/framed/cv-5392.jpg"
     },
     "cv-33545": {
       "name": "Leia",
@@ -850,7 +850,7 @@
     "cv-6355": {
       "name": "Lando",
       "stats": [14, 14, 65, 22, 5, 45],
-      "art": "v1782834905/hero-portraits/cv-6355.jpg"
+      "art": "v1797926551/hero-portraits/framed/cv-6355.jpg"
     },
     "h_c06bcb3e-1edb-40dc-95f5-f0d0b9334752": {
       "name": "Liu Kang",

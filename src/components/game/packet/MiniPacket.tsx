@@ -13,35 +13,40 @@ const percent = (n: number) => `${n * 100}%` as const;
 const SPOTS = CLUE_KINDS.map((kind) => {
   const b = spotBox({ x: 0, y: 0, w: PACKET_ASPECT, h: 1 }, kind);
   return {
-    left: percent(b.x / PACKET_ASPECT),
-    top: percent(b.y),
-    width: percent(b.w / PACKET_ASPECT),
-    height: percent(b.h),
-    transform: [{ rotate: `${-STICKER_SPOTS[kind].rot}rad` }],
+    /** As a share of how tall the packet is. */
+    across: b.w,
+    style: {
+      left: percent(b.x / PACKET_ASPECT),
+      top: percent(b.y),
+      width: percent(b.w / PACKET_ASPECT),
+      height: percent(b.h),
+      transform: [{ rotate: `${-STICKER_SPOTS[kind].rot}rad` }],
+    },
   };
 });
 
 export function MiniPacket({
   hero,
-  size = 160,
+  height,
   style,
 }: {
   /** Null while it is not known yet: a bare packet, and the stickers go on when it is. */
   hero: PacketHero | null;
-  /** How wide to ask for the stickers, in pixels. */
-  size?: 160 | 360;
+  /** How tall it is, in points. When `style` says otherwise, a good guess: its
+   *  stickers are fetched to suit. */
+  height: number;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[styles.packet, style]}>
+    <View style={[styles.packet, { height }, style]}>
       <Image source={PACKET_STILL} style={styles.fill} contentFit="fill" />
       {hero ? (
         <Animated.View entering={FadeIn.duration(260)} style={[styles.fill, styles.at]}>
           {hero.clues.map(([name], i) => (
             <Image
               key={CLUE_KINDS[i]}
-              source={{ uri: clueStickerUrl(name, size) }}
-              style={[styles.at, SPOTS[i]]}
+              source={{ uri: clueStickerUrl(name, SPOTS[i].across * height) }}
+              style={[styles.at, SPOTS[i].style]}
               contentFit="contain"
             />
           ))}

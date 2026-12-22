@@ -4,9 +4,18 @@ import { Platform, StyleSheet, View } from 'react-native';
 import type { Finish } from '../../../lib/game/packetRules';
 import { heroStickerUrl } from '../../../lib/game/packets';
 
-export function Sheen({ id, finish }: { id: string; finish: Finish }) {
+export function Sheen({
+  id,
+  finish,
+  points,
+}: {
+  id: string;
+  finish: Finish;
+  /** The same as the sticker was asked for with, so it is only downloaded once. */
+  points: number;
+}) {
   if (Platform.OS !== 'web' || finish === 'plain') return null;
-  const mask = `url("${heroStickerUrl(id, 360)}") center / contain no-repeat`;
+  const mask = `url("${heroStickerUrl(id, points)}") center / contain no-repeat`;
   return (
     <View
       style={[styles.over, finish === 'gold' ? styles.gold : styles.foil, { mask } as object]}

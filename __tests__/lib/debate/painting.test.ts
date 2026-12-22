@@ -142,14 +142,16 @@ describe.each([
   });
 
   // Unless one of them is already as small as covers the height: some were painted
-  // with their face low, and the other one's head has to match it.
+  // with their face low, and the other one's head has to match it. Nor can anybody go
+  // up who is already standing on the bottom of the frame.
   it('keeps nearly every chin above the VS', () => {
     const room = framed.filter(({ frames }) => frames.every((f) => f.height > height * 1.02));
     expect(room.length).toBeGreaterThan(0);
     const hidden = room.filter(({ pair, frames }) =>
       frames.some((f, i) => {
         const [, eyes, size] = FACES[pair[i]].map((v) => Number(v) / 1000);
-        return f.top + (eyes - f.trim.y + size) * full(f) > height * (clear + 0.09);
+        const chin = f.top + (eyes - f.trim.y + size) * full(f);
+        return chin > height * (clear + 0.09) && f.top + f.height > height + 0.5;
       }),
     );
     expect(hidden.length / room.length).toBeLessThan(0.05);

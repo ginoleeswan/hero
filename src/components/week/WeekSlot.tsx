@@ -75,7 +75,7 @@ export function WeekSlot({
       >
         <Animated.View style={[styles.fill, slap]}>
           {slot.packet ? (
-            <MiniPacket hero={slot.packet} style={[styles.packet, { height: height * 0.96 }]} />
+            <MiniPacket hero={slot.packet} height={height * 0.96} style={styles.packet} />
           ) : second ? (
             <View
               style={[
@@ -96,12 +96,12 @@ export function WeekSlot({
           ) : first ? (
             <>
               <Image
-                source={{ uri: heroStickerUrl(first.id, 360) }}
+                source={{ uri: heroStickerUrl(first.id, height) }}
                 style={styles.fill}
                 contentFit="contain"
                 accessible={false}
               />
-              {slot.done ? <Sheen id={first.id} finish={slot.finish} /> : null}
+              {slot.done ? <Sheen id={first.id} finish={slot.finish} points={height} /> : null}
             </>
           ) : null}
         </Animated.View>

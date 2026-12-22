@@ -12,18 +12,31 @@ import { useMatchupVote } from '../../hooks/useMatchupVote';
 const screenshotDesktop = require('../../../assets/images/screenshots/desktop-explore.webp');
 const screenshotMobile = require('../../../assets/images/screenshots/mobile-spiderman.webp');
 
+// Framed again since, under names of their own: scripts/game/portraits-framed.json.
+const FRAMED = new Set([
+  '17',
+  '149',
+  '196',
+  '344',
+  '536',
+  'cv-2206',
+  'cv-16164',
+  'h_170c1b60-7de7-4e69-a273-ad2b4c4d2381',
+]);
+const fileOf = (id: string) => (FRAMED.has(id) ? `framed/${id}` : id);
+
 const P = (id: string) =>
-  `https://res.cloudinary.com/dgrsb5o4p/image/upload/f_auto,q_auto,w_400/hero-portraits/${id}.jpg`;
+  `https://res.cloudinary.com/dgrsb5o4p/image/upload/f_auto,q_auto,w_400/hero-portraits/${fileOf(id)}.jpg`;
 
 // High-res variant for the summoned portrait's crisp reveal
 const P800 = (id: string) =>
-  `https://res.cloudinary.com/dgrsb5o4p/image/upload/f_auto,q_auto,w_800/hero-portraits/${id}.jpg`;
+  `https://res.cloudinary.com/dgrsb5o4p/image/upload/f_auto,q_auto,w_800/hero-portraits/${fileOf(id)}.jpg`;
 
 // Deck-strip thumbnails render at 32px. Asking for w_400 there means ~23 extra
 // full-size fetches racing the opening portrait on exactly the slow connections
 // the preload above exists to help; w_96 still covers a 3x display.
 const P96 = (id: string) =>
-  `https://res.cloudinary.com/dgrsb5o4p/image/upload/f_auto,q_auto,w_96,c_fill,g_north/hero-portraits/${id}.jpg`;
+  `https://res.cloudinary.com/dgrsb5o4p/image/upload/f_auto,q_auto,w_96,c_fill,g_north/hero-portraits/${fileOf(id)}.jpg`;
 
 // [id, name, weight] — higher weight = more likely to appear each load
 const HERO_POOL: [string, string, number][] = [

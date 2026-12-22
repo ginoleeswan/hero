@@ -10,6 +10,9 @@
 //
 // How the file is made, and how to change it: docs/features/dailies-and-streaks.md.
 
+import { CLUE_TEXTURE } from './packetLayout';
+import { pixelsFor } from './pictureSize';
+
 /** The five stickers, in the order a wrong guess takes them: least telling first. */
 export const CLUE_KINDS = ['era', 'home', 'origin', 'weakness', 'signature'] as const;
 export type ClueKind = (typeof CLUE_KINDS)[number];
@@ -104,10 +107,17 @@ export const CLOUD = 'https://res.cloudinary.com/dgrsb5o4p/image/upload';
 export const paintingUrl = (hero: PacketHero, width = 900): string =>
   `${CLOUD}/f_auto,q_auto,w_${width}/${hero.art}`;
 
-/** The character, die-cut from the painting. */
-export const heroStickerUrl = (id: string, width = 900): string =>
-  `${CLOUD}/f_webp,q_auto,w_${width}/game-stickers/hero/${encodeURIComponent(id)}`;
+/** Never bigger than it was cut: enlarging one is more to download and no sharper. */
+const sticker = (kind: 'hero' | 'clue', name: string, pixels: number): string =>
+  `${CLOUD}/f_webp,q_auto,c_limit,w_${pixels}/game-stickers/sharp/${kind}/${encodeURIComponent(name)}`;
 
-/** A clue sticker. */
-export const clueStickerUrl = (name: string, width = 360): string =>
-  `${CLOUD}/f_webp,q_auto,w_${width}/game-stickers/clue/${encodeURIComponent(name)}`;
+/** The character, die-cut from the painting. `points` is how wide it is shown. */
+export const heroStickerUrl = (id: string, points: number): string =>
+  sticker('hero', id, pixelsFor(points));
+
+/** A clue sticker. `points` is how wide it is shown. */
+export const clueStickerUrl = (name: string, points: number): string =>
+  sticker('clue', name, pixelsFor(points));
+
+/** A clue sticker to be drawn in 3D, where it is bent and held up close. */
+export const clueTextureUrl = (name: string): string => sticker('clue', name, CLUE_TEXTURE);

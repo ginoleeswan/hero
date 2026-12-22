@@ -97,9 +97,10 @@ export function drawBacking() {
   return canvas;
 }
 
-/** A sticker as a canvas, longest side `size`, so its alpha can be read for hit tests. */
-export function toCanvas(img: HTMLImageElement, size: number) {
-  const k = size / Math.max(img.width, img.height);
+/** A sticker as a canvas, so its alpha can be read for hit tests. Its longest side is
+ *  its own, or `most` if that is less. */
+export function toCanvas(img: HTMLImageElement, most: number) {
+  const k = Math.min(1, most / Math.max(img.width, img.height));
   const { canvas, g } = surface(img.width * k, img.height * k);
   g.drawImage(img, 0, 0, canvas.width, canvas.height);
   return canvas;

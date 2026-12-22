@@ -36,6 +36,7 @@ import { shareLink } from '../../lib/share';
 import { boxStyle } from '../game/packet/GuessField';
 import { BALANCED, Rise } from '../game/packet/Rise';
 import { playSound } from '../game/packet/sound';
+import { InkEdges } from '../ui/InkEdges';
 import { RadialBloom } from '../ui/RadialBloom';
 import { Text } from '../ui/Text';
 import { ClashEnding } from './ClashEnding';
@@ -432,6 +433,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
           </View>
         </Animated.View>
       ))}
+      <InkEdges height={height} />
 
       <Text role="heading" aria-level={1} style={styles.unseen}>
         {title}
@@ -477,7 +479,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
                   ]}
                 >
                   <Image
-                    source={testIcon(t)}
+                    source={testIcon(t, b.w * 1.12)}
                     style={styles.fill}
                     contentFit="contain"
                     accessible={false}
@@ -513,7 +515,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
           <View style={styles.slot} />
           {hover !== null && wide && set.mine.fighters[hover].ar !== null ? (
             <Image
-              source={figureUrl(set.mine.fighters[hover].id)}
+              source={figureUrl(set.mine.fighters[hover].id, field.mine.w)}
               style={[StyleSheet.absoluteFill, styles.ghost, near ? null : styles.mirror]}
               contentFit="contain"
               contentPosition="bottom"
@@ -591,7 +593,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
                 ]}
               >
                 <Image
-                  source={hitSticker(test)}
+                  source={hitSticker(test, hitW)}
                   style={styles.fill}
                   contentFit="contain"
                   accessible={false}
@@ -802,7 +804,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
                       style={[styles.card, fighting && styles.waiting]}
                     >
                       <Image
-                        source={testSticker(badge)}
+                        source={testSticker(badge, wide ? 42 : 28)}
                         style={[styles.badge, wide && styles.badgeWide]}
                         contentFit="contain"
                         accessible={false}
