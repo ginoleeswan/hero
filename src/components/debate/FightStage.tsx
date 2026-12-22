@@ -106,7 +106,13 @@ function TestCell({
         accessible={false}
       />
       <Text
-        style={[styles.cellLabel, { width: size.w + 16 }, size.art > 50 && styles.cellLabelWide]}
+        style={[
+          styles.cellLabel,
+          // Wider than its cell: only "Toughness" needs it, and its neighbours are short.
+          { width: size.w + 30 },
+          size.w < 56 && styles.cellLabelSmall,
+          size.art > 50 && styles.cellLabelWide,
+        ]}
         numberOfLines={1}
       >
         {test === 'skill' ? 'Skill' : TEST_ART[test].label}
@@ -484,6 +490,7 @@ const styles = StyleSheet.create({
     color: INK_TEXT.muted,
     textAlign: 'center',
   },
+  cellLabelSmall: { fontSize: 10 },
   cellLabelWide: { marginTop: 6, fontSize: 13, lineHeight: 18 },
   button: {
     height: '100%',
