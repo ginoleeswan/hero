@@ -53,21 +53,21 @@ describe('what it says back', () => {
   it('says who won, and whether you called it', () => {
     expect(debateWords('b', names, rounds, nobody)).toEqual({
       title: 'Magneto wins',
-      line: 'You called it.',
+      line: '4 rounds to 2. You called it.',
     });
     expect(debateWords('a', names, rounds, nobody)).toEqual({
       title: 'Magneto wins',
-      line: 'You backed Captain America.',
+      line: '4 rounds to 2. You backed Captain America.',
     });
   });
 
   it('says how many were with you once there is a crowd', () => {
     const crowd = { pctA: 36, pctB: 64, usingVotes: true, votes: 40 };
     expect(debateWords('b', names, rounds, crowd).line).toBe(
-      'You called it, with 64% of the crowd.',
+      '4 rounds to 2. You called it, like 64% of voters.',
     );
     expect(debateWords('a', names, rounds, crowd).line).toBe(
-      'You backed Captain America, with 36% of the crowd.',
+      '4 rounds to 2. You backed Captain America, like 36% of voters.',
     );
   });
 

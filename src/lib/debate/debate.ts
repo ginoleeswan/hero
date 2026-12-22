@@ -106,21 +106,22 @@ export function debateWords(
 ): { title: string; line: string } {
   const ahead = leader(rounds);
   const share = crowd.usingVotes
-    ? `with ${picked === 'a' ? crowd.pctA : crowd.pctB}% of the crowd`
+    ? `, like ${picked === 'a' ? crowd.pctA : crowd.pctB}% of voters`
     : '';
-  const backed = `You backed ${names[picked]}${share ? `, ${share}` : ''}.`;
-  if (rounds.length === 0) return { title: `You’re with ${names[picked]}`, line: share && backed };
+  if (rounds.length === 0) {
+    return { title: `You’re with ${names[picked]}`, line: share && `You picked them${share}.` };
+  }
   if (!ahead) {
     return {
       title: `${names[picked]}, on your vote`,
-      line: share
-        ? `Dead level, and you’re ${share}.`
-        : 'The numbers can’t split them, so you did.',
+      line: `The numbers can’t split them, so you did${share}.`,
     };
   }
+  const [most, least] = [winsFor(rounds, ahead), winsFor(rounds, ahead === 'a' ? 'b' : 'a')];
+  const mine = ahead === picked ? 'You called it' : `You backed ${names[picked]}`;
   return {
     title: `${names[ahead]} wins`,
-    line: ahead === picked ? `You called it${share ? `, ${share}` : ''}.` : backed,
+    line: `${most} ${most === 1 ? 'round' : 'rounds'} to ${least}. ${mine}${share}.`,
   };
 }
 

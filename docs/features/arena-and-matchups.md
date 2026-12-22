@@ -253,10 +253,17 @@ paintings meet nose to nose under one question, over a bar with a name on each s
 of the same slanted edge. The names are the buttons.
 
 Picking votes, through `useMatchupVote`, and starts the fight. The six tests come up to
-the edge one at a time, with what each of them scored on either side of it. Whoever wins
-the round gets its sticker, and the edge is pushed towards the other (`shareAfter`).
-After the last one whoever took the most takes the picture. It lasts about four seconds,
-and a tap anywhere on the picture goes straight to the result.
+the edge one at a time, with what each of them scored on either side of it, and the edge
+is pushed towards whoever loses the round (`shareAfter`). After the last one whoever took
+the most takes the picture. It lasts about six seconds, and a tap anywhere on the picture
+goes straight to the result.
+
+**One thing at a time.** Before the pick there are two faces, two names and a question.
+During a round there is one sticker, its two scores, what they measure ("Speed, out of
+100") and a dot for each round. At the end there is the winner, the score in words and the
+buttons. It used to show the six tests in a row from the start, which looked like buttons,
+and to pin each sticker in a corner as it was won. Nothing belongs on the stage that is not
+about the moment it is in; the detail is in `OnPaper`, under it.
 
 - **Where everything goes** is `debateLayout` (`src/lib/debate/debateLayout.ts`),
   plain arithmetic tested on ten screen sizes: nothing overlaps, the pair is
@@ -264,8 +271,8 @@ and a tap anywhere on the picture goes straight to the result.
   height whoever is on it. `DebateWaiting` uses the same numbers, so nothing
   moves when the debate arrives.
 - **What it says afterwards** is `debateWords` (`src/lib/debate/debate.ts`): who won,
-  whether you called it, and the crowd's share once there is a crowd (`CROWD_FLOOR`,
-  below). A dead heat goes to whoever you picked, and says so. The score under it is
+  by how many rounds, whether you called it, and the crowd's share once there is a crowd
+  (`CROWD_FLOOR`, below). A dead heat goes to whoever you picked, and says so. The score under it is
   still level, and so are the poster and the write-up.
 - **The numbers stay hidden until the fight is over** (`open` in `useFight`), because a
   phone shows the top of `OnPaper` under the stage.

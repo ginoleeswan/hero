@@ -3,9 +3,9 @@
 //
 // One picture, shared: the two paintings meet along a slanted edge in the middle
 // of it, and the same edge carries on down through a bar with a name on each side.
-// The six tests wait in a row under that. Each comes up to the middle to be fought
-// over, and is then pinned along the top of the bar on the side of whoever won it,
-// clear of both faces. The row they leave is where the buttons come.
+// Everything else takes turns in one place: a test comes up to the middle while it is
+// being fought over, and under the bar there is a dot for each round, and then the
+// buttons in their place.
 import type { Box } from '../game/packetLayout';
 import { FLAME_LINE, fitNames, flameWidth } from '../game/fit';
 import { cutShowing, leanOf, seamShift, vsBox } from './painting';
@@ -19,9 +19,8 @@ export interface DebateLayoutInput {
   height: number;
   /** Already taken at the top: the site header, or the notch. */
   top: number;
-  /** Tests on show, and how many each side takes. */
+  /** How many rounds there will be. */
   tests: number;
-  wins: [number, number];
 }
 
 export interface DebateLayout {
@@ -42,7 +41,7 @@ export interface DebateLayout {
   seam: number;
   /** A test while it is being fought over. */
   duel: Box;
-  /** Either side of the edge once the VS is gone: what each scored, then the result. */
+  /** Either side of the edge once the VS is gone: what each scored. */
   scores: [Box, Box];
   scoreSize: number;
   /** How far above the panel the two heads come out over the top of it. */
@@ -51,13 +50,9 @@ export interface DebateLayout {
   nameLines: [number, number];
   /** The VS, on the centre line, between the names. */
   vs: Box;
-  /** A test's sticker and its label. Every cell is one of these. */
-  cell: { w: number; h: number; art: number };
-  /** Before a side is picked. */
-  row: Box[];
-  /** Afterwards, by side and then in the order they were won. */
-  won: [Box[], Box[]];
-  /** The buttons, once there are any. */
+  /** A dot for each round, while they are being fought. */
+  dots: Box[];
+  /** The buttons, once there are any, where the dots were. */
   foot: Box;
 }
 
@@ -93,24 +88,23 @@ function widthFor(
   return w;
 }
 
-/** `n` cells in one row, centred on `cx`. */
-const line = (n: number, cx: number, y: number, w: number, h: number): Box[] =>
-  Array.from({ length: n }, (_, i) => box(cx + (i - n / 2) * w, y, w, h));
-
-/** What a side has won, along the top of the bar from the outside in. Given for the left. */
-const pins = (n: number, edge: number, y: number, size: number): Box[] =>
-  Array.from({ length: n }, (_, i) => box(edge + i * size, y, size, size));
+const DOT = 8;
+const DOT_STEP = 20;
+/** `n` dots in one row, about the middle of this. */
+const dotsIn = (n: number, { x, y, w, h }: Box): Box[] =>
+  Array.from({ length: n }, (_, i) =>
+    box(x + w / 2 + (i - (n - 1) / 2) * DOT_STEP - DOT / 2, y + (h - DOT) / 2, DOT, DOT),
+  );
 
 export function debateLayout(input: DebateLayoutInput): DebateLayout {
   return input.width >= WIDE_FROM ? wideLayout(input) : tallLayout(input);
 }
 
 function place(
-  { width, tests, wins, names: called }: DebateLayoutInput,
+  { width, names: called }: DebateLayoutInput,
   panel: Box,
   /** Of the bar, and how far in from its ends the names start. */
   { h: barH, inset, size, labelH }: { h: number; inset: number; size: number; labelH: number },
-  cell: { w: number; h: number; art: number },
   /** How wide the VS is. It hangs a little below the bar. */
   crest: number,
 ) {
@@ -133,12 +127,9 @@ function place(
     box(bar.x + inset, bar.y + (barH - tallA) / 2, nameW, tallA),
     box(bar.x + bar.w - inset - nameW, bar.y + (barH - tallB) / 2, nameW, tallB),
   ];
-  // All six of them fit on the winner's side of the bar.
-  const pin = Math.min(cell.art * 0.92, (panel.w * 0.56 - inset) / 6);
-  const pinY = bar.y - pin * 0.86;
-  const pinned = (n: number) => pins(n, bar.x + inset - 4, pinY, pin);
-  const art = crest * 0.68;
-  const duel = box(cx - art / 2, bar.y - art * 0.96, art, art);
+  // Under both chins.
+  const art = crest * 0.7;
+  const duel = box(cx - art / 2, bar.y - art * 0.9, art, art);
   return {
     names,
     labelH,
@@ -152,12 +143,7 @@ function place(
       box(bar.x + seam + beside, bar.y, scoreW, barH),
     ] as [Box, Box],
     scoreSize,
-    won: [pinned(wins[0]), pinned(wins[1]).map((b) => ({ ...b, x: width - b.x - b.w }))] as [
-      Box[],
-      Box[],
-    ],
     vs: { ...seat, x: panel.x + seat.x, y: panel.y + seat.y },
-    row: (y: number, w: number) => line(tests, cx, y, w, cell.h),
   };
 }
 
@@ -165,15 +151,14 @@ function wideLayout(input: DebateLayoutInput): DebateLayout {
   const { width, height, top } = input;
   const room = clamp(height - 40, 600, 900);
   const small = room < 800;
-  const cell = small ? { w: 82, h: 66, art: 44 } : { w: 96, h: 90, art: 64 };
   const words = 720;
   const title = box((width - words) / 2, top + (small ? 4 : 14), words, small ? 56 : 62);
   const line = box(title.x, title.y + title.h, words, 26);
   const pop = small ? 34 : 50;
   const y = line.y + line.h + pop + 2;
   const barH = small ? 66 : 88;
-  const gap = VS_DROP + (small ? 6 : 10);
-  const under = barH + gap + cell.h + (small ? 14 : 22);
+  const gap = VS_DROP + (small ? 8 : 14);
+  const under = barH + gap + 52 + (small ? 18 : 28);
   const most = Math.min(width - 64, 1160);
   // Any wider for its height and the paintings are cropped to a strip of face.
   const h = Math.min(room - under - y, most / WIDEST);
@@ -181,8 +166,7 @@ function wideLayout(input: DebateLayoutInput): DebateLayout {
   const w = widthFor(input, h, most, crest, pop, barH);
   const panel = { ...box((width - w) / 2, y, w, h), radius: 24 };
   const bar = { h: barH, inset: 26, size: small ? 28 : 36, labelH: small ? 17 : 20 };
-  const { row, ...placed } = place(input, panel, bar, cell, crest);
-  const band = panel.y + panel.h + barH + gap;
+  const foot = box((width - 360) / 2, panel.y + panel.h + barH + gap, 360, 52);
   return {
     wide: true,
     height: Math.round(panel.y + panel.h + under),
@@ -190,11 +174,10 @@ function wideLayout(input: DebateLayoutInput): DebateLayout {
     title,
     line,
     panel,
-    ...placed,
+    ...place(input, panel, bar, crest),
     pop,
-    cell,
-    row: row(band, cell.w + 8),
-    foot: box((width - 360) / 2, band + (cell.h - 52) / 2, 360, 52),
+    dots: dotsIn(input.tests, foot),
+    foot,
   };
 }
 
@@ -204,15 +187,12 @@ function tallLayout(input: DebateLayoutInput): DebateLayout {
   const margin = tablet ? 40 : 14;
   const title = box(margin, top + (tablet ? 24 : 8), width - margin * 2, tablet ? 62 : 48);
   const line = box(margin, title.y + title.h, width - margin * 2, tablet ? 28 : 24);
-  const cell = tablet
-    ? { w: 96, h: 92, art: 66 }
-    : { w: Math.min(62, (width - 12) / 6), h: 60, art: 40 };
   const footH = tablet ? 56 : 48;
   const pop = tablet ? 54 : 0;
   const y = line.y + line.h + (pop || 12);
   const barH = tablet ? 88 : 68;
-  const gap = VS_DROP + (tablet ? 14 : 6);
-  const under = barH + gap + cell.h + 14;
+  const gap = VS_DROP + (tablet ? 14 : 8);
+  const under = barH + gap + footH + 18;
   // Right to the edges of a phone. A tablet has margins to spare.
   const most = width - (tablet ? 56 : 0);
   // Show the top of the next thing on the page, but never at the paintings' expense.
@@ -220,16 +200,15 @@ function tallLayout(input: DebateLayoutInput): DebateLayout {
   const crest = tablet ? 190 : clamp(h * 0.3, 92, width * 0.33);
   const w = tablet ? widthFor(input, h, most, crest, pop, barH) : width;
   const panel = { ...box((width - w) / 2, y, w, h), radius: tablet ? 24 : 0 };
-  const { row, ...placed } = place(
+  const placed = place(
     input,
     panel,
     tablet
       ? { h: barH, inset: 26, size: 36, labelH: 20 }
       : { h: barH, inset: 16, size: 24, labelH: 16 },
-    cell,
     crest,
   );
-  const band = panel.y + panel.h + barH + gap;
+  const foot = box(margin, panel.y + panel.h + barH + gap, width - margin * 2, footH);
   return {
     wide: false,
     height: Math.round(panel.y + panel.h + under),
@@ -239,8 +218,7 @@ function tallLayout(input: DebateLayoutInput): DebateLayout {
     panel,
     ...placed,
     pop,
-    cell,
-    row: row(band, cell.w),
-    foot: box(margin, band + (cell.h - footH) / 2, width - margin * 2, footH),
+    dots: dotsIn(input.tests, foot),
+    foot,
   };
 }

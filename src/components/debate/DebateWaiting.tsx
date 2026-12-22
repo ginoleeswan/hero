@@ -30,7 +30,7 @@ export function DebateWaiting({
       </View>
     );
   }
-  const l = debateLayout({ names: ['Nobody', 'Yet'], width, height, top, tests: 6, wins: [3, 3] });
+  const l = debateLayout({ names: ['Nobody', 'Yet'], width, height, top, tests: 6 });
   return (
     <View style={{ height: failed ? l.title.y + l.title.h + 40 : l.height }}>
       <Text

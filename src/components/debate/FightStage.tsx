@@ -2,9 +2,10 @@
 //
 // Each has their name on their own side of the bar under the paintings, which is
 // the button that picks them. Picking starts the fight: the six tests come up to
-// the edge between them one at a time, the edge is pushed towards whoever loses
-// each one, and it is pinned to whoever won it. Whoever has taken most of them then
-// takes the picture. A tap skips to that. Votes and the crowd come from
+// the edge between them one at a time, each with its two scores, and the edge is
+// pushed towards whoever loses it. Whoever has taken most of them then takes the
+// picture. A tap skips to that. Only ever one of those things is on show, and
+// everything else has left by the time it is. Votes and the crowd come from
 // useMatchupVote, which the page holds; who wins what from lib/debate; where it
 // all goes from debateLayout. The Arena's daily debate (DebateStage) and every
 // fight page are this, on the web and in the app.
@@ -31,14 +32,14 @@ import {
   shareAfter,
   winsFor,
 } from '../../lib/debate/debate';
-import { debateLayout, type DebateLayout } from '../../lib/debate/debateLayout';
+import { debateLayout } from '../../lib/debate/debateLayout';
 import type { Test } from '../../lib/clash/clash';
 import type { Box } from '../../lib/game/packetLayout';
 import { crowdSplit, type MatchupSide } from '../../lib/home/matchupVote';
 import { vsOrder } from '../../lib/debate/vs';
 import type { MatchupHero } from '../../lib/matchup';
 import { fitLine } from '../../lib/game/fit';
-import { TEST_ART, testIcon, testSticker } from '../clash/clashArt';
+import { TEST_ART, testSticker } from '../clash/clashArt';
 import { boxStyle } from '../game/packet/GuessField';
 import { BALANCED, Rise } from '../game/packet/Rise';
 import { playSound } from '../game/packet/sound';
@@ -56,13 +57,13 @@ const SIDES: MatchupSide[] = ['a', 'b'];
 
 /** Your pick has landed, and the first round is called. */
 const CALL_MS = 460;
-/** Each round, a little quicker than the last until the one that settles it. */
-const ROUND_MS = [700, 640, 590, 550, 530, 680];
+/** Each round: long enough to read who has it, and a little quicker as they go. */
+const ROUND_MS = [980, 860, 800, 760, 760, 900];
 /** Into a round: they meet, and one of them has it. */
 const HIT_MS = 230;
 /** From the last of them to the result. */
 const VERDICT_MS = 260;
-const FLY_MS = 380;
+const FLY_MS = 340;
 /** How long to wait to hear whether this device has voted before showing it anyway. */
 const PATIENCE_MS = 900;
 
@@ -73,6 +74,7 @@ const FLASH = {
 /** The same angle the cut between them was worked out for. */
 const TILTED = { transform: [{ rotate: `${VS_TILT}deg` }] };
 const LAND = cubicBezier(0.3, 1.32, 0.5, 1);
+const LEAVE = cubicBezier(0.4, 0, 0.7, 0.2);
 /** In at a run, and stopped dead. */
 const CHARGE = cubicBezier(0.5, 0, 0.85, 0.6);
 
@@ -83,111 +85,59 @@ const buzz = (hard: boolean) => {
   );
 };
 
-/** Nobody sticks a sticker on straight. */
-const TILT = [-7, 5, -3, 8, -5, 4];
-
-type Phase = 'waiting' | 'fought' | 'won' | 'nobody';
-
-function TestCell({
+/**
+ * A test. It comes up out of its round's dot to be fought over, and goes back into it.
+ * All of them are there from the start, so nothing is fetched while it is in the air.
+ */
+function TestSticker({
   test,
-  size,
-  big,
-  at,
-  rowY,
-  phase,
-  tilt,
+  duel,
+  dot,
+  up,
   still,
 }: {
   test: Test;
-  size: DebateLayout['cell'];
-  /** How wide it is at its biggest, which is what it is drawn at. */
-  big: number;
-  at: Box;
-  /** Where the row is, for the label, which never leaves it. */
-  rowY: number;
-  phase: Phase;
-  tilt: number;
+  /** Where it is fought over, and as big as it gets. */
+  duel: Box;
+  dot: Box;
+  up: boolean;
   still: boolean;
 }) {
-  const waiting = phase === 'waiting';
-  const width = waiting ? size.art : at.w;
-  const [x, y] = [at.x + at.w / 2, at.y + (waiting ? size.art : at.h) / 2];
+  const to = {
+    x: dot.x + dot.w / 2 - duel.x - duel.w / 2,
+    y: dot.y + dot.h / 2 - duel.y - duel.h / 2,
+  };
   return (
-    <>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.cell,
-          { width: big, height: big, zIndex: phase === 'fought' ? 7 : 4 },
-          {
-            opacity: phase === 'nobody' ? 0 : 1,
-            transform: [
-              { translateX: x - big / 2 },
-              { translateY: y - big / 2 },
-              { rotate: phase === 'won' ? `${tilt}deg` : '0deg' },
-              { scale: width / big },
-            ],
-            transitionProperty: ['transform', 'opacity'],
-            transitionDuration: still ? 0 : phase === 'fought' ? HIT_MS : FLY_MS,
-            transitionTimingFunction: phase === 'fought' ? CHARGE : LAND,
-          } as object,
-        ]}
-      >
-        {/* A label until it is fought over, and then a sticker. Both are there from
-            the start, so nothing is fetched while it is in the air. */}
-        {[testIcon(test, big), testSticker(test, big)].map((uri, i) => (
-          <Animated.View
-            key={uri}
-            style={[
-              StyleSheet.absoluteFill,
-              isWeb && styles.cellShadow,
-              {
-                opacity: waiting === (i === 0) ? 1 : 0,
-                transitionProperty: 'opacity',
-                transitionDuration: still ? 0 : 140,
-              } as object,
-            ]}
-          >
-            <Image
-              source={{ uri }}
-              style={StyleSheet.absoluteFill}
-              contentFit="contain"
-              accessible={false}
-            />
-          </Animated.View>
-        ))}
-      </Animated.View>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.cell,
-          // Wider than its cell: only "Toughness" needs it, and its neighbours are short.
-          { width: size.w + 30, top: size.art + 2, zIndex: 4 },
-          {
-            opacity: waiting ? 1 : 0,
-            transform: [{ translateX: x - size.w / 2 - 15 }, { translateY: waiting ? at.y : rowY }],
-            transitionProperty: ['transform', 'opacity'],
-            transitionDuration: still ? 0 : waiting ? FLY_MS : 120,
-            transitionTimingFunction: LAND,
-          } as object,
-        ]}
-      >
-        <Text
-          style={[
-            styles.cellLabel,
-            size.w < 58 && styles.cellLabelSmall,
-            size.art > 50 && styles.cellLabelWide,
-          ]}
-          numberOfLines={1}
-        >
-          {test === 'skill' ? 'Skill' : TEST_ART[test].label}
-        </Text>
-      </Animated.View>
-    </>
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.test,
+        isWeb && styles.testShadow,
+        boxStyle(duel),
+        {
+          opacity: up ? 1 : 0,
+          transform: [
+            { translateX: up ? 0 : to.x },
+            { translateY: up ? 0 : to.y },
+            { scale: up ? 1 : 0.12 },
+          ],
+          transitionProperty: ['transform', 'opacity'],
+          transitionDuration: still ? 0 : up ? HIT_MS : FLY_MS,
+          transitionTimingFunction: up ? CHARGE : LEAVE,
+        } as object,
+      ]}
+    >
+      <Image
+        source={{ uri: testSticker(test, duel.w) }}
+        style={StyleSheet.absoluteFill}
+        contentFit="contain"
+        accessible={false}
+      />
+    </Animated.View>
   );
 }
 
-/** A number beside the edge: a round's score, and at the end how many they took. */
+/** A round's score, beside the edge. */
 function Score({
   value,
   side,
@@ -384,9 +334,8 @@ export function FightStage({
         ids: [heroA.id, heroB.id],
         names: [heroA.name, heroB.name],
         tests: rounds.length,
-        wins: [winsFor(rounds, 'a'), winsFor(rounds, 'b')],
       }),
-    [width, height, top, rounds, heroA.id, heroB.id, heroA.name, heroB.name],
+    [width, height, top, rounds.length, heroA.id, heroB.id, heroA.name, heroB.name],
   );
 
   const fight = `${heroA.id}-${heroB.id}`;
@@ -484,33 +433,17 @@ export function FightStage({
           ? TEST_ART[rounds[0].test].ask
           : 'Who wins?';
   const line =
-    done && words ? words.line : fighting ? `Round ${Math.max(1, at.played)} of ${n}` : ask;
+    done && words
+      ? words.line
+      : fighting && n > 0
+        ? // What the two numbers under it are.
+          `${TEST_ART[(last ?? rounds[0]).test].label}, out of 100`
+        : ask;
   const ready = loaded || waited;
   const still = reduced || (picked !== null && !live);
 
-  const gone = picked === null ? 0 : Math.max(played, at.round + 1);
-  const spread = n > 1 ? (layout.row[1].x - layout.row[0].x) / 2 : 0;
-  const cells = rounds.map(({ test, to }, i) => {
-    const called = i === at.round;
-    if (picked === null || (i >= played && !called)) {
-      // Whoever is left closes up, about the middle.
-      const spot = layout.row[i];
-      return { test, at: { ...spot, x: spot.x - gone * spread }, phase: 'waiting' as const, i };
-    }
-    if (called) return { test, at: layout.duel, phase: 'fought' as const, i };
-    if (to === null) return { test, at: layout.duel, phase: 'nobody' as const, i };
-    const before = winsFor(rounds.slice(0, i), to);
-    const spot = layout.won[to === 'a' ? 0 : 1][before];
-    return { test, at: spot, phase: 'won' as const, i };
-  });
   const round = fighting ? (rounds[at.round] ?? last) : null;
   const hit = at.played > at.round;
-  const scores =
-    done && n > 0
-      ? { key: 'result', a: winsFor(rounds, 'a'), b: winsFor(rounds, 'b'), to: leader(rounds) }
-      : round
-        ? { key: round.test, a: round.a, b: round.b, to: hit ? round.to : null }
-        : null;
   const stateOf = (side: MatchupSide): Lit =>
     won
       ? won === side
@@ -724,17 +657,17 @@ export function FightStage({
                   styles.label,
                   layout.wide && styles.labelWide,
                   { height: layout.labelH, color: ink, textAlign: side === 'a' ? 'left' : 'right' },
-                  picked !== null && !mine && styles.labelGone,
+                  (!mine || done) && styles.labelGone,
                 ]}
                 numberOfLines={1}
               >
-                {mine ? 'Your pick' : 'Pick'}
+                Your pick
               </Text>
               <Animated.View
                 style={
                   {
-                    // With nothing over it, it is the name that wants to be in the middle.
-                    transform: [{ translateY: picked !== null && !mine ? -layout.labelH / 2 : 0 }],
+                    // With nothing over it, it is the name that has to be in the middle.
+                    transform: [{ translateY: mine && !done ? 0 : -layout.labelH / 2 }],
                     transitionProperty: 'transform',
                     transitionDuration: still ? 0 : 320,
                   } as object
@@ -760,23 +693,23 @@ export function FightStage({
         );
       })}
 
-      {scores ? (
+      {round ? (
         <Animated.View
-          key={done ? 'result' : scores.key}
+          key={round.test}
           pointerEvents="none"
           accessible
-          accessibilityLabel={`${names.a} ${scores.a}, ${names.b} ${scores.b}`}
+          accessibilityLabel={`${names.a} ${round.a}, ${names.b} ${round.b}`}
           style={[styles.scores, { transform: [{ translateX: push }] }, pushed]}
         >
           {SIDES.map((side, i) => (
             <Score
               key={side}
-              value={scores[side]}
+              value={round[side]}
               side={side}
               at={layout.scores[i]}
               size={layout.scoreSize}
-              colour={won === side ? wordsOn(groundOf(fighters[side].id)) : COLORS.beige}
-              state={scores.to === null ? 'open' : scores.to === side ? 'won' : 'lost'}
+              colour={COLORS.beige}
+              state={!hit || round.to === null ? 'open' : round.to === side ? 'won' : 'lost'}
               still={still}
             />
           ))}
@@ -802,17 +735,32 @@ export function FightStage({
         </View>
       ) : null}
 
-      {cells.map(({ test, at: spot, phase, i }) => (
-        <TestCell
+      {rounds.map(({ test }, i) => (
+        <TestSticker
           key={test}
           test={test}
-          size={layout.cell}
-          big={layout.duel.w}
-          at={spot}
-          rowY={layout.row[0].y}
-          phase={phase}
-          tilt={TILT[i % TILT.length]}
+          duel={layout.duel}
+          dot={layout.dots[i]}
+          up={fighting && i === at.round}
           still={still}
+        />
+      ))}
+      {rounds.map(({ test }, i) => (
+        <Animated.View
+          key={test}
+          pointerEvents="none"
+          style={[
+            styles.dot,
+            boxStyle(layout.dots[i]),
+            i < at.played ? styles.dotFought : i === at.round && styles.dotNow,
+            {
+              // Not until the VS has fallen past them.
+              opacity: fighting && at.round >= 0 ? 1 : 0,
+              transform: [{ scale: i === at.round ? 1.5 : 1 }],
+              transitionProperty: ['transform', 'opacity', 'backgroundColor'],
+              transitionDuration: still ? 0 : 220,
+            } as object,
+          ]}
         />
       ))}
       {done ? (
@@ -871,17 +819,11 @@ const styles = StyleSheet.create({
   labelGone: { opacity: 0 },
   beside: { position: 'absolute' },
   scores: { ...StyleSheet.absoluteFill, zIndex: 4 },
-  cell: { position: 'absolute', left: 0, top: 0 },
-  cellShadow: { filter: 'drop-shadow(0 4px 7px rgba(0,0,0,0.34))' } as object,
-  cellLabel: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 11,
-    lineHeight: 16,
-    color: INK_TEXT.muted,
-    textAlign: 'center',
-  },
-  cellLabelSmall: { fontSize: 10 },
-  cellLabelWide: { marginTop: 4, fontSize: 13, lineHeight: 18 },
+  test: { position: 'absolute', zIndex: 7 },
+  testShadow: { filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.38))' } as object,
+  dot: { position: 'absolute', borderRadius: 4, backgroundColor: 'rgba(245,235,220,0.24)' },
+  dotNow: { backgroundColor: COLORS.orange },
+  dotFought: { backgroundColor: COLORS.beige },
   button: {
     height: '100%',
     paddingHorizontal: 30,
