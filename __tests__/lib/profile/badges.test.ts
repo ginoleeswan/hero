@@ -52,6 +52,16 @@ describe('computeBadges', () => {
     expect(find({ topPublisher: 'Marvel', favourites: 4 }, 'loyalist').earned).toBe(false);
   });
 
+  it('does not say "5 of 5" about a badge that is still locked', () => {
+    const undecided = find({ topPublisher: null, favourites: 5 }, 'loyalist');
+    expect(undecided.earned).toBe(false);
+    expect(undecided.progress).toBeUndefined();
+    expect(find({ topPublisher: null, favourites: 4 }, 'loyalist').progress).toEqual({
+      current: 4,
+      target: 5,
+    });
+  });
+
   it('exposes progress on locked count-based badges', () => {
     expect(find({ favourites: 4 }, 'curator').progress).toEqual({ current: 4, target: 10 });
   });
