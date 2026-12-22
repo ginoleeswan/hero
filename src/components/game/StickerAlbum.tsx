@@ -12,6 +12,7 @@ import { heroStickerUrl } from '../../lib/game/packets';
 import type { Finish } from '../../lib/game/packetRules';
 import { Text } from '../ui/Text';
 import { MiniPacket } from './packet/MiniPacket';
+import { Sheen } from './packet/Sheen';
 import { BALANCED } from './packet/Rise';
 
 const isWeb = Platform.OS === 'web';
@@ -21,23 +22,6 @@ const FIRST_MONTHS = 2;
 const percent = (n: number) => `${n * 100}%` as const;
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const dayLabel = (date: string) => DAY.format(new Date(`${date}T00:00:00Z`));
-
-/** Foil and gold catch the light across the sticker's own shape. Web only: it needs a CSS mask. */
-function Sheen({ id, finish }: { id: string; finish: Finish }) {
-  if (!isWeb || finish === 'plain') return null;
-  const mask = `url("${heroStickerUrl(id, 360)}") center / contain no-repeat`;
-  return (
-    <View
-      style={[
-        styles.fill,
-        styles.at,
-        finish === 'gold' ? styles.gold : styles.foil,
-        { mask } as object,
-      ]}
-      pointerEvents="none"
-    />
-  );
-}
 
 const FINISH_NAME: Record<Finish, string | null> = { gold: 'Gold', foil: 'Foil', plain: null };
 
@@ -261,17 +245,6 @@ const styles = StyleSheet.create({
     filter: 'drop-shadow(0 10px 14px rgba(0,0,0,0.38))',
   } as object,
   away: { opacity: 0.16 },
-  // Multiplied, so the white border takes the colour and the art is only warmed by it.
-  foil: {
-    backgroundImage:
-      'linear-gradient(118deg, #ffd9ec 0%, #d4f1ff 18%, #fff6cf 34%, #d8ffe6 48%, #e6dcff 62%, #ffe0d1 78%, #cfeaff 100%)',
-    mixBlendMode: 'multiply',
-  } as object,
-  gold: {
-    backgroundImage:
-      'linear-gradient(118deg, #f7c65b 0%, #ffe9ae 22%, #f2b53f 44%, #fff0c4 58%, #eda92f 80%, #ffdf92 100%)',
-    mixBlendMode: 'multiply',
-  } as object,
   name: {
     marginTop: 10,
     fontFamily: 'Nunito_700Bold',

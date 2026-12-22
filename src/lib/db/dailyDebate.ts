@@ -94,6 +94,29 @@ export async function getDailyDebate(date: string): Promise<DailyDebate | null> 
   return { heroAId: row.hero_a_id, heroBId: row.hero_b_id, hookText: row.hook_text };
 }
 
+/** The pairs for a run of dates, both ends included. Empty when the read fails. */
+export async function getDebatesBetween(
+  from: string,
+  to: string,
+): Promise<{ date: string; heroAId: string; heroBId: string }[]> {
+  const { data, error } = await supabase
+    .from('daily_debate')
+    .select('debate_date, hero_a_id, hero_b_id')
+    .gte('debate_date', from)
+    .lte('debate_date', to)
+    .order('debate_date', { ascending: false })
+    .limit(31);
+  if (error) {
+    console.warn('[getDebatesBetween] error:', error.message);
+    return [];
+  }
+  return (data ?? []).map((r) => ({
+    date: r.debate_date,
+    heroAId: r.hero_a_id,
+    heroBId: r.hero_b_id,
+  }));
+}
+
 /** Yesterday's frozen split + crowned top take, once `resolve_daily_debate()`
  *  has run. Null if there's no row for yesterday, or it hasn't resolved yet
  *  (final_votes still null — the nightly cron hasn't reached it). */

@@ -100,6 +100,7 @@ export function PacketEnding({
   missed,
   onShare,
   onAlbum,
+  onWeek,
   onHero,
   onMissed,
 }: {
@@ -117,6 +118,8 @@ export function PacketEnding({
   missed: boolean;
   onShare: () => void;
   onAlbum: () => void;
+  /** Present when this packet is on the week's chart. The album is a step on from there. */
+  onWeek?: () => void;
   onHero: () => void;
   onMissed: () => void;
 }) {
@@ -155,11 +158,11 @@ export function PacketEnding({
             <Text style={styles.solidText}>{copied ? 'Copied' : 'Share'}</Text>
           </Pressable>
           <Pressable
-            onPress={onAlbum}
+            onPress={onWeek ?? onAlbum}
             role="button"
             style={({ pressed }) => [styles.button, styles.outline, pressed && styles.pressed]}
           >
-            <Text style={styles.outlineText}>My album</Text>
+            <Text style={styles.outlineText}>{onWeek ? 'My week' : 'My album'}</Text>
           </Pressable>
         </Rise>
         <Rise still={still} delay={740} style={[styles.links, centred && styles.linksCentred]}>

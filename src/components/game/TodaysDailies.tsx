@@ -20,11 +20,13 @@ export function TodaysDailies({
   onPuzzle,
   onDebate,
   onTeamBattle,
+  onWeek,
 }: {
   onPuzzle: () => void;
   onDebate: () => void;
   /** Omit while today's battle is still resolving — the chip hides. */
   onTeamBattle?: () => void;
+  onWeek: () => void;
 }) {
   const { current, today } = useDailies();
 
@@ -84,6 +86,9 @@ export function TodaysDailies({
             </Pressable>
           );
         })}
+        <Pressable onPress={onWeek} role="link" style={styles.week}>
+          <Text style={styles.weekText}>Your week</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -133,4 +138,11 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: 'Nunito_700Bold', fontSize: 12.5, color: COLORS.beige },
   chipTextDone: { color: 'rgba(245,235,220,0.75)' },
   dim: { opacity: 0.7 },
+  week: { paddingHorizontal: 8, paddingVertical: 8 },
+  weekText: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 13,
+    color: COLORS.beige,
+    textDecorationLine: 'underline',
+  },
 });

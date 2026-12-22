@@ -46,6 +46,7 @@ export function ClashEnding({
   onAgain,
   onBuild,
   buildLabel,
+  onWeek,
 }: {
   layout: ClashLayout;
   set: ClashSide;
@@ -59,6 +60,8 @@ export function ClashEnding({
   onAgain: (side: Side) => void;
   onBuild: () => void;
   buildLabel: string;
+  /** Present when finishing put a sticker on the week's chart. */
+  onWeek?: () => void;
 }) {
   const { end, wide } = layout;
   const next = useCountdown();
@@ -226,14 +229,21 @@ export function ClashEnding({
             <Text style={styles.solidText}>{copied ? 'Copied' : 'Share'}</Text>
           </Pressable>
           <Pressable
-            onPress={() => onAgain(set.side)}
-            role="button"
+            onPress={onWeek ?? (() => onAgain(set.side))}
+            role={onWeek ? 'link' : 'button'}
             style={({ pressed }) => [styles.button, styles.outline, pressed && styles.pressed]}
           >
-            <Text style={styles.outlineText}>Play again</Text>
+            <Text style={styles.outlineText}>{onWeek ? 'My week' : 'Play again'}</Text>
           </Pressable>
         </Rise>
         <Rise still={still} delay={1040} style={[styles.links, centred && styles.linksCentred]}>
+          {onWeek ? (
+            <Pressable onPress={() => onAgain(set.side)} role="button" style={styles.link}>
+              <Text style={styles.linkText} numberOfLines={1}>
+                Play again
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={() => onAgain(set.side === 0 ? 1 : 0)}
             role="button"

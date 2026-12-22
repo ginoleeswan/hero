@@ -130,11 +130,11 @@ export function buildInbox(input: InboxInput): InboxItem[] {
     });
   }
 
-  if (yesterday && yesterday.date !== seen.lastDebateShown) {
-    const total = yesterday.votesA + yesterday.votesB;
+  // Nobody having voted is not a result, and most debates end that way.
+  const total = yesterday ? yesterday.votesA + yesterday.votesB : 0;
+  if (yesterday && total > 0 && yesterday.date !== seen.lastDebateShown) {
     const aLeads = yesterday.votesA >= yesterday.votesB;
-    const pct =
-      total > 0 ? Math.round(((aLeads ? yesterday.votesA : yesterday.votesB) / total) * 100) : 0;
+    const pct = Math.round(((aLeads ? yesterday.votesA : yesterday.votesB) / total) * 100);
     const winner = aLeads ? yesterday.nameA : yesterday.nameB;
 
     if (yesterday.myTakeCrowned) {
@@ -153,7 +153,7 @@ export function buildInbox(input: InboxInput): InboxItem[] {
       id: `debate:${yesterday.date}`,
       kind: 'debate-resolved',
       title: `${yesterday.nameA} vs ${yesterday.nameB} is settled`,
-      body: total > 0 ? `${pct}% said ${winner}.` : 'The votes are in.',
+      body: `${pct}% said ${winner}.`,
       url: '/versus',
       at: now - 1,
       unread: true,

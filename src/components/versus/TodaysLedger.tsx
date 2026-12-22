@@ -37,6 +37,7 @@ export function TodaysLedger({
   onDebate,
   onPuzzle,
   onTeamBattle,
+  onWeek,
   debateNote,
   teamNote,
 }: {
@@ -44,6 +45,7 @@ export function TodaysLedger({
   onPuzzle: () => void;
   /** Omit while today's battle is still resolving — the tile hides. */
   onTeamBattle?: () => void;
+  onWeek: () => void;
   debateNote: string;
   teamNote: string;
 }) {
@@ -82,7 +84,10 @@ export function TodaysLedger({
         {/* Plain on purpose. "Today's card" reads as a fight bill only if you
             are already thinking about boxing; everywhere else "card" is a box
             on a screen. This states the question the person actually has. */}
-        <Text style={styles.title}>{left === 0 ? 'All done today' : "What's left today"}</Text>
+        <Pressable onPress={onWeek} role="link" hitSlop={10} style={styles.week}>
+          <Text style={styles.title}>{left === 0 ? 'All done today' : "What's left today"}</Text>
+          <Ionicons name="chevron-forward" size={13} color={INK_TEXT.muted} />
+        </Pressable>
         {/* Logged out, today's ticks are real but no streak is being kept —
             "Start a streak" would be a button-shaped lie, since playing every
             surface would still leave it at zero. Say what is actually true. */}
@@ -134,6 +139,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 12,
   },
+  week: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   title: { ...SUBHEAD, color: INK_TEXT.muted },
   streak: { ...SUBHEAD, color: COLORS.goldAccent },
   streakZero: { color: INK_TEXT.faint },
