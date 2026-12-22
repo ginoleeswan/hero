@@ -3,7 +3,7 @@
 //
 // Every rule about what to show, and more importantly what to stay quiet about,
 // lives in lib/notifications/inbox.ts. This hook only gathers.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from './useAuth';
 import { getMyTakes } from '../lib/db/takes';
@@ -49,7 +49,9 @@ export function useNotificationInbox() {
   const { user } = useAuth();
   const [items, setItems] = useState<InboxItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [seen, setSeen] = useState<InboxSeen>(EMPTY_SEEN);
+  // Not state: nothing on screen shows it, and the screen acknowledges whenever
+  // `acknowledge` changes, so if this redrew it would acknowledge for ever.
+  const seenRef = useRef<InboxSeen>(EMPTY_SEEN);
   const [yesterdayDate, setYesterdayDate] = useState<string | null>(null);
   const [brokenStreak, setBrokenStreak] = useState<number | null>(null);
   const [takeCounts, setTakeCounts] = useState<{ id: string; agreeCount: number }[]>([]);
@@ -135,7 +137,7 @@ export function useNotificationInbox() {
         streak: lostStreak ? { previous: lostStreak, broken: true } : null,
       });
 
-      setSeen(currentSeen);
+      seenRef.current = currentSeen;
       setYesterdayDate(yesterdayInput ? yesterdayInput.date : null);
       setBrokenStreak(lostStreak);
       setTakeCounts(myTakes.map((t) => ({ id: t.id, agreeCount: t.agreeCount })));
@@ -160,7 +162,7 @@ export function useNotificationInbox() {
    */
   const acknowledge = useCallback(async () => {
     const next = markSeen({
-      seen,
+      seen: seenRef.current,
       now: Date.now(),
       myTakes: takeCounts,
       yesterdayDate,
@@ -172,13 +174,13 @@ export function useNotificationInbox() {
         .filter((i) => i.kind === 'favourite-appearance')
         .map((i) => i.id.replace(/^appearance:/, '')),
     });
-    setSeen(next);
+    seenRef.current = next;
     try {
       await AsyncStorage.setItem(SEEN_KEY, JSON.stringify(next));
     } catch {
       /* the list still reads correctly this session */
     }
-  }, [seen, takeCounts, yesterdayDate, brokenStreak, items]);
+  }, [takeCounts, yesterdayDate, brokenStreak, items]);
 
   return {
     items,

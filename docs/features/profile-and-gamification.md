@@ -93,17 +93,30 @@ measurements the fights already use (`faces.json`, `cutouts.json`). Heads are
 one size. Traps:
 
 - Ears, horns and hair are in front of the name, so how far up it they reach is
-  capped (`BEHIND`, `MOST_BEHIND`). Raise it and names stop being readable.
+  the same for everybody (`BEHIND`). Raise it and names stop being readable.
 - A name is woven through the head: letters that turn into another one without
   their lower part (y into v, E into F) are drawn again in front of it (`woven`).
   Both copies have to be laid out the same, so only the colour differs.
-- A chin is never lost under the words below it: `chin` caps the size of the
-  whole figure, before the wish to fill a phone's width does.
+- A chin is never lost under the words below it. Everybody is shown from the top
+  of their hair to `COLLAR`, 87% of the way down their painting, because every
+  chin in every painting is above that. Do not use the eyes in `faces.json` for
+  this: some are wrong, and those people lost their chins.
+- The light is one oval (`cover/Halo.tsx`), and the painting over it is cut to an
+  oval of its own. Fading the painting along its four sides instead leaves a
+  straight edge beside the face, where its background stops.
 - A figure that was painted off the edge of its picture has a straight side.
   Where that is not at the edge of the screen it is faded (`cropped`, `short`).
 - `radial-gradient` sizes are in px. Chrome refuses `max()` there, and the whole
   declaration is dropped without a word.
 - A bright yellow light fades to olive on ink, so `tintOf` turns it to amber.
+
+**Nothing on it moves with a finger.** With a mouse the layers drift apart as the
+page scrolls. On a phone scrolling is not done where scripts run, so anything a
+script moves arrives a frame late and shakes: there the page only scrolls.
+
+**What you have added** (`page/Added.tsx`) says the same edit to many characters
+once, over their portraits (`src/lib/profile/added.ts`): "The Muppets, Publisher of
+31 characters". A rail on a phone, rows of six on a desktop.
 
 **Nobody saved anything yet** is the usual case (17 of 29 accounts when this was
 built), so it is designed for. The cover shows a different shape every couple of

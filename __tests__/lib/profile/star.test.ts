@@ -1,5 +1,6 @@
 import {
   benchOf,
+  crownAt,
   FAMOUS_STARS,
   panelArt,
   starSpot,
@@ -63,16 +64,24 @@ it('keeps what is under a name clear of its tails', () => {
 });
 
 describe('starSpot', () => {
-  it.each([390, 1440])('keeps every famous chin above the line at %spx', (width) => {
+  const at = (width: number) => {
     const phone = width < 600;
-    const head = phone ? 156 : 172;
     const title = titleSpot('Gino', { width: width - 48, top: 74, largest: phone ? 118 : 240, worth: 1.15 }); // prettier-ignore
-    const height = Math.round(title.base - title.size * 0.3 + head * 2.5);
-    const chin = height - head * 0.42;
+    return { width, title, collar: Math.round(crownAt(title) + (phone ? 350 : 436)), flush: phone };
+  };
+  it.each([320, 390, 1440])('shows everybody from their hair to their collar at %spx', (width) => {
+    const cover = at(width);
     for (const star of FAMOUS_STARS) {
-      const spot = starSpot(star.id, { width, title, head, chin, fill: phone });
-      expect(spot.chin).toBeLessThanOrEqual(chin + 2);
-      expect(spot.painting.w).toBeGreaterThan(0);
+      const { painting, figure } = starSpot(star.id, cover);
+      // Every chin in every painting is above this, whatever the face was measured at.
+      expect(painting.y + painting.h * 0.87).toBeCloseTo(cover.collar, 0);
+      expect(figure!.y).toBeCloseTo(crownAt(cover.title), 0);
+    }
+  });
+  it('never shows the straight edge somebody was painted off, on a phone', () => {
+    for (const star of FAMOUS_STARS) {
+      const { cropped, short } = starSpot(star.id, at(390));
+      if (cropped.left) expect(short.left).toBe(false);
     }
   });
 });

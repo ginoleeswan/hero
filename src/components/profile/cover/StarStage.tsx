@@ -11,9 +11,17 @@ import { hasRealArt } from '../../../constants/heroImages';
 import { paintingOf, paintingWidth } from '../../../lib/debate/painting';
 import { figureUrl } from '../../../lib/game/figures';
 import type { Box } from '../../../lib/game/packetLayout';
-import { starSpot, tintOf, woven, type Star, type TitleSpot } from '../../../lib/profile/star';
+import {
+  crownAt,
+  starSpot,
+  tintOf,
+  woven,
+  type Star,
+  type TitleSpot,
+} from '../../../lib/profile/star';
 import { HeroMonogram } from '../../HeroImage';
 import { Text } from '../../ui/Text';
+import { Halo, InHalo } from './Halo';
 import { Melt } from './Melt';
 
 const isWeb = Platform.OS === 'web';
@@ -64,74 +72,54 @@ export interface StageProps {
   height: number;
   /** How far up from the bottom it starts to go dark. */
   floor: number;
-  /** The size of a face, and the lowest a chin can be. */
-  head: number;
-  chin: number;
-  /** The painting goes to both sides of the screen, instead of fading out before them. */
-  fill: boolean;
+  /** Where their collar is. Their chin is above it. */
+  collar: number;
+  /** They stand against the side they were painted off, instead of in the middle. */
+  flush: boolean;
   still: boolean;
   depth: Depth;
 }
 
-type Part = Pick<StageProps, 'width' | 'height' | 'head' | 'chin' | 'fill' | 'still'> & {
+type Part = Pick<StageProps, 'width' | 'height' | 'collar' | 'flush' | 'still'> & {
   star: Star;
   spot: TitleSpot;
 };
 
-/** Round behind their head and gone by the edges, where there is a way to draw that. */
+/** Their colour, behind where every head is. It is the same place for all of them. */
 const Light = memo(function Light({
   star,
+  spot,
   width,
   height,
+  collar,
+  flush,
   still,
-}: {
-  star: Star | null;
-  width: number;
-  height: number;
-  still: boolean;
-}) {
-  const tint = tintOf(star?.id);
-  const across = Math.round(Math.max(width * 0.36, 340));
+}: Omit<Part, 'star'> & { star: Star | null }) {
+  const top = crownAt(spot);
+  const oval = {
+    x: width * (flush ? 0.42 : 0.49),
+    y: top + (collar - top) * 0.46,
+    across: flush ? width * 0.86 : Math.max(width * 0.36, 340),
+    down: height * 0.56,
+  };
   return (
-    <Animated.View style={[styles.fill, enter(FADE, 700, still)]}>
-      {isWeb ? (
-        <View
-          style={[
-            styles.fill,
-            styles.ink,
-            {
-              backgroundImage: `radial-gradient(ellipse ${across}px ${Math.round(height * 0.56)}px at 50% 50%, ${tint} 0%, ${tint}e0 34%, ${tint}78 62%, ${tint}26 84%, ${tint}00 104%)`,
-            } as object,
-          ]}
-        />
-      ) : (
-        <LinearGradient
-          colors={[SURFACE.ink, `${tint}b0`, tint, `${tint}90`, SURFACE.ink]}
-          locations={[0, 0.2, 0.46, 0.7, 0.94]}
-          style={[styles.fill, styles.ink]}
-        />
-      )}
+    <Animated.View style={[styles.fill, styles.ink, enter(FADE, 700, still)]}>
+      <Halo oval={oval} color={tintOf(star?.id)} depth={0.62} />
     </Animated.View>
   );
 });
 
-const Painting = memo(function Painting({ star, spot, width, head, chin, fill, still }: Part) {
-  const { painting, mirror, short } = starSpot(star.id, { width, title: spot, head, chin, fill });
+const Painting = memo(function Painting({ star, spot, width, collar, flush, still }: Part) {
+  const { painting, mirror } = starSpot(star.id, { width, title: spot, collar, flush });
   const uri = paintingOf(
     { art: star.portrait_url ?? star.image_url ?? null },
     paintingWidth(painting.w),
   );
   if (!uri) return null;
+  const { w, h } = painting;
   return (
     <Animated.View style={[at(painting), enter(FADE, 700, still, 60)]}>
-      <Melt
-        edges={{
-          top: 0.34,
-          bottom: 0.16,
-          left: short.left ? 0.44 : 0,
-          right: short.right ? 0.44 : 0,
-        }}
-      >
+      <InHalo oval={{ x: w / 2, y: h * 0.47, across: w / 2, down: h * 0.47 }}>
         <Image
           source={{ uri }}
           style={[styles.fill, mirror && styles.mirror]}
@@ -140,22 +128,23 @@ const Painting = memo(function Painting({ star, spot, width, head, chin, fill, s
           priority="high"
           accessible={false}
         />
-      </Melt>
+      </InHalo>
     </Animated.View>
   );
 });
 
-const Figure = memo(function Figure({ star, spot, width, head, chin, fill, still }: Part) {
+const Figure = memo(function Figure({ star, spot, width, collar, flush, still }: Part) {
   const { figure, mirror, cropped, short } = starSpot(star.id, {
     width,
     title: spot,
-    head,
-    chin,
-    fill,
+    collar,
+    flush,
   });
   if (figure) {
     return (
-      <Animated.View style={[at(figure), styles.stand, enter(WALK_ON, 760, still)]}>
+      <Animated.View
+        style={[at(figure), styles.stand, isWeb && styles.shadow, enter(WALK_ON, 760, still)]}
+      >
         <Melt
           edges={{
             left: cropped.left && short.left ? 0.3 : 0,
@@ -164,7 +153,7 @@ const Figure = memo(function Figure({ star, spot, width, head, chin, fill, still
         >
           <Image
             source={figureUrl(star.id, figure.w)}
-            style={[styles.fill, isWeb && styles.shadow, mirror && styles.mirror]}
+            style={[styles.fill, mirror && styles.mirror]}
             contentFit="fill"
             priority="high"
             accessible={false}
@@ -175,22 +164,22 @@ const Figure = memo(function Figure({ star, spot, width, head, chin, fill, still
   }
   if (hasRealArt(star.portrait_url ?? star.image_url)) return null;
   // No picture of them anywhere.
+  const across = collar - spot.base - 40;
   return (
     <HeroMonogram
       seed={star.id}
       name={star.name}
-      style={[styles.nobody, { left: width / 2 - head, top: spot.base + 20, width: head * 2, height: head * 2 }]} // prettier-ignore
+      style={[styles.nobody, { left: (width - across) / 2, top: spot.base + 20, width: across, height: across }]} // prettier-ignore
     />
   );
 });
 
-const Shape = memo(function Shape({ star, spot, width, head, chin, fill, still }: Part) {
+const Shape = memo(function Shape({ star, spot, width, collar, flush, still }: Part) {
   const { figure, mirror, cropped, short } = starSpot(star.id, {
     width,
     title: spot,
-    head,
-    chin,
-    fill,
+    collar,
+    flush,
   });
   if (!figure) return null;
   return (
@@ -252,11 +241,11 @@ function Lines({ spot, front = false }: { spot: TitleSpot; front?: boolean }) {
 }
 
 export const StarStage = memo(function StarStage(props: StageProps) {
-  const { star, shapes, turn, title, spot, width, height, floor, head, chin, fill, still, depth } =
+  const { star, shapes, turn, title, spot, width, height, floor, collar, flush, still, depth } =
     props;
   const stars = useBoth(star);
   const shape = star ? null : shapes[turn % Math.max(1, shapes.length)];
-  const part = { spot, width, height, head, chin, fill, still };
+  const part = { spot, width, height, collar, flush, still };
 
   // The further back something is, the less it moves. The name sinks behind the head as
   // the page goes up.
@@ -278,10 +267,8 @@ export const StarStage = memo(function StarStage(props: StageProps) {
   return (
     <View style={[styles.stage, { height }]}>
       <View style={styles.fill} pointerEvents="none">
-        {stars.length > 1 ? (
-          <Light key={stars[0].id} star={stars[0]} width={width} height={height} still />
-        ) : null}
-        <Light key={star?.id ?? 'nobody'} star={star} width={width} height={height} still={still} />
+        {stars.length > 1 ? <Light key={stars[0].id} {...part} star={stars[0]} still /> : null}
+        <Light key={star?.id ?? 'nobody'} {...part} star={star} />
         <Animated.View style={[styles.fill, far]}>
           {stars.map((s, i) => (
             <View key={s.id} style={[styles.fill, fading(i < stars.length - 1, still)]}>

@@ -43,7 +43,7 @@ function Avatar({ page }: { page: ProfilePageModel }) {
       {...(menu as object)}
     >
       {avatar ? (
-        <Image source={{ uri: avatar }} style={styles.fill} contentFit="cover" />
+        <Image source={{ uri: avatar }} style={[styles.fill, styles.photo]} contentFit="cover" />
       ) : (
         <Text style={styles.initials}>{name.slice(0, 1).toUpperCase()}</Text>
       )}
@@ -202,7 +202,7 @@ export function Credit({ page, wide }: { page: ProfilePageModel; wide: boolean }
         accessibilityLabel={`Open ${star.name}`}
         style={({ pressed, hovered }: Look) => [styles.name, (pressed || hovered) && styles.dim]}
       >
-        <Text style={styles.small}>On the cover</Text>
+        <Text style={[styles.small, styles.whole]}>On the cover</Text>
         <Text style={styles.star} numberOfLines={1}>
           {star.name}
         </Text>
@@ -273,6 +273,8 @@ const styles = StyleSheet.create({
     lineHeight: 32,
     color: COLORS.deepNavy,
   },
+  // Its own, because the camera hangs over the edge and so nothing can be cut off there.
+  photo: { borderRadius: 999 },
   busy: {
     borderRadius: 999,
     alignItems: 'center',
@@ -300,6 +302,7 @@ const styles = StyleSheet.create({
     color: INK_TEXT.primary,
   },
   small: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 18, color: INK_TEXT.muted },
+  whole: { flexShrink: 0 },
   climb: { gap: 7 },
   track: {
     height: 4,

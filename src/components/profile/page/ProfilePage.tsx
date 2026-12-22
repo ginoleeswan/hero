@@ -14,11 +14,11 @@ import { PaperCard } from '../../ui/PaperCard';
 import { PaperSheet } from '../../ui/PaperSheet';
 import { Text } from '../../ui/Text';
 import { Toast } from '../../ui/Toast';
-import { ContributionsList } from '../ContributionsList';
 import { Credit, Identity, Invite, Tally } from '../cover/CoverLines';
 import { ProfileCover, WIDE } from '../cover/ProfileCover';
 import { ProfileLinks } from '../ProfileLinks';
 import { StickerCover } from '../StickerCover';
+import { Added } from './Added';
 import { Badges } from './Badges';
 import { Characters } from './Characters';
 import { Offered } from './Offered';
@@ -125,12 +125,7 @@ export function ProfilePage({
     />
   );
 
-  const contributed =
-    contributions.length > 0 ? (
-      <Section title="What you have added">
-        <ContributionsList contributions={contributions} />
-      </Section>
-    ) : null;
+  const contributed = <Added contributions={contributions} wide={wide} room={room} />;
 
   return (
     <View style={styles.page}>
@@ -242,7 +237,7 @@ const styles = StyleSheet.create({
   dotDone: { backgroundColor: COLORS.orange },
   board: { borderRadius: 24, borderCurve: 'continuous' },
   disclaimer: {
-    marginTop: 22,
+    marginTop: 10,
     fontFamily: 'Nunito_400Regular',
     fontSize: 11,
     lineHeight: 17,
