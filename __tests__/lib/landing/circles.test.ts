@@ -51,7 +51,7 @@ describe('the circles that come with the page', () => {
     expect(noteOn(data, a, 'nobody')).toBeNull();
   });
 
-  it('keeps the painting of whoever has no cut-out, and only theirs', () => {
+  it('keeps the address of a painting we have no copy of, and only those', () => {
     expect(data.people.get('69')!.art).toBeNull();
     expect([...data.people.values()].find((p) => p.art)!.art).toMatch(
       /^https:\/\/.+\/image\/upload\/v\d+\//,

@@ -257,7 +257,7 @@ export function Crowd({
         <Text style={[styles.line, layout.wide && styles.lineWide]}>
           {waiting && back.streak > 0
             ? `${back.streak} ${back.streak === 1 ? 'day' : 'days'} in a row. Today’s packet is waiting for you.`
-            : 'Meet 34,000 characters, see who they’re tied to, and settle who wins.'}
+            : 'Know everyone. Settle every debate.'}
         </Text>
       </View>
       <View style={[styles.buttons, boxStyle(layout.buttons)]}>

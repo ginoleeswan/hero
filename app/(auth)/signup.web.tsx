@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SocialDivider } from '../../src/components/ui/SocialDivider';
 import { GoogleSignInButton } from '../../src/components/ui/GoogleSignInButton';
 import { AppleSignInButton } from '../../src/components/ui/AppleSignInButton';
+import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { useYourStart, YourStart } from '../../src/components/landing/YourStart';
 import { SeoHead } from '../../src/components/web/SeoHead';
 import { PageHeading } from '../../src/components/web/PageHeading';
@@ -237,9 +238,9 @@ export default function WebSignupScreen() {
         {pageHead}
 
         {/* Hero illustration — navy top region with headroom above the head. */}
-        <View style={styles.mobileIllustrationWrap}>
+        <View style={[styles.mobileIllustrationWrap, start && styles.mobileStart]}>
           {start ? (
-            <YourStart {...start} under={44} />
+            <YourStart {...start} over={TOPBAR_HEIGHT} under={44} />
           ) : (
             <Image
               source={LOGIN_HERO}
@@ -335,6 +336,8 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
   } as object,
+  /** Room for the card they made, under the logo. */
+  mobileStart: { height: '42vh', minHeight: 300 } as object,
   mobileScrim: {
     position: 'absolute',
     bottom: 0,
