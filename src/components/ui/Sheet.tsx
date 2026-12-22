@@ -166,6 +166,7 @@ export function Sheet({
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             pointerEvents="box-none"
+            style={s.lift}
           >
             {panel}
           </KeyboardAvoidingView>
@@ -200,6 +201,8 @@ const s = StyleSheet.create({
     justifyContent: Platform.OS === 'web' ? 'center' : 'flex-end',
     alignItems: 'center',
   },
+  // As wide as the screen, or the panel is as wide as whatever is in it.
+  lift: { width: '100%', alignItems: 'center' },
   sheet: {
     width: '100%',
     maxWidth: 520,

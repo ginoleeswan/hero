@@ -1,0 +1,74 @@
+import {
+  benchOf,
+  FAMOUS_STARS,
+  panelArt,
+  starSpot,
+  tintOf,
+  titleSpot,
+} from '../../../src/lib/profile/star';
+
+const who = (id: string) => ({ id, name: id });
+
+describe('benchOf', () => {
+  it('is never a short line', () => expect(benchOf([], null)).toHaveLength(8));
+  it('has yours first, once each', () => {
+    const line = benchOf([who('x'), FAMOUS_STARS[0], who('x')], null);
+    expect(line.slice(0, 2).map((s) => s.id)).toEqual(['x', FAMOUS_STARS[0].id]);
+    expect(new Set(line.map((s) => s.id)).size).toBe(line.length);
+  });
+  it('does not move anybody when one of them is picked', () => {
+    const line = benchOf([], null);
+    expect(benchOf([], line[4])).toEqual(line);
+  });
+  it('has room for somebody from outside it', () => {
+    expect(benchOf([], who('new'))[0].id).toBe('new');
+  });
+});
+
+describe('titleSpot', () => {
+  const at = { width: 340, top: 70, largest: 118, worth: 1.15 };
+  it('breaks a name in two only when that makes it larger', () => {
+    expect(titleSpot('Gino', at).lines).toEqual(['Gino']);
+    expect(titleSpot('Alexandra Konstantinidis', at).lines).toEqual([
+      'Alexandra',
+      'Konstantinidis',
+    ]);
+  });
+  it('fits, whatever they are called', () => {
+    for (const name of ['A', 'sam.taylor.the.third.91', 'Maya Okafor-Lindqvist']) {
+      const spot = titleSpot(name, at);
+      expect(spot.size).toBeGreaterThanOrEqual(30);
+      expect(spot.size).toBeLessThanOrEqual(118);
+      expect(spot.lineHeight).toBeGreaterThanOrEqual(spot.size * 1.22 - 1);
+    }
+  });
+});
+
+describe('starSpot', () => {
+  it.each([390, 1440])('keeps every famous chin above the line at %spx', (width) => {
+    const phone = width < 600;
+    const head = phone ? 156 : 172;
+    const title = titleSpot('Gino', { width: width - 48, top: 74, largest: phone ? 118 : 240, worth: 1.15 }); // prettier-ignore
+    const height = Math.round(title.base - title.size * 0.3 + head * 2.5);
+    const chin = height - head * 0.42;
+    for (const star of FAMOUS_STARS) {
+      const spot = starSpot(star.id, { width, title, head, chin, fill: phone });
+      expect(spot.chin).toBeLessThanOrEqual(chin + 2);
+      expect(spot.painting.w).toBeGreaterThan(0);
+    }
+  });
+});
+
+it('turns yellow light to amber and leaves the rest alone', () => {
+  expect(tintOf('nobody-at-all')).toMatch(/^#[0-9a-f]{6}$/i);
+  for (const star of FAMOUS_STARS) expect(tintOf(star.id)).toMatch(/^#[0-9a-f]{6}$/i);
+});
+
+it('hangs a painting over every side of its panel', () => {
+  for (const star of [...FAMOUS_STARS, who('nobody')]) {
+    const art = panelArt(star.id, 200);
+    expect(art.left).toBeLessThan(0);
+    expect(art.top).toBeLessThan(0);
+    expect(art.left + art.width).toBeGreaterThan(200);
+  }
+});

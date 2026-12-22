@@ -23,7 +23,7 @@ never features. Everything else can be re-tuned by editing a pure function in
 
 The second thing to internalise: the screen loads as **one snapshot**.
 `src/hooks/useProfileData.ts` fires five sources in parallel and applies them
-in a single render once *all* have settled — applying each as it landed made
+in a single render once _all_ have settled — applying each as it landed made
 sections pop in one after another. **Trap:** gate any full-picture logic (fan
 tier, milestone detection) on the `settled` flag, not `loading`; `loading`
 flips false on the first snapshot but `settled` is the "every source resolved"
@@ -50,80 +50,86 @@ Two consequences of the move worth knowing:
   array, where an unstable identity means refetching on every render instead of
   every focus.
 
-| Source | Fetcher | Backing |
-| --- | --- | --- |
-| Favourites | `getUserFavouriteHeroes` — `src/lib/db/favourites.ts` | `user_favourites` |
-| Battle record | `getBattleRecord` — `src/lib/db/matchupVotes.ts` | `get_my_battle_record` RPC |
-| Contributions | `getMyContributions` — `src/lib/db/contributions.ts` | `get_my_contributions` RPC |
-| Taste | `getTasteProfile` — `src/lib/db/taste.ts` | `get_my_taste_profile` RPC |
-| Takes | `getMyTakes` — `src/lib/db/takes.ts` | matchup takes |
+| Source        | Fetcher                                               | Backing                    |
+| ------------- | ----------------------------------------------------- | -------------------------- |
+| Favourites    | `getUserFavouriteHeroes` — `src/lib/db/favourites.ts` | `user_favourites`          |
+| Battle record | `getBattleRecord` — `src/lib/db/matchupVotes.ts`      | `get_my_battle_record` RPC |
+| Contributions | `getMyContributions` — `src/lib/db/contributions.ts`  | `get_my_contributions` RPC |
+| Taste         | `getTasteProfile` — `src/lib/db/taste.ts`             | `get_my_taste_profile` RPC |
+| Takes         | `getMyTakes` — `src/lib/db/takes.ts`                  | matchup takes              |
 
-Signed-out users get `GuestProfileScreen` (defined inside
-`app/(tabs)/profile.tsx`). Remember the app's split: matchup votes are
-anon-friendly, but favourites, takes, contributions, and profile edits require
-auth — check `useAuth().user` and route to `/(auth)/login`.
+Signed-out users see the same page with less on it. Remember the app's split:
+matchup votes are anon-friendly, but favourites, takes, contributions, and
+profile edits require auth — check `useAuth().user` and route to
+`/(auth)/login`.
 
-## Web file map
+## The page: a cover, then the paper
 
-The web route (`app/(tabs)/profile.web.tsx`) is a composition layer. It calls
-`useAuth`, `useProfile` and `useProfileData`, derives the page's values (taste
-lines, badges, fan tier, stats, onboarding steps), owns every piece of UI state
-and the modals, and assembles one `ProfilePageModel`
-(`src/components/web/profile/types.ts`) that the sections receive as props. Each
-section declares the slice it reads with `Pick<ProfilePageModel, …>`. There is
-no context. Signed-out visitors get `GuestProfile` instead, after every hook has
-run.
+Both screens (`app/(tabs)/profile.tsx`, `.web.tsx`) are only what the page
+scrolls in. What it knows and does is `src/hooks/useProfilePage.ts`; what it
+shows is `src/components/profile/page/ProfilePage.tsx`, which is the same code
+in the app, on a phone and on a desktop (`wide` from 900px).
 
-Everything lives in `src/components/web/profile/`, scroll order:
+| File                                        | What it is                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `cover/ProfileCover.tsx`                    | the cover: stage, words, and the line-up along the bottom           |
+| `cover/StarStage.tsx`                       | the layers — light, painting, your name, the cut-out in front of it |
+| `cover/Bench.tsx`, `cover/StarPicker.tsx`   | who else it could be: one tap, or a search                          |
+| `cover/CoverLines.tsx`                      | rank, numbers, who that is, sign-in                                 |
+| `page/Characters.tsx`                       | favourites as comic panels (`galleryRows`), with Edit to remove     |
+| `page/Offered.tsx`                          | twelve famous characters to save with one tap                       |
+| `page/Taste.tsx`, `Badges.tsx`, `Takes.tsx` | the rest, each a `Section`                                          |
 
-| File | What it renders |
-| --- | --- |
-| `ProfileCover.tsx` | `MobileCover` / `DesktopCover`, plus the read-only guest covers |
-| `MobileSheet.tsx` | composes everything below the mobile cover, in order |
-| `DesktopColumns.tsx` | composes the sticky sidebar and the main column |
-| `MobileIdentity.tsx`, `DesktopIdentity.tsx` | avatar, upload error, name, stats, share button |
-| `FanTier.tsx` | `TierPill`, `TierProgress` — shared by both layouts |
-| `YourUniverse.tsx` | `MobileUniverse` / `DesktopUniverse` — the taste section |
-| `Collection.tsx` | `MobileCollection` / `DesktopCollection` — favourites grid, empty state, skeletons |
-| `BadgeWall.tsx` | `MobileBadges` / `DesktopBadges` |
-| `AccountCards.tsx` | Settings and Ko-fi rows, disclaimer; the mobile Ko-fi row also serves the guest page |
-| `GuestProfile.tsx` | the signed-out page, both layouts |
-| `pageStyles.tsx` | styles used by more than one file: `root`, `scroll`, `shellGutter`, `contentOuter` |
+**The cover star.** Anybody can be on it. The pick is one id: on the device
+under `cover_star_v1`, and for a signed-in user also in the account's
+`user_metadata.cover_star` (`src/lib/db/coverStar.ts`). There is no table: only
+its owner ever reads it, and it arrives with the session. Order: picked just
+now, account, device, latest favourite, nobody. Somebody who picks while signed
+out keeps the pick when they sign up. Picking does **not** save them as a
+favourite; the cover offers that beside their name.
 
-Each file owns the `StyleSheet` for the JSX it renders. Mobile and desktop
-versions of a section sit side by side and stay separate where their sizes or
-hover states differ; only blocks identical in markup and styles are shared.
+**Where they stand** is worked out in `src/lib/profile/star.ts` from the
+measurements the fights already use (`faces.json`, `cutouts.json`). Heads are
+one size. Traps:
+
+- Ears, horns and hair are in front of the name, so how far up it they reach is
+  capped (`BEHIND`, `MOST_BEHIND`). Raise it and names stop being readable.
+- A chin is never lost under the words below it: `chin` caps the size of the
+  whole figure, before the wish to fill a phone's width does.
+- A figure that was painted off the edge of its picture has a straight side.
+  Where that is not at the edge of the screen it is faded (`cropped`, `short`).
+- `radial-gradient` sizes are in px. Chrome refuses `max()` there, and the whole
+  declaration is dropped without a word.
+- A bright yellow light fades to olive on ink, so `tintOf` turns it to amber.
+
+**Nobody saved anything yet** is the usual case (17 of 29 accounts when this was
+built), so it is designed for. The cover shows a different shape every couple of
+seconds, and `Offered` stays for the whole visit once shown, so that saving
+somebody does not move the others from under a thumb.
+
+There is no cover photo upload any more: no account had ever used it. The
+`cover_url` column is still there.
 
 ### Confirmations on web
 
 `Alert.alert` is an empty function in react-native-web, so a confirmation built on
 it silently does nothing. Web screens hold a `ConfirmRequest | null` in state and
 render `src/components/ui/ConfirmSheet.tsx`; Profile uses it for removing the
-photo, cover, a favourite or a take, and Settings for deleting the account.
+photo, a favourite or a take, and Settings for deleting the account.
 `__tests__/webAlert.test.ts` fails if a web-only file calls `Alert.alert`. Native
 screens keep the system alert.
 
-Removing a favourite is a long press on its card. The handler belongs on
-`WebHeroCard` itself: the card claims the touch, so a wrapper never sees it.
+Removing a favourite is Edit, then a tap, or a long press on it. Profile uses
+`ConfirmSheet` in the app as well.
 
-## Tablets: the content column is capped
-
-Both `app/(tabs)/profile.tsx` and `app/(tabs)/profile.web.tsx` wrap the
-scrolling content — signed-in and `GuestProfileScreen` alike — in
-`PageColumn` (`src/components/ui/PageColumn.tsx`). Below its 900pt cap it's a
-no-op by construction, so phones are unchanged; above it, rows and buttons
-stop stretching edge to edge on a landscape iPad. The cover image and any
-full-bleed chrome stay outside the column. See
-`docs/features/platform-and-motion.md` for the general rule this follows.
-
-## Taste — "Your Universe"
+## Taste
 
 `get_my_taste_profile` (migration `20260617140000_taste_profile_rpc.sql`)
 blends favourites at **3×** weight with view history at 1× into top
-publishers, alignment split, and tag chips. The profile renders it as the
-"Your Universe" section via `TasteMixBar`
-(`src/components/profile/TasteMixBar.tsx`); `dominantAlignment()` in
-`src/lib/db/taste.ts` names the leaning. This is why favouriting matters
+publishers, alignment split, and tag chips. The profile draws each
+universe as wide as its share (`page/Taste.tsx`); `dominantAlignment()` in
+`src/lib/db/taste.ts` names the leaning, and a universe is only named in the
+sentence with more than half (`mainUniverse`). This is why favouriting matters
 three times as much as browsing.
 
 ## Badges, fan tier, stat strip
@@ -131,15 +137,15 @@ three times as much as browsing.
 `src/lib/profile/badges.ts` — `computeBadges()` returns eight badges, earned
 first, locked ones carrying `progress` toward their target:
 
-| Badge | Earned by |
-| --- | --- |
-| Supporter | `is_supporter` (the one stored flag) |
-| Day One | having an account |
-| Veteran | 180 days tenure |
-| Curator / Archivist | 10 / 50 favourites |
-| Oracle | 10 matchup votes |
-| On Fire | 3-day voting streak |
-| Loyalist ("Marvel Loyalist" etc.) | a top publisher + 5 favourites |
+| Badge                             | Earned by                            |
+| --------------------------------- | ------------------------------------ |
+| Supporter                         | `is_supporter` (the one stored flag) |
+| Day One                           | having an account                    |
+| Veteran                           | 180 days tenure                      |
+| Curator / Archivist               | 10 / 50 favourites                   |
+| Oracle                            | 10 matchup votes                     |
+| On Fire                           | 3-day voting streak                  |
+| Loyalist ("Marvel Loyalist" etc.) | a top publisher + 5 favourites       |
 
 `src/lib/profile/fanTier.ts` — `fanScore = saves + votes + contributions +
 badges × 3`, mapped onto five tiers (Newcomer 0 / Fan 10 / Collector 40 /
@@ -149,11 +155,10 @@ Battles, Streak, Badges) — all-zero states render no strip at all.
 
 ## Onboarding
 
-`GettingStartedCard` (`src/components/ui/GettingStartedCard.tsx`) is the
-app's **entire onboarding**: a four-step checklist (save a character, call a
-daily battle, add a profile photo, set a display name) shown to signed-in
-users and rendered as nothing once complete. Steps are wired in the profile
-views.
+The `steps` of `useProfilePage` are the app's **entire onboarding**: save a
+character, call a fight, add a photo, choose a name. Only the next one is shown
+(`NextStep`), with how many are done, and nothing once all four are. Saving a
+character is not shown there while `Offered` is on the page asking for the same.
 
 ## Favourites
 
@@ -172,10 +177,10 @@ auto-approve. The editable-field allow-list (`EDITABLE_FIELDS` in
 `src/lib/db/contributions.ts`) is shared with the server's
 `_contrib_field_type` — keep them in sync.
 
-| Concern | Tables | RPCs |
-| --- | --- | --- |
+| Concern       | Tables                               | RPCs                                                                                                                |
+| ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | Contributions | `contributions`, `contributor_stats` | `submit_contribution`, `get_my_contributions`, `admin_review_queue`, `admin_review_contribution`, `admin_edit_hero` |
-| Reports | `reports` | `submit_report` (sole insert path) |
+| Reports       | `reports`                            | `submit_report` (sole insert path)                                                                                  |
 
 Reports have three entry contexts — `page`, `image`, `take` — each with its
 own reason list (`REPORT_REASONS` in `src/lib/db/reports.ts`, mirrored by a

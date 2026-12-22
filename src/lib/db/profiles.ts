@@ -64,7 +64,3 @@ async function uploadMedia(userId: string, localUri: string, path: string): Prom
 export async function uploadAvatar(userId: string, localUri: string): Promise<string> {
   return uploadMedia(userId, localUri, `${userId}/avatar`);
 }
-
-export async function uploadCover(userId: string, localUri: string): Promise<string> {
-  return uploadMedia(userId, localUri, `${userId}/cover`);
-}
