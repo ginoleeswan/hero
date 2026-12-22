@@ -2,6 +2,7 @@
 import type { Fighter, Test } from '../../lib/clash/clash';
 import { paintingOf } from '../../lib/debate/painting';
 import { CLOUD, clueStickerUrl } from '../../lib/game/packets';
+import { pixelsFor } from '../../lib/game/pictureSize';
 
 interface TestArt {
   /** The sticker that stands for the test. */
@@ -61,13 +62,16 @@ export const TEST_ART: Record<Test, TestArt> = {
   },
 };
 
+// `points` is how wide each of these is shown.
 /** A test's painting on its own, for a row of labels. */
-export const testIcon = (test: Test): string =>
-  `${CLOUD}/f_webp,q_auto,w_160/game-icons/${TEST_ART[test].icon}`;
+export const testIcon = (test: Test, points: number): string =>
+  `${CLOUD}/f_webp,q_auto,c_limit,w_${pixelsFor(points)}/game-icons/sharp/${TEST_ART[test].icon}`;
 /** The same painting with its white border, for when it is stuck on something. */
-export const testSticker = (test: Test): string => clueStickerUrl(TEST_ART[test].icon, 160);
-export const hitSticker = (test: Test): string => clueStickerUrl(TEST_ART[test].hit, 640);
+export const testSticker = (test: Test, points: number): string =>
+  clueStickerUrl(TEST_ART[test].icon, points);
+export const hitSticker = (test: Test, points: number): string =>
+  clueStickerUrl(TEST_ART[test].hit, points);
 /** Somebody's face, small. */
 export const faceUrl = (f: Fighter): string | null => paintingOf(f, 240);
-export const stampSticker = (name: 'flawless' | 'ko' | 'upset'): string =>
-  clueStickerUrl(name, 640);
+export const stampSticker = (name: 'flawless' | 'ko' | 'upset', points: number): string =>
+  clueStickerUrl(name, points);

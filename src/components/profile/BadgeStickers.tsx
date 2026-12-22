@@ -15,7 +15,7 @@ export function BadgeSticker({ badge, size }: { badge: Badge; size: number }) {
   return (
     <View style={[{ width: size, height: size }, badge.earned ? isWeb && styles.shadow : PRINTED]}>
       <Image
-        source={{ uri: clueStickerUrl(badge.art, 360) }}
+        source={{ uri: clueStickerUrl(badge.art, size) }}
         style={styles.fill}
         contentFit="contain"
         accessible={false}

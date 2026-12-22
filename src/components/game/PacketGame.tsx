@@ -25,7 +25,7 @@ import { packetLayout, spotBox } from '../../lib/game/packetLayout';
 import { endingLine, knownLine, leftLine } from '../../lib/game/packetRules';
 import {
   CLUE_KINDS,
-  clueStickerUrl,
+  clueTextureUrl,
   heroStickerUrl,
   packetToday,
   paintingUrl,
@@ -33,6 +33,7 @@ import {
 } from '../../lib/game/packets';
 import { weekDates } from '../../lib/week/week';
 import { NotificationOptIn } from '../notifications/NotificationOptIn';
+import { InkEdges } from '../ui/InkEdges';
 import { RadialBloom } from '../ui/RadialBloom';
 import { Text } from '../ui/Text';
 import { FlatPacket, PACKET_STILL } from './packet/FlatPacket';
@@ -233,7 +234,7 @@ export function PacketGame({ date }: { date?: string }) {
         live: (sceneReady || flat) && !finished,
         open: finished,
         finished: restored,
-        prize: heroStickerUrl(hero.id),
+        prize: heroStickerUrl(hero.id, layout.end.prize.w),
         packetBox: layout.packet,
         slots,
         prizeBox: layout.end.prize,
@@ -266,6 +267,7 @@ export function PacketGame({ date }: { date?: string }) {
           <RadialBloom color={hero.tint} size={bloom} opacity={1} />
         </Animated.View>
       ) : null}
+      <InkEdges height={height} />
 
       {layout.words && !opened ? (
         <Words layout={layout.words} gone={gone > 0 || misses > 0 || finished} still={reduced} />
@@ -285,7 +287,7 @@ export function PacketGame({ date }: { date?: string }) {
           <FlatPacket
             {...sceneProps}
             painting={paintingUrl(hero)}
-            stickers={CLUE_KINDS.map((id, i) => ({ id, url: clueStickerUrl(hero.clues[i][0]) }))}
+            stickers={CLUE_KINDS.map((id, i) => ({ id, url: clueTextureUrl(hero.clues[i][0]) }))}
           />
         ) : (
           <View style={StyleSheet.absoluteFill}>
@@ -299,7 +301,7 @@ export function PacketGame({ date }: { date?: string }) {
                 trim={hero.trim}
                 stickers={CLUE_KINDS.map((id, i) => ({
                   id,
-                  url: clueStickerUrl(hero.clues[i][0]),
+                  url: clueTextureUrl(hero.clues[i][0]),
                 }))}
                 finish={game.finish}
                 sound={game.sound}

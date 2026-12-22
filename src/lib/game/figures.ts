@@ -4,6 +4,7 @@
 // heroStickerUrl in packets.ts.
 import list from './figures.json';
 import { CLOUD } from './packets';
+import { pixelsFor } from './pictureSize';
 
 export interface Figure {
   /** Width over height. */
@@ -19,5 +20,6 @@ export function figureOf(id: string): Figure | null {
   return found ? { ar: found[0], tint: found[1] } : null;
 }
 
-export const figureUrl = (id: string, width = 640): string =>
-  `${CLOUD}/f_webp,q_auto,w_${width}/game-figures/hero/${encodeURIComponent(id)}`;
+/** `points` is how wide it is shown. Without it, as wide as anybody ever is. */
+export const figureUrl = (id: string, points = 320): string =>
+  `${CLOUD}/f_webp,q_auto,c_limit,w_${pixelsFor(points)}/game-figures/hero/${encodeURIComponent(id)}`;

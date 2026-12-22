@@ -13,13 +13,20 @@
  *   2. The two bottom corners are rounded where the portrait was cropped, so
  *      the body ends like a die-cut shape and not like a photograph.
  *   3. The border is grown from the shape itself, with a slightly darker lip.
+ *
+ * It comes out as big as the painting has pixels for, so give it the painting at
+ * full size: a sticker is held up to somebody's face on a phone with three pixels
+ * to a point.
  */
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { dieCut, ramp } from './die-cut.mjs';
 
-const MAX = 900;
-const BORDER = 15;
+/** The long side, before the border: the painting's own, within these. */
+const [LEAST, MOST] = [900, 1280];
+/** The border, as a share of that. */
+const BORDER = 1 / 60;
 /** How far the matte is pulled in, as a share of the portrait's width. */
 const SHAVE = 0.0034;
 
@@ -29,7 +36,7 @@ if (!from || !to) {
   process.exit(1);
 }
 
-const ramp = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+sharp.concurrency(1);
 
 async function blurred(alpha, width, height, sigma) {
   const { data, info } = await sharp(alpha, { raw: { width, height, channels: 1 } })
@@ -82,29 +89,28 @@ async function cut(file) {
   }
 
   // 3. the border
-  const margin = BORDER * 3;
-  const art = await sharp(data, { raw: { width: w, height: h, channels: 4 } })
+  const alone = await sharp(data, { raw: { width: w, height: h, channels: 4 } })
     .trim({ threshold: 0 })
-    .resize(MAX, MAX, { fit: 'inside' })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = alone.info;
+  const long = Math.min(MOST, Math.max(LEAST, width, height));
+  const border = long * BORDER;
+  const margin = Math.ceil(border * 3);
+  const art = await sharp(alone.data, { raw: { width, height, channels: 4 } })
+    .resize(long, long, { fit: 'inside' })
     .extend({ top: margin, bottom: margin, left: margin, right: margin, background: '#0000' })
     .raw()
     .toBuffer({ resolveWithObject: true });
-  const { width: W, height: H } = art.info;
-  const count = W * H;
-  const spread = await blurred(alphaOf(art.data, count), W, H, BORDER);
-  const out = Buffer.alloc(count * 4);
-  for (let i = 0; i < count; i++) {
-    const v = spread[i] / 255;
-    const a = art.data[i * 4 + 3] / 255;
-    const face = ramp(v, 0.05, 0.1);
-    const paper = [214 + 41 * face, 207 + 46 * face, 196 + 52 * face];
-    for (let c = 0; c < 3; c++) out[i * 4 + c] = art.data[i * 4 + c] * a + paper[c] * (1 - a);
-    out[i * 4 + 3] = 255 * Math.max(ramp(v, 0.028, 0.046), a);
-  }
-  await sharp(out, { raw: { width: W, height: H, channels: 4 } })
-    .trim({ threshold: 0 })
-    .webp({ quality: 88, alphaQuality: 95 })
-    .toFile(join(to, file.replace(/\.png$/, '.webp')));
+  await dieCut({
+    art: art.data,
+    shape: alphaOf(art.data, art.info.width * art.info.height),
+    w: art.info.width,
+    h: art.info.height,
+    border,
+    edge: 0.037,
+    file: join(to, file.replace(/\.png$/, '.webp')),
+  });
 }
 
 await mkdir(to, { recursive: true });

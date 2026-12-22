@@ -101,7 +101,7 @@ export function OnPaper({
               <Bar value={a} won={to !== 'b'} side="a" />
               <View style={[styles.test, wide && styles.testWide]}>
                 <Image
-                  source={{ uri: testIcon(test) }}
+                  source={{ uri: testIcon(test, wide ? 48 : 38) }}
                   style={wide ? styles.iconWide : styles.icon}
                   contentFit="contain"
                   accessible={false}

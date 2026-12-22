@@ -49,16 +49,12 @@ export function DailyChallengeBanner({
   const object =
     entry && hero ? (
       <Image
-        source={{ uri: heroStickerUrl(hero.id, 360) }}
+        source={{ uri: heroStickerUrl(hero.id, tall ? 184 : 124) }}
         style={[tall ? styles.objectTall : styles.objectRow, !won && styles.away]}
         contentFit="contain"
       />
     ) : (
-      <MiniPacket
-        hero={hero}
-        size={tall ? 360 : 160}
-        style={tall ? styles.packetTall : styles.packetRow}
-      />
+      <MiniPacket hero={hero} height={tall ? 284 : 172} style={styles.packet} />
     );
 
   return (
@@ -118,7 +114,7 @@ const styles = StyleSheet.create({
   // Bigger than the card, so the packet runs off the top and bottom of it.
   stageRow: { width: 140, alignSelf: 'stretch' },
   stage: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  packetRow: { height: 172, transform: [{ rotate: '-7deg' }] },
+  packet: { transform: [{ rotate: '-7deg' }] },
   objectRow: { width: 124, height: 138, transform: [{ rotate: '-4deg' }] },
   words: { flex: 1, gap: 4 },
 
@@ -126,7 +122,6 @@ const styles = StyleSheet.create({
   rowTall: { flex: 1, height: undefined, minHeight: 248, paddingRight: 16 },
   glowTall: { position: 'absolute', left: -180, top: '50%', marginTop: -280 },
   stageTall: { width: 216, alignSelf: 'stretch' },
-  packetTall: { height: 284, transform: [{ rotate: '-7deg' }] },
   objectTall: { width: 184, height: 214, transform: [{ rotate: '-4deg' }] },
   away: { opacity: 0.4 },
 

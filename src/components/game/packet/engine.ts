@@ -70,7 +70,6 @@ export type PacketEngine = ReturnType<typeof createPacket>;
 export function createPacket(options: PacketOptions) {
   const { canvas, face, reduced, sound } = options;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 40);
@@ -760,6 +759,9 @@ export function createPacket(options: PacketOptions) {
     const moved = view.w === w && view.h === h;
     view = { w, h, px };
     slots = nextSlots;
+    // All three pixels of a phone's, or the stickers are softer than the words beside
+    // them. It is still half of what a laptop has to draw.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, w < 600 ? 3 : 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.position.z = h / px / 2 / Math.tan(((FIELD_OF_VIEW / 2) * Math.PI) / 180);
