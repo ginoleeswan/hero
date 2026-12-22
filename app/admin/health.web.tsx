@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, useSyncExternalStore } from 'react';
 import { View, Animated, StyleSheet, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useUrlTabState } from '../../src/hooks/useUrlTabState';
@@ -38,7 +38,7 @@ import {
 } from '../../src/components/admin/health/domains/PipelinesDomain';
 import { BuildBoard } from '../../src/components/admin/health/BuildBoard';
 import { refreshFameScores } from '../../src/lib/db/build';
-import { listUnbrandedHeroes } from '../../src/lib/db/catalogHealth';
+import { countUnbrandedHeroes } from '../../src/lib/db/catalogHealth';
 import { InboxLane, type InboxSub } from '../../src/components/admin/health/domains/InboxLane';
 import { AudienceLane } from '../../src/components/admin/health/domains/AudienceLane';
 import { PublishLane } from '../../src/components/admin/health/domains/PublishLane';
@@ -55,11 +55,14 @@ import {
   PipelinesSkeleton,
 } from '../../src/components/admin/health/skeletons';
 import {
+  recountCatalog,
   useActivityLog,
   useCatalogActions,
   useCatalogQueries,
   useRunLogStream,
 } from '../../src/components/admin/health/hooks';
+
+const noSubscription = () => () => {};
 
 export default function AdminHealthScreen() {
   // Full-ink command centre: canvas and chrome both ink, declared together so the
@@ -134,18 +137,23 @@ export default function AdminHealthScreen() {
   // before the redirect fires.
   const [cachedAdmin] = useState(readCachedAdminFlag);
   const canQuery = (gateResolved && isAdmin) || cachedAdmin;
+  // The console itself can show on the same terms, instead of a logo that waits
+  // for both round-trips. False in the pre-rendered HTML and on the hydrating
+  // render, which has to match it.
+  const cachedAdminPaint = useSyncExternalStore(noSubscription, readCachedAdminFlag, () => false);
+  const showConsole = gateResolved ? isAdmin : cachedAdminPaint;
   useEffect(() => {
     if (adminQ.isSuccess) writeCachedAdminFlag(isAdmin);
   }, [adminQ.isSuccess, isAdmin]);
   const unbrandedQ = useQuery({
-    queryKey: ['unbrandedHeroes'],
-    queryFn: () => listUnbrandedHeroes(300),
-    enabled: !!user || cachedAdmin,
+    queryKey: ['unbrandedCount'],
+    queryFn: countUnbrandedHeroes,
+    enabled: canQuery,
   });
   const openReportsQ = useQuery({
     queryKey: ['reportsQueue', 'open'],
     queryFn: () => fetchReportsQueue('open'),
-    enabled: !!user || cachedAdmin,
+    enabled: canQuery,
   });
   useEffect(() => {
     if (gateResolved && !isAdmin) router.replace('/explore');
@@ -258,7 +266,7 @@ export default function AdminHealthScreen() {
         cvUsage: usageQ.data ?? 0,
         cvFailed: h?.cvStatus.failed ?? 0,
         lastRunStatus: runsQ.data?.runs[0]?.status,
-        unbrandedCount: unbrandedQ.data?.length ?? 0,
+        unbrandedCount: unbrandedQ.data ?? 0,
         openReports: openReportsQ.data?.length ?? 0,
       }),
     [pingQ.data, usageQ.data, h, runsQ.data, unbrandedQ.data, openReportsQ.data],
@@ -275,7 +283,7 @@ export default function AdminHealthScreen() {
   // Mobile pull-to-refresh stands in for the (now desktop-only) refresh button.
   const ptr = usePullToRefresh(onRefresh, narrow);
 
-  if (!gateResolved || !isAdmin) return <LogoLoader />;
+  if (!showConsole) return <LogoLoader />;
 
   // ── Live ops derivations (feed the always-on vitals ribbon) ─────────────────
   const cvUsage = usageQ.data ?? 0;
@@ -379,8 +387,7 @@ export default function AdminHealthScreen() {
                   h={h}
                   narrow={narrow}
                   anim={anim}
-                  unbranded={unbrandedQ.data ?? []}
-                  unbrandedLoading={unbrandedQ.isLoading}
+                  unbrandedCount={unbrandedQ.data ?? 0}
                   busy={busy}
                   onReenrich={onReenrich}
                   flash={flash}
@@ -428,8 +435,7 @@ export default function AdminHealthScreen() {
                   onHeroesAdded: () => {
                     // Attach popularity to the new/changed heroes now, not next week.
                     void refreshFameScores();
-                    queryClient.invalidateQueries({ queryKey: ['enrichmentProgress'] });
-                    queryClient.invalidateQueries({ queryKey: ['catalogHealth'] });
+                    void recountCatalog(queryClient);
                     queryClient.invalidateQueries({ queryKey: ['statsPending'] });
                     queryClient.invalidateQueries({ queryKey: ['portraitsPending'] });
                   },

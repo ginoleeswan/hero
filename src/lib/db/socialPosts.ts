@@ -38,13 +38,16 @@ export async function setSocialPosted(id: string, posted: boolean): Promise<void
 // new snapshot and the latest recorded_at per platform wins in rollups.
 export type SocialPostResult = Tables<'social_post_results'>;
 
+/** The newest snapshot per (post, platform), newest first. Reads a view rather
+ *  than the table: the history passed PostgREST's 1,000-row cap, so reading it
+ *  raw was both slow and about to start losing posts last synced long ago. */
 export async function listPostResults(): Promise<SocialPostResult[]> {
   const { data, error } = await supabase
-    .from('social_post_results')
+    .from('social_post_results_latest' as never)
     .select('*')
     .order('recorded_at', { ascending: false });
   if (error) throw new Error(error.message);
-  return data ?? [];
+  return (data ?? []) as unknown as SocialPostResult[];
 }
 
 export async function logPostResult(input: {

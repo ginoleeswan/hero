@@ -15,14 +15,15 @@ import { DuplicatesPanel } from '../DuplicatesPanel';
 import { IntegrityPanel } from './IntegrityPanel';
 import { UniverseGapsPanel } from '../UniverseGapsPanel';
 import { SourcesSkeleton } from '../skeletons';
+import { recountCatalog } from '../hooks';
 import {
   getCoverageGaps,
   getCatalogDistributions,
   searchHeroesAdmin,
   fetchSourceCoverage,
+  listUnbrandedHeroes,
   type CatalogHealth,
   type CoverageMetric,
-  type UnbrandedHero,
 } from '../../../../lib/db/catalogHealth';
 import type { LaneJump, LogTone } from '../format';
 
@@ -36,8 +37,8 @@ export interface CatalogLaneProps {
   h?: CatalogHealth;
   narrow: boolean;
   anim: Animated.Value;
-  unbranded: UnbrandedHero[];
-  unbrandedLoading: boolean;
+  /** How many heroes need a universe, for the Hygiene badge. */
+  unbrandedCount: number;
   busy: string | null;
   onReenrich: (id: string, name: string) => void;
   flash: (msg: string, tone?: LogTone) => void;
@@ -48,8 +49,7 @@ export function CatalogLane({
   h,
   narrow,
   anim,
-  unbranded,
-  unbrandedLoading,
+  unbrandedCount,
   busy,
   onReenrich,
   flash,
@@ -108,6 +108,13 @@ export function CatalogLane({
     staleTime: 5 * 60_000,
   });
 
+  // Only Hygiene lists these; the badge has the count.
+  const unbrandedQ = useQuery({
+    queryKey: ['unbrandedHeroes'],
+    queryFn: () => listUnbrandedHeroes(300),
+    enabled: sub === 'hygiene',
+  });
+
   // Distributions → coverage drill-down (was pickPublisher in the page).
   const pickPublisher = (publisher: string) => {
     setPubFilter(publisher);
@@ -121,7 +128,7 @@ export function CatalogLane({
         tabs={[
           { key: 'coverage', label: 'Coverage', icon: 'stats-chart-outline' },
           { key: 'distributions', label: 'Distributions', icon: 'pie-chart-outline' },
-          { key: 'hygiene', label: 'Hygiene', icon: 'git-merge-outline', badge: unbranded.length },
+          { key: 'hygiene', label: 'Hygiene', icon: 'git-merge-outline', badge: unbrandedCount },
           { key: 'sources', label: 'Sources', icon: 'git-network-outline' },
         ]}
         active={sub}
@@ -163,7 +170,7 @@ export function CatalogLane({
             <DuplicatesPanel
               flash={flash}
               onChanged={() => {
-                queryClient.invalidateQueries({ queryKey: ['catalogHealth'] });
+                void recountCatalog(queryClient);
                 queryClient.invalidateQueries({ queryKey: ['distributions'] });
                 queryClient.invalidateQueries({ queryKey: ['backfillGaps'] });
               }}
@@ -171,12 +178,13 @@ export function CatalogLane({
           </View>
           <View style={styles.gapTop}>
             <UniverseGapsPanel
-              heroes={unbranded}
-              loading={unbrandedLoading}
+              heroes={unbrandedQ.data ?? []}
+              loading={unbrandedQ.isLoading}
               flash={flash}
               onChanged={() => {
                 queryClient.invalidateQueries({ queryKey: ['unbrandedHeroes'] });
-                queryClient.invalidateQueries({ queryKey: ['catalogHealth'] });
+                queryClient.invalidateQueries({ queryKey: ['unbrandedCount'] });
+                void recountCatalog(queryClient);
               }}
             />
           </View>

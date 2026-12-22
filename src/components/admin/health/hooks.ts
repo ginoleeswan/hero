@@ -1,7 +1,7 @@
 // Logic hooks for the catalog-health dashboard — keep the screen thin & the
 // behaviour unit-testable.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { supabase } from '../../../lib/supabase';
 import {
   getCatalogHealth,
@@ -24,6 +24,7 @@ import {
   runWikidataEnrich,
   getEnrichmentProgress,
   getRecentlyEnriched,
+  refreshCatalogMetrics,
   toggleCron,
   type RunHistoryPage,
 } from '../../../lib/db/catalogHealth';
@@ -32,6 +33,30 @@ import { getPendingPortraitCount } from '../../../lib/db/portraits';
 import type { LogTone, LogEntry, DomainKey } from './format';
 
 type Flash = (msg: string, tone?: LogTone) => void;
+
+/** On opening the dashboard, top the cached totals up if they are older than this. */
+const PASSIVE_MAX_AGE_S = 60 * 60;
+/** …but only once the page itself has loaded: the recount is a heavy scan, and
+ *  running it alongside the page's own requests is what used to slow them all. */
+const PASSIVE_DELAY_MS = 4_000;
+/** How often the totals are recounted while a run is in flight. */
+const LIVE_RECOUNT_S = 30;
+
+/**
+ * Recount the cached totals, then refetch whatever reads them. Every action that
+ * changes the catalogue goes through here — invalidating the query alone would
+ * just read the same cached numbers back.
+ */
+export async function recountCatalog(
+  queryClient: QueryClient,
+  scope: 'counts' | 'catalog' = 'counts',
+  maxAgeSeconds?: number,
+): Promise<void> {
+  if (!(await refreshCatalogMetrics(scope, maxAgeSeconds))) return;
+  const keys = ['catalogHealth', 'enrichmentProgress'];
+  if (scope === 'catalog') keys.push('sourceCoverage');
+  await Promise.all(keys.map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+}
 
 /**
  * All of the dashboard's read queries plus the two data-freshness effects
@@ -132,17 +157,36 @@ export function useCatalogQueries({
     enabled: enabled && onBuild,
     staleTime: 15_000,
   });
-  // While a run is in flight, poll backlog + usage so the live numbers tick down.
-  const runsData = runsQ.data;
+  // Bring the totals up to date once per visit, after the page has loaded.
+  const healthLoaded = healthQ.isSuccess;
   useEffect(() => {
-    const live = (runsData?.runs ?? []).some((r) => r.status === 'running');
+    if (!enabled || !healthLoaded) return;
+    const id = setTimeout(
+      () => void recountCatalog(queryClient, 'counts', PASSIVE_MAX_AGE_S),
+      PASSIVE_DELAY_MS,
+    );
+    return () => clearTimeout(id);
+  }, [enabled, healthLoaded, queryClient]);
+
+  // While a run is in flight, poll backlog + usage so the live numbers tick down,
+  // and count once more when it ends so they settle on the final figure.
+  const live = (runsQ.data?.runs ?? []).some((r) => r.status === 'running');
+  useEffect(() => {
     if (!live) return;
-    const id = setInterval(() => {
-      queryClient.invalidateQueries({ queryKey: ['catalogHealth'] });
-      queryClient.invalidateQueries({ queryKey: ['cvUsage'] });
-    }, 4000);
-    return () => clearInterval(id);
-  }, [runsData, queryClient]);
+    const usage = setInterval(
+      () => void queryClient.invalidateQueries({ queryKey: ['cvUsage'] }),
+      4000,
+    );
+    const counts = setInterval(
+      () => void recountCatalog(queryClient, 'counts', LIVE_RECOUNT_S),
+      LIVE_RECOUNT_S * 1000,
+    );
+    return () => {
+      clearInterval(usage);
+      clearInterval(counts);
+      void recountCatalog(queryClient);
+    };
+  }, [live, queryClient]);
 
   // Realtime: any change to enrichment_runs refreshes the runs view instantly.
   // Unique channel name per effect run — reusing a fixed name returns the
@@ -261,6 +305,7 @@ const REFRESH_KEYS = [
   'ambiguousHeroes',
   'enrichmentProgress',
   'recentlyEnriched',
+  'unbrandedCount',
 ];
 
 /**
@@ -299,7 +344,7 @@ export function useCatalogActions({
     try {
       const n = await retryFailed();
       flash(`${n.toLocaleString()} failed hero${n === 1 ? '' : 'es'} requeued.`, 'success');
-      queryClient.invalidateQueries({ queryKey: ['catalogHealth'] });
+      void recountCatalog(queryClient);
     } catch (e) {
       flash(`Retry failed: ${(e as Error).message}`, 'error');
     } finally {
@@ -357,7 +402,7 @@ export function useCatalogActions({
       setTimeout(() => {
         queryClient.invalidateQueries({ queryKey: ['enrichmentRuns'] });
         queryClient.invalidateQueries({ queryKey: ['ambiguousHeroes'] });
-        queryClient.invalidateQueries({ queryKey: ['enrichmentProgress'] });
+        void recountCatalog(queryClient);
       }, 4000);
     } catch (e) {
       flash(`Resolve failed: ${(e as Error).message}`, 'error');
@@ -373,7 +418,7 @@ export function useCatalogActions({
       flash('Wikidata enrich batch queued — watch it run below.', 'pending');
       setTimeout(() => {
         queryClient.invalidateQueries({ queryKey: ['enrichmentRuns'] });
-        queryClient.invalidateQueries({ queryKey: ['enrichmentProgress'] });
+        void recountCatalog(queryClient);
       }, 4000);
     } catch (e) {
       flash(`Enrich failed: ${(e as Error).message}`, 'error');
@@ -388,7 +433,7 @@ export function useCatalogActions({
       await resolveHeroQid(id, qid);
       flash(`Set ${name} → ${qid}`, 'success');
       queryClient.invalidateQueries({ queryKey: ['ambiguousHeroes'] });
-      queryClient.invalidateQueries({ queryKey: ['enrichmentProgress'] });
+      void recountCatalog(queryClient);
     } catch (e) {
       flash(`Set QID failed: ${(e as Error).message}`, 'error');
     } finally {
@@ -403,7 +448,7 @@ export function useCatalogActions({
       await markHeroUnresolved(id);
       flash(`Marked ${name} unresolved.`, 'info');
       queryClient.invalidateQueries({ queryKey: ['ambiguousHeroes'] });
-      queryClient.invalidateQueries({ queryKey: ['enrichmentProgress'] });
+      void recountCatalog(queryClient);
     } catch (e) {
       flash(`Update failed: ${(e as Error).message}`, 'error');
     } finally {
@@ -439,7 +484,7 @@ export function useCatalogActions({
       }
       flash(`Accepted ${ok} confident match${ok === 1 ? '' : 'es'}.`, 'success');
       queryClient.invalidateQueries({ queryKey: ['ambiguousHeroes'] });
-      queryClient.invalidateQueries({ queryKey: ['enrichmentProgress'] });
+      void recountCatalog(queryClient);
     } finally {
       setBusy(null);
     }
@@ -492,6 +537,9 @@ export function useCatalogActions({
     if (refreshing) return Promise.resolve();
     setRefreshing(true);
     const started = Date.now();
+    // The recount can take several seconds, so the spinner does not wait for it;
+    // its totals land when they are ready.
+    void recountCatalog(queryClient, 'catalog');
     return Promise.all(REFRESH_KEYS.map((k) => queryClient.invalidateQueries({ queryKey: [k] })))
       .catch(() => undefined)
       .then(
