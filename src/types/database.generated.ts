@@ -2928,6 +2928,41 @@ export type Database = {
         }
         Relationships: []
       }
+      visitor_own_sessions: {
+        Row: {
+          noted_at: string
+          session_id: string
+          why: string
+        }
+        ComputedFields: never
+        Insert: {
+          noted_at?: string
+          session_id: string
+          why: string
+        }
+        Update: {
+          noted_at?: string
+          session_id?: string
+          why?: string
+        }
+        Relationships: []
+      }
+      visitor_signals: {
+        Row: {
+          first_at: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          first_at?: string
+          session_id: string
+        }
+        Update: {
+          first_at?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
       watched_events: {
         Row: {
           accent: string | null
@@ -3105,7 +3140,10 @@ export type Database = {
           id: string
         }[]
       }
-      admin_audience_breakdown: { Args: { p_days?: number }; Returns: Json }
+      admin_audience_breakdown: {
+        Args: { p_days?: number; p_who?: string }
+        Returns: Json
+      }
       admin_audience_sessions: {
         Args: {
           p_before?: string
@@ -3115,6 +3153,7 @@ export type Database = {
           p_device?: string
           p_limit?: number
           p_source?: string
+          p_who?: string
         }
         Returns: Json
       }
@@ -3872,6 +3911,7 @@ export type Database = {
         Returns: undefined
       }
       normalize_match_text: { Args: { p_text: string }; Returns: string }
+      note_own_sessions: { Args: { p_since: string }; Returns: undefined }
       pick_daily_debate: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -4026,6 +4066,15 @@ export type Database = {
         Returns: boolean
       }
       viewer_blocks_author: { Args: { p_author: string }; Returns: boolean }
+      visitor_labels: {
+        Args: { p_since: string }
+        Returns: {
+          kind: string
+          session_id: string
+          visitor: string
+          why: string
+        }[]
+      }
     }
     Enums: {
       relation_kind:

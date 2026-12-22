@@ -4,7 +4,7 @@
 // time) and narrow to page views / engagement / enrichment runs.
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
-import { COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
 import { PillGroup, LoadFailed } from '../ui';
@@ -76,6 +76,6 @@ export function ActivityHistoryDomain({
 }
 
 const s = StyleSheet.create({
-  count: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.grey, marginBottom: 6 },
+  count: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: CC.muted, marginBottom: 6 },
   list: { marginTop: 2 },
 });

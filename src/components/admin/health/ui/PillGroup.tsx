@@ -5,6 +5,7 @@
 import { ActivityIndicator, View, Pressable, StyleSheet, type ViewStyle } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 
 export interface PillOption<T> {
   label: string;
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
   wrap: { flexWrap: 'wrap' },
   insetPill: { ...pill, paddingHorizontal: 12, paddingVertical: 6 },
   insetOn: { backgroundColor: '#fff' },
-  insetText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.grey },
+  insetText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: CC.muted },
   insetTextOn: { color: COLORS.navy },
   // solid
   solidRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -103,6 +104,6 @@ const styles = StyleSheet.create({
   solidOn: { backgroundColor: COLORS.navy },
   solidText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.navy },
   solidTextOn: { color: '#fff' },
-  count: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.grey },
+  count: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: CC.muted },
   countOn: { color: 'rgba(255,255,255,0.75)' },
 });

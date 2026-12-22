@@ -8,7 +8,8 @@
 import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
 import { AdLinksPanel } from './AdLinksPanel';
@@ -88,11 +89,11 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 1,
   },
-  stepNumText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 11.5, color: COLORS.orange },
+  stepNumText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 11.5, color: ACCENT_INK.orange },
   stepBody: { flex: 1, gap: 2 },
   stepTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepTitle: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13.5, color: COLORS.black },
-  stepText: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, lineHeight: 18, color: COLORS.grey },
+  stepText: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, lineHeight: 18, color: CC.muted },
   resultsBtn: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -8,7 +8,8 @@ import { View, Pressable, ScrollView, Animated, ActivityIndicator, StyleSheet } 
 import { Text } from '../../ui/Text';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../constants/colors';
+import { CC } from './format';
 import { getPortraitHeroes, stepPortrait, type PortraitHero } from '../../../lib/db/portraits';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -253,7 +254,7 @@ const styles = StyleSheet.create({
   } as object,
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { fontFamily: 'Flame-Regular', fontSize: 18, color: COLORS.black },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: COLORS.grey, marginTop: 2 },
+  sub: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: CC.muted, marginTop: 2 },
   headBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
   barLabel: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -312,10 +313,10 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
     letterSpacing: 0.8,
-    color: COLORS.orange,
+    color: ACCENT_INK.orange,
   },
   spotName: { fontFamily: 'Flame-Regular', fontSize: 19, color: COLORS.black },
-  spotSub: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: COLORS.grey },
+  spotSub: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: CC.muted },
 
   grid: { maxHeight: 200 } as object,
   gridInner: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

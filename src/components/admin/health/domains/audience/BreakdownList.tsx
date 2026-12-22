@@ -5,7 +5,8 @@
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../../constants/colors';
+import { CC } from '../../format';
 import { EmptyState } from '../../ui';
 
 export interface BreakdownRow {
@@ -89,11 +90,11 @@ const s = StyleSheet.create({
   rowOn: { backgroundColor: 'rgba(231,115,51,0.08)' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   label: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 12.5, color: COLORS.black },
-  labelOn: { color: COLORS.orange },
-  note: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: COLORS.grey },
+  labelOn: { color: ACCENT_INK.orange },
+  note: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: CC.muted },
   val: { fontFamily: 'Flame-Regular', fontSize: 13, color: COLORS.navy },
-  valOn: { color: COLORS.orange },
-  share: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: COLORS.grey },
+  valOn: { color: ACCENT_INK.orange },
+  share: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: CC.muted },
   track: { height: 6, borderRadius: 999, backgroundColor: '#efe6d6', overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 999, backgroundColor: COLORS.navy },
   fillOn: { backgroundColor: COLORS.orange },

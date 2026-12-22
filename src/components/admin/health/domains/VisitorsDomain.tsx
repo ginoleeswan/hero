@@ -1,23 +1,21 @@
 // Audience › Visitors — who was on the site, from where, how they got here and
 // on what. Reads admin_audience_breakdown() for the grouped view (countries,
 // cities, sources, landings, devices, browsers, OS, languages, viewports,
-// hour-of-day / weekday) and admin_audience_sessions() for the per-visitor
-// drill-down. Every breakdown row is a filter: tap "Germany" and the sessions
-// list below becomes the people behind that bar. Desktop lays the groups out
-// in bento rows; mobile stacks them, sessions last. The atlas (AudienceGlobe)
-// heads the page: the countries breakdown drawn on a globe, with live beacons
-// from a short-window sessions poll.
+// hour-of-day / weekday) and admin_audience_sessions() for the visits one by
+// one. The group picker at the top decides whose visits the whole page is about;
+// a tapped breakdown row narrows the list of visits further. The atlas
+// (AudienceGlobe) draws the countries on a globe, with live beacons from a
+// short-window sessions poll.
 import { useEffect, lazy, Suspense, useMemo, useRef } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Text } from '../../../ui/Text';
-import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { DENSITY } from '../format';
 import { Bento } from '../Bento';
-import { Button, EmptyState, LoadMore, StatTile, LoadFailed } from '../ui';
-import { SkRows, TrafficSkeleton } from '../skeletons';
+import { Button, EmptyState, LoadMore, PillGroup, StatTile, LoadFailed } from '../ui';
+import { GROUPS, whyText } from './audience/who';
+import { SkRows, VisitorsSkeleton } from '../skeletons';
 import { FilterBar } from './audience/FilterBar';
 import { BreakdownList, type BreakdownRow } from './audience/BreakdownList';
 import { HourBars } from './audience/HourBars';
@@ -27,6 +25,7 @@ import {
   fetchAudienceSessions,
   countryName,
   type SessionFilters,
+  type VisitorGroup,
   type SessionsPage,
 } from '../../../../lib/db/audience';
 
@@ -64,12 +63,17 @@ export function toRows(
 export function VisitorsDomain({
   narrow,
   days,
+  group,
+  onGroup,
   filters,
   onFiltersChange,
   onUpdating,
 }: {
   narrow: boolean;
   days: number;
+  /** Whose visits: 'audience' is people and can't-tells. */
+  group: VisitorGroup | 'audience';
+  onGroup: (g: VisitorGroup | 'audience') => void;
   filters: SessionFilters;
   onFiltersChange: (f: SessionFilters) => void;
   /** A new date range is on its way; the lane marks the range it is for. */
@@ -87,9 +91,11 @@ export function VisitorsDomain({
     (k) => filters[k],
   );
 
+  const { width } = useWindowDimensions();
+  const who = group === 'audience' ? null : group;
   const breakdownQ = useQuery({
-    queryKey: ['audienceBreakdown', days],
-    queryFn: () => fetchAudienceBreakdown(days),
+    queryKey: ['audienceBreakdown', days, who],
+    queryFn: () => fetchAudienceBreakdown(days, who),
     staleTime: 5 * 60_000,
     placeholderData: (prev) => prev,
   });
@@ -99,13 +105,13 @@ export function VisitorsDomain({
     return () => onUpdating(false);
   }, [updating, onUpdating]);
   const sessionsQ = useInfiniteQuery<SessionsPage | null, Error>({
-    queryKey: ['audienceSessions', days, filters],
+    queryKey: ['audienceSessions', days, filters, who],
     queryFn: ({ pageParam }) =>
       fetchAudienceSessions({
         days,
         before: (pageParam as string | null) ?? null,
         limit: SESSIONS_PAGE,
-        filters,
+        filters: { ...filters, who },
       }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last?.nextBefore ?? undefined,
@@ -126,7 +132,7 @@ export function VisitorsDomain({
   );
 
   const data = breakdownQ.data ?? null;
-  if (breakdownQ.isLoading && !data) return <TrafficSkeleton narrow={narrow} />;
+  if (breakdownQ.isLoading && !data) return <VisitorsSkeleton narrow={narrow} />;
   if (breakdownQ.isError || (breakdownQ.isFetched && !data)) {
     return <LoadFailed what="the audience breakdown" onRetry={() => void breakdownQ.refetch()} />;
   }
@@ -169,13 +175,29 @@ export function VisitorsDomain({
     return { key: k, label: k === 'country' ? countryName(v) : v };
   });
 
+  // Hidden until the database can tell visitors apart.
+  const groupPicker = (counts: typeof data.groups) =>
+    counts ? (
+      <PillGroup
+        label="Whose visits"
+        wrap
+        busy={updating}
+        value={group}
+        onChange={onGroup}
+        options={[
+          { label: 'Audience', value: 'audience' as const, count: counts.people + counts.unsure },
+          ...GROUPS.map((g) => ({ label: g.label, value: g.key, count: counts[g.key] })),
+        ]}
+      />
+    ) : undefined;
+
   const sessionsPanel = (
     <Panel
-      title="Sessions"
+      title="One by one"
       hint={
         filterChips.length > 0
           ? `Only ${filterChips.map((f) => f.label).join(' · ')}`
-          : 'One row per visit — tap to expand the page trail'
+          : 'One row per browser. Open one to see the pages it visited.'
       }
       action={
         activeFilters.length > 0 ? (
@@ -201,9 +223,9 @@ export function VisitorsDomain({
           }
         />
       ) : (
-        <View style={s.sessions}>
-          {sessions.map((sess, i) => (
-            <SessionCard key={sess.sessionId} session={sess} defaultOpen={i === 0 && !narrow} />
+        <View style={[s.sessions, !narrow && s.sessionsScroll]}>
+          {sessions.map((sess) => (
+            <SessionCard key={sess.sessionId} session={sess} narrow={narrow} />
           ))}
         </View>
       )}
@@ -217,65 +239,106 @@ export function VisitorsDomain({
     </Panel>
   );
 
+  // Six across where they fit, else two rows of three.
+  const tile = width < 1200 ? s.tileThird : undefined;
+  const words = GROUPS.find((g) => g.key === group);
+  const groups = data.groups;
+
   return (
     <Bento>
-      {/* Headline — how many people, how sticky, how spread out */}
-      <Panel title="Visitors" hint={`Sessions over the last ${data.rangeDays} days`}>
-        <View style={s.tiles}>
-          <StatTile label="Sessions" value={totals.sessions.toLocaleString()} tint={COLORS.navy} />
+      {/* Whose visits this page is about, and how they behaved */}
+      <Panel
+        title={words?.label ?? (groups ? 'Everyone but bots and you' : 'Everyone but bots')}
+        hint={words?.means ?? 'People, and visits we can’t tell apart from one'}
+        action={narrow ? undefined : groupPicker(groups)}
+      >
+        {narrow && groups ? <View style={s.picker}>{groupPicker(groups)}</View> : null}
+        <View style={[s.tiles, updating && s.updating]}>
           <StatTile
-            label="New visitors"
+            style={tile}
+            label="Browsers"
+            value={totals.sessions.toLocaleString()}
+            tint={COLORS.navy}
+          />
+          <StatTile
+            style={tile}
+            label="First visit"
             value={pct(nvr.new, nvr.new + nvr.returning)}
             tint={COLORS.green}
           />
-          <StatTile label="Engaged" value={pct(engaged, totals.sessions)} tint={COLORS.orange} />
           <StatTile
-            label="Pages / session"
+            style={tile}
+            label="Saw more than one page"
+            value={pct(engaged, totals.sessions)}
+            tint={COLORS.orange}
+          />
+          <StatTile
+            style={tile}
+            label="Pages each"
             value={Number(totals.avgViews).toFixed(1)}
             tint={COLORS.blue}
           />
           <StatTile
-            label="Avg minutes"
+            style={tile}
+            label="Minutes a visit"
             value={Number(totals.avgMinutes).toFixed(1)}
             tint={COLORS.blue}
           />
           <StatTile
+            style={tile}
             label="Signed in"
             value={pct(totals.signedIn, totals.sessions)}
             tint={COLORS.orange}
           />
-          <StatTile
-            label="Countries"
-            value={totals.countries.toLocaleString()}
-            tint={COLORS.navy}
-          />
         </View>
-        {totals.sessions === 0 ? (
-          <View style={s.note}>
-            <Ionicons name="information-circle-outline" size={14} color={COLORS.grey} />
-            <Text style={s.noteText}>
-              Geo, browser and viewport fill in for views recorded after the enrichment shipped;
-              older rows show as unknown.
-            </Text>
-          </View>
-        ) : null}
       </Panel>
+
+      {/* Who, one by one, beside how they got here */}
+      <Bento.Row narrow={narrow} align="start">
+        <View ref={sessionsRef} style={[s.anchor, s.main, narrow && s.natural]}>
+          {sessionsPanel}
+        </View>
+        <View style={[s.side, narrow && s.natural]}>
+          {data.reasons.length > 0 ? (
+            <Panel title="How we know" hint="What put each one in this group">
+              <BreakdownList
+                rows={data.reasons.map((r) => ({
+                  key: r.label,
+                  label: whyText(r.label),
+                  value: r.visitors,
+                }))}
+                empty=""
+              />
+            </Panel>
+          ) : null}
+          <Panel title="How they arrived" hint="Tap one to see only those visits">
+            <BreakdownList
+              rows={sourceRows}
+              empty="No attribution yet — tag links or wait for referrals."
+              selected={filters.source}
+              onSelect={setFilter('source')}
+            />
+          </Panel>
+          <Panel title="First page they saw">
+            <BreakdownList rows={landingRows} empty="No landings yet." unit="sessions" />
+          </Panel>
+        </View>
+      </Bento.Row>
 
       {/* Where from — on the globe, then as lists */}
       <Suspense fallback={<View style={s.globePending} />}>
         <AudienceGlobe
           countries={data.countries}
           live={live}
-          botSessions={totals.botSessions}
+          botSessions={groups ? 0 : totals.botSessions}
           rangeDays={data.rangeDays}
           selected={filters.country ?? null}
           onSelect={setFilter('country')}
           narrow={narrow}
         />
       </Suspense>
-
       <Bento.Row narrow={narrow}>
-        <Panel title="Countries" hint="Tap to filter sessions" style={s.flex1}>
+        <Panel title="Countries" hint="Tap one to see only those visits" style={s.flex1}>
           <BreakdownList
             rows={countryRows}
             empty="No geo recorded yet."
@@ -283,47 +346,17 @@ export function VisitorsDomain({
             onSelect={setFilter('country')}
           />
         </Panel>
-        <Panel title="Cities" hint="Most active cities" style={s.flex1}>
-          <BreakdownList rows={cityRows} empty="No city data yet." />
-        </Panel>
-        <Panel title="Regions" hint="States and provinces" style={s.flex1}>
+        <Panel title="Regions" style={s.flex1}>
           <BreakdownList rows={regionRows} empty="No region data yet." />
         </Panel>
-      </Bento.Row>
-
-      {/* How they got here */}
-      <Bento.Row narrow={narrow}>
-        <Panel
-          title="How they arrived"
-          hint="First touch: campaign · source · referrer"
-          style={s.flex15}
-        >
-          <BreakdownList
-            rows={sourceRows}
-            empty="No attribution yet — tag links or wait for referrals."
-            selected={filters.source}
-            onSelect={setFilter('source')}
-          />
-        </Panel>
-        <Panel title="Landing pages" hint="First page of each session" style={s.flex1}>
-          <BreakdownList rows={landingRows} empty="No landings yet." unit="sessions" />
-        </Panel>
-        <Panel title="Referring sites" hint="Cross-origin hosts, any page" style={s.flex1}>
-          <BreakdownList
-            rows={data.referrers.map((r) => ({
-              key: r.host,
-              label: r.host,
-              value: r.visitors,
-              note: `${r.views.toLocaleString()} views`,
-            }))}
-            empty="No external referrers yet."
-          />
+        <Panel title="Cities" style={s.flex1}>
+          <BreakdownList rows={cityRows} empty="No city data yet." />
         </Panel>
       </Bento.Row>
 
       {/* On what */}
       <Bento.Row narrow={narrow}>
-        <Panel title="Devices" hint="Tap to filter sessions" style={s.flex1}>
+        <Panel title="Devices" hint="Tap one to see only those visits" style={s.flex1}>
           <BreakdownList
             rows={toRows(data.devices)}
             empty="No device data yet."
@@ -331,7 +364,7 @@ export function VisitorsDomain({
             onSelect={setFilter('device')}
           />
         </Panel>
-        <Panel title="Browsers" hint="Tap to filter sessions" style={s.flex1}>
+        <Panel title="Browsers" hint="Tap one to see only those visits" style={s.flex1}>
           <BreakdownList
             rows={toRows(data.browsers)}
             empty="No browser data yet."
@@ -343,21 +376,10 @@ export function VisitorsDomain({
           <BreakdownList rows={toRows(data.os)} empty="No OS data yet." />
         </Panel>
       </Bento.Row>
-      <Bento.Row narrow={narrow}>
-        <Panel title="Viewports" hint="By the width the layout branches on" style={s.flex1}>
-          <BreakdownList rows={toRows(data.screens)} empty="No viewport data yet." />
-        </Panel>
-        <Panel title="Languages" hint="Browser locale" style={s.flex1}>
-          <BreakdownList rows={toRows(data.languages)} empty="No language data yet." />
-        </Panel>
-        <Panel title="Timezones" style={s.flex1}>
-          <BreakdownList rows={toRows(data.timezones)} empty="No timezone data yet." />
-        </Panel>
-      </Bento.Row>
 
       {/* When */}
       <Bento.Row narrow={narrow}>
-        <Panel title="Hour of day" hint="Visitors by hour (UTC)" style={s.flex15}>
+        <Panel title="Hour of day" hint="In UTC" style={s.flex15}>
           {data.hours.length === 0 ? (
             <EmptyState text="No views yet." />
           ) : (
@@ -368,7 +390,7 @@ export function VisitorsDomain({
             />
           )}
         </Panel>
-        <Panel title="Day of week" hint="Visitors by weekday" style={s.flex1}>
+        <Panel title="Day of week" style={s.flex1}>
           {data.weekdays.length === 0 ? (
             <EmptyState text="No views yet." />
           ) : (
@@ -381,10 +403,29 @@ export function VisitorsDomain({
         </Panel>
       </Bento.Row>
 
-      {/* Who, one by one */}
-      <View ref={sessionsRef} style={s.anchor}>
-        {sessionsPanel}
-      </View>
+      {/* The rest */}
+      <Bento.Row narrow={narrow}>
+        <Panel title="Sites that sent them" style={s.flex1}>
+          <BreakdownList
+            rows={data.referrers.map((r) => ({
+              key: r.host,
+              label: r.host,
+              value: r.visitors,
+              note: `${r.views.toLocaleString()} views`,
+            }))}
+            empty="No external referrers yet."
+          />
+        </Panel>
+        <Panel title="Languages" style={s.flex1}>
+          <BreakdownList rows={toRows(data.languages)} empty="No language data yet." />
+        </Panel>
+        <Panel title="Timezones" style={s.flex1}>
+          <BreakdownList rows={toRows(data.timezones)} empty="No timezone data yet." />
+        </Panel>
+        <Panel title="Window sizes" hint="By where the layout changes" style={s.flex1}>
+          <BreakdownList rows={toRows(data.screens)} empty="No viewport data yet." />
+        </Panel>
+      </Bento.Row>
 
       {filterChips.length > 0 ? (
         <FilterBar
@@ -413,9 +454,15 @@ const s = StyleSheet.create({
   flex1: { flex: 1 },
   flex15: { flex: 1.5 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
-  noteText: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
+  main: { flex: 1.6, minWidth: 0 },
+  side: { flex: 1, minWidth: 0, gap: DENSITY.gap },
+  natural: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  updating: { opacity: 0.5 },
+  picker: { marginBottom: 10 },
+  tileThird: { flexBasis: '30%' },
   // Clears the floating app bar when "See them" scrolls here on a phone.
   anchor: { scrollMarginTop: 84 } as object,
   sessions: { gap: 8 },
+  // About as tall as the panels beside it, so the globe is not a long way down.
+  sessionsScroll: { maxHeight: 760, overflowY: 'auto', overscrollBehavior: 'auto' } as object,
 });

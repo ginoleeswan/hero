@@ -59,8 +59,16 @@ export interface WeekdayRow {
   views: number;
 }
 
+/** Whose visits to show. No group means the audience: people and unsure. */
+export type VisitorGroup = 'people' | 'unsure' | 'you' | 'bots';
+export type VisitorKind = 'member' | 'person' | 'unsure' | 'you' | 'bot';
+
 export interface AudienceBreakdown {
   rangeDays: number;
+  /** Browsers in each group; null until visitor_labels() is deployed. */
+  groups: Record<VisitorGroup, number> | null;
+  /** Why each browser shown is in its group: `label` is a VisitorWhy code. */
+  reasons: CountRow[];
   totals: {
     sessions: number;
     signedIn: number;
@@ -104,6 +112,9 @@ export interface AudienceSession {
   views: number;
   signedIn: boolean;
   displayName: string | null;
+  /** Who this was and what gave it away. Absent before visitor_labels(). */
+  kind?: VisitorKind;
+  why?: string;
   country: string | null;
   region: string | null;
   city: string | null;
@@ -129,6 +140,7 @@ export interface SessionFilters {
   device?: string | null;
   browser?: string | null;
   source?: string | null;
+  who?: VisitorGroup | null;
 }
 
 export interface SessionsPage {
@@ -151,13 +163,22 @@ const EMPTY_TOTALS: AudienceBreakdown['totals'] = {
 };
 
 /** Breakdown for the last `days` calendar days; null when not admin / not deployed. */
-export async function fetchAudienceBreakdown(days = 28): Promise<AudienceBreakdown | null> {
-  const { data, error } = await supabase.rpc('admin_audience_breakdown', { p_days: days });
+export async function fetchAudienceBreakdown(
+  days = 28,
+  who: VisitorGroup | null = null,
+): Promise<AudienceBreakdown | null> {
+  const { data, error } = await supabase.rpc('admin_audience_breakdown', {
+    p_days: days,
+    // Sent only when asked for: a database without the argument refuses the call.
+    ...(who ? { p_who: who } : null),
+  });
   if (error) throw new Error(error.message);
   const json = data as unknown as BreakdownJson;
   if (!json || json.authorized !== true) return null;
   return {
     rangeDays: json.rangeDays,
+    groups: json.groups ?? null,
+    reasons: json.reasons ?? [],
     totals: { ...EMPTY_TOTALS, ...(json.totals ?? {}) },
     newVsReturning: json.newVsReturning ?? { new: 0, returning: 0 },
     countries: json.countries ?? [],
@@ -197,6 +218,7 @@ export async function fetchAudienceSessions({
     p_device: filters.device ?? undefined,
     p_browser: filters.browser ?? undefined,
     p_source: filters.source ?? undefined,
+    ...(filters.who ? { p_who: filters.who } : null),
   });
   if (error) throw new Error(error.message);
   const json = data as unknown as SessionsJson;

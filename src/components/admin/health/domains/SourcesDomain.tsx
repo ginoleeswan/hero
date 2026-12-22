@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
 import { Bento } from '../Bento';
 import { Panel } from '../Panel';
-import { pct } from '../format';
+import { paperInk, CC, pct } from '../format';
 import type { SourceCoverage } from '../../../../lib/db/catalogHealth';
 import { SourcesSkeleton } from '../skeletons';
 import { LoadFailed } from '../ui';
@@ -16,7 +16,7 @@ import { LoadFailed } from '../ui';
 function Stat({ value, label, tint }: { value: number | string; label: string; tint?: string }) {
   return (
     <View style={s.stat}>
-      <Text style={[s.statNum, tint ? { color: tint } : null]}>
+      <Text style={[s.statNum, tint ? { color: paperInk(tint) } : null]}>
         {typeof value === 'number' ? value.toLocaleString() : value}
       </Text>
       <Text style={s.statLabel}>{label}</Text>
@@ -32,7 +32,7 @@ function CoverBar({ have, total, tint }: { have: number; total: number; tint: st
         <Text style={s.barCap}>
           {have.toLocaleString()} <Text style={s.barDim}>/ {total.toLocaleString()} linked</Text>
         </Text>
-        <Text style={[s.barPct, { color: tint }]}>{p}%</Text>
+        <Text style={[s.barPct, { color: paperInk(tint) }]}>{p}%</Text>
       </View>
       <View style={s.barTrack}>
         <View style={[s.barFill, { width: `${p}%`, backgroundColor: tint }]} />
@@ -173,11 +173,11 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   cardName: { fontFamily: 'Flame-Regular', fontSize: 18, color: COLORS.black },
-  cardRole: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: COLORS.grey },
+  cardRole: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: CC.muted },
   barWrap: { gap: 5 },
   barHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   barCap: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black },
-  barDim: { fontFamily: 'Nunito_400Regular', color: COLORS.grey },
+  barDim: { fontFamily: 'Nunito_400Regular', color: CC.muted },
   barPct: { fontFamily: 'Flame-Regular', fontSize: 15 },
   barTrack: { height: 7, borderRadius: 4, backgroundColor: '#ece2cf', overflow: 'hidden' },
   barFill: { height: 7, borderRadius: 4 },
@@ -188,8 +188,8 @@ const s = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 10.5,
     letterSpacing: 0.3,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
   },
-  note: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey, lineHeight: 17 },
+  note: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted, lineHeight: 17 },
 });

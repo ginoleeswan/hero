@@ -1,4 +1,5 @@
 import { COLORS } from '../../../constants/colors';
+import { CC } from './format';
 import type { BuildStage } from '../../../lib/db/build';
 
 // A character added during this session — enough to show it, build it, or undo it.
@@ -12,7 +13,7 @@ export const STAGE_BADGE: Record<BuildStage, { label: string; color: string }> =
   resolve: { label: 'resolving', color: COLORS.orange },
   appearances: { label: 'appearances', color: COLORS.orange },
   review: { label: 'needs review', color: COLORS.yellow },
-  unresolved: { label: 'no match', color: COLORS.grey },
+  unresolved: { label: 'no match', color: CC.muted },
   failed: { label: 'failed', color: COLORS.red },
   done: { label: 'built', color: COLORS.green },
 };

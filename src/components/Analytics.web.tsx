@@ -5,6 +5,7 @@ import { usePathname, useSegments } from 'expo-router';
 import { recordPageView } from '../lib/db/pageViews';
 import { captureAttribution, recordAttribution } from '../lib/attribution';
 import { setSentryTag } from '../lib/sentry';
+import { watchForPerson } from '../lib/visitorSignal';
 
 export default function AnalyticsProvider() {
   // path is the concrete URL (e.g. /character/123); route is the matched
@@ -24,6 +25,8 @@ export default function AnalyticsProvider() {
     captureAttribution();
     void recordAttribution();
   }, []);
+
+  useEffect(() => watchForPerson(), []);
 
   const lastPath = useRef<string | null>(null);
   useEffect(() => {

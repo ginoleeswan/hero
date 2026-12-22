@@ -8,6 +8,8 @@ export interface TrafficSeriesPoint {
   day: string;
   views: number;
   visitors: number;
+  /** Of those, the ones who were clearly people. Absent before `who`. */
+  people?: number;
 }
 export interface RouteViews {
   route: string;
@@ -50,8 +52,34 @@ export interface LiveHit {
   at: string;
 }
 
+/** The audience at one moment. `you` and `bots` count browsers, the rest visitors. */
+export interface WhoCounts {
+  people: number;
+  unsure: number;
+  you: number;
+  bots: number;
+}
+
+/** Who the visitors were (visitor_labels() decides; see the command center doc). */
+export interface Who extends WhoCounts {
+  /** `people`, by what makes us sure: an account, a hand on the page, or 2+ pages. */
+  members: number;
+  touched: number;
+  browsed: number;
+  /** Our own test tools, not included in `bots`. */
+  tests: number;
+  today: WhoCounts;
+  now: WhoCounts;
+  prevPeople: number;
+  /** When taps began being recorded; null until the first one. */
+  touchSince: string | null;
+}
+
 export interface TrafficOverview {
   rangeDays: number;
+  /** Null until visitor_labels() is deployed: then nobody can be told apart and
+   *  the figures below still include the admin's own visits. */
+  who: Who | null;
   /** Bot rows (classify_bot_traffic) left out of every figure below. */
   bots: { views: number; sessions: number };
   totals: { pageViews: number; visitors: number };
@@ -75,7 +103,10 @@ export interface TrafficOverview {
   acquisition: AcquisitionRow[];
 }
 
-type OverviewJson = ({ authorized: false } | ({ authorized: true } & TrafficOverview)) | null;
+type OverviewJson =
+  | { authorized: false }
+  | ({ authorized: true; who?: Omit<Who, 'people'> } & Omit<TrafficOverview, 'who'>)
+  | null;
 
 /**
  * Fetch the traffic overview for the last `days` calendar days. Returns `null`
@@ -89,6 +120,9 @@ export async function fetchTrafficOverview(days = 28): Promise<TrafficOverview |
   if (!json || json.authorized !== true) return null;
   return {
     rangeDays: json.rangeDays,
+    who: json.who
+      ? { ...json.who, people: json.who.members + json.who.touched + json.who.browsed }
+      : null,
     // Absent until the bot-filtering overview is deployed — then it's 0/0 and
     // every figure still includes bots.
     bots: json.bots ?? { views: 0, sessions: 0 },

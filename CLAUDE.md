@@ -148,6 +148,10 @@ __tests__/             Jest tests mirroring src/ structure
   repo creates it.
 
 - After applying a migration, regenerate `database.generated.ts`.
+- **New tables and functions start closed.** `anon` and `authenticated` can read a
+  new table but not write to it, and cannot call a new function. Grant access in
+  the migration that creates it, and never grant a write on a column a member must
+  not set themselves (`is_admin`). See `docs/features/auth-and-identity.md`.
 - **Never run `supabase migration fetch`.** It rewrites tracked historical files
   (reflowing comments, appending `;;`) and writes ~386 duplicates of migrations
   the repo already has under different names. Recovering from it costs an hour.

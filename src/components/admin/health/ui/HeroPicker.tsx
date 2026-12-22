@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { ActivityIndicator, View, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, TextInput } from '../../../ui/Text';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { RADIUS } from '../../../../constants/tokens';
 import { EYEBROW_TYPE, LABEL } from '../../../../design/type';
 import { useHeroPickerSearch } from '../../../../hooks/useHeroPickerSearch';
@@ -49,12 +50,12 @@ export function HeroPicker({
       ) : (
         <>
           <View style={s.box}>
-            <Ionicons name="search" size={14} color={COLORS.grey} />
+            <Ionicons name="search" size={14} color={CC.muted} />
             <TextInput
               value={text}
               onChangeText={setText}
               placeholder={placeholder}
-              placeholderTextColor={COLORS.grey}
+              placeholderTextColor={CC.muted}
               accessibilityLabel={label ?? placeholder}
               style={[s.input, { outlineStyle: 'none' }] as object}
             />
@@ -99,7 +100,7 @@ export function HeroPicker({
 
 const s = StyleSheet.create({
   field: { flex: 1, gap: 5, minWidth: 180 },
-  label: { ...EYEBROW_TYPE, color: COLORS.grey },
+  label: { ...EYEBROW_TYPE, color: CC.muted },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -111,9 +112,9 @@ const s = StyleSheet.create({
   },
   input: { flex: 1, minWidth: 0, paddingVertical: 10, ...LABEL.md, color: COLORS.black },
   name: { flex: 1, minWidth: 0, ...LABEL.md, color: COLORS.black },
-  publisher: { ...LABEL.xs, color: COLORS.grey, maxWidth: '40%' },
-  change: { ...LABEL.sm, color: COLORS.orange },
-  note: { ...LABEL.sm, color: COLORS.grey },
+  publisher: { ...LABEL.xs, color: CC.muted, maxWidth: '40%' },
+  change: { ...LABEL.sm, color: ACCENT_INK.orange },
+  note: { ...LABEL.sm, color: CC.muted },
   results: { borderRadius: RADIUS.sm, backgroundColor: '#fff', overflow: 'hidden' },
   result: {
     flexDirection: 'row',

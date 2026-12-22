@@ -1,6 +1,6 @@
 // Pure helpers, constants and types shared across the catalog-health dashboard.
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../constants/colors';
 import type { CatalogHealth, CoverageMetric } from '../../../lib/db/catalogHealth';
 import type { Alert } from './AlertStack';
 
@@ -93,6 +93,18 @@ export const runTypeLabel = (runType: string): string => {
 };
 
 /** Health colour ramp: red (poor) → gold (partial) → green (strong). */
+/** An accent as text or an icon on paper: the same hue, dark enough to read. */
+export const paperInk = (c: string): string => PAPER_INKS[c] ?? c;
+const PAPER_INKS: Record<string, string> = {
+  [COLORS.orange]: ACCENT_INK.orange,
+  [COLORS.green]: ACCENT_INK.green,
+  [COLORS.blue]: ACCENT_INK.blue,
+  [COLORS.gold]: ACCENT_INK.gold,
+  [COLORS.goldAccent]: ACCENT_INK.goldAccent,
+  [COLORS.yellow]: ACCENT_INK.gold,
+  [COLORS.grey]: '#66706f',
+};
+
 export const healthColor = (p: number) =>
   p >= 80 ? COLORS.green : p >= 50 ? COLORS.yellow : COLORS.red;
 
@@ -231,6 +243,10 @@ export const CC = {
   wellBorder: 'rgba(20,32,40,0.05)',
   wellShadow: 'inset 0 2px 4px -2px rgba(6,14,20,0.16)',
   hairline: 'rgba(20,32,40,0.06)',
+  /** Secondary text on paper: 5.3:1. COLORS.grey is 2.3:1 there, for fills only. */
+  muted: '#66706f',
+  /** Chevrons and other marks that only hint. */
+  faint: 'rgba(41,60,67,0.35)',
   /** The warm seam — used only where ink meets work: rail edge, under the band. */
   seam: 'rgba(231,115,51,0.45)',
   seamV:

@@ -18,7 +18,7 @@ import {
 } from '../../../../lib/social/postFilters';
 import { CC } from '../format';
 import { SkRows } from '../skeletons';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
 import {
   listSocialPosts,
   setSocialPosted,
@@ -1140,7 +1140,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    color: COLORS.orange,
+    color: ACCENT_INK.orange,
   },
   todaySteps: { gap: 8, marginTop: 6, alignSelf: 'stretch' },
   stepRow: {
@@ -1315,7 +1315,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   rulesToggleText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
-  empty: { color: COLORS.grey, fontSize: 13, lineHeight: 19 },
+  empty: { color: CC.muted, fontSize: 13, lineHeight: 19 },
   // Self-contained post card — a recessed well tile inside the batch panel, so
   // each post reads as one unit in the grid instead of a full-width row.
   card: {
@@ -1359,8 +1359,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   title: { color: COLORS.black, fontSize: 14, fontWeight: '700', lineHeight: 18 },
-  slides: { color: COLORS.grey, fontSize: 11 },
-  guide: { color: COLORS.grey, fontSize: 11.5 },
+  slides: { color: CC.muted, fontSize: 11 },
+  guide: { color: CC.muted, fontSize: 11.5 },
   music: { color: '#8a6420', fontSize: 11.5, lineHeight: 16 },
   badgeOrganic: {
     color: '#b9892c',
@@ -1471,6 +1471,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   postedOn: { borderColor: 'rgba(46,160,90,0.5)', backgroundColor: 'rgba(46,160,90,0.08)' },
-  postedText: { color: COLORS.grey, fontSize: 11.5, fontWeight: '600' },
+  postedText: { color: CC.muted, fontSize: 11.5, fontWeight: '600' },
   postedTextOn: { color: '#2ea05a' },
 });

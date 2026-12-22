@@ -7,6 +7,7 @@ import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { Panel } from '../Panel';
 import { HeroPicker, PillGroup } from '../ui';
 import type { HeroSearchResult } from '../../../../lib/db/heroes/types';
@@ -53,7 +54,7 @@ function LinkRow({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <View style={s.linkRow}>
-      <Text style={s.linkText} numberOfLines={2} selectable>
+      <Text style={s.linkText} selectable>
         {url}
       </Text>
       <Pressable
@@ -173,7 +174,7 @@ const s = StyleSheet.create({
   },
   copyBtnDone: { backgroundColor: COLORS.green },
   copyText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: '#fff' },
-  note: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
+  note: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted },
   divider: { height: 1, backgroundColor: 'rgba(41,60,67,0.08)', marginVertical: 2 },
-  bioLabel: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.grey },
+  bioLabel: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: CC.muted },
 });

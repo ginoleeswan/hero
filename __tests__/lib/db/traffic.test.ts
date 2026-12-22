@@ -40,6 +40,31 @@ describe('fetchTrafficOverview', () => {
     expect((await fetchTrafficOverview())!.bots).toEqual({ views: 0, sessions: 0 });
   });
 
+  it('says who the visitors were, or null while the database cannot', async () => {
+    mockRpc.mockResolvedValue({ data: overview, error: null });
+    expect((await fetchTrafficOverview())!.who).toBeNull();
+    const none = { people: 0, unsure: 0, you: 0, bots: 0 };
+    const who = {
+      members: 1,
+      touched: 2,
+      browsed: 3,
+      unsure: 4,
+      you: 5,
+      tests: 6,
+      bots: 7,
+      today: { ...none, people: 2 },
+      now: none,
+      prevPeople: 4,
+      touchSince: null,
+    };
+    mockRpc.mockResolvedValue({ data: { ...overview, who }, error: null });
+    const r = (await fetchTrafficOverview())!.who!;
+    // An account, a hand on the page, or several pages: each one is a person.
+    expect(r.people).toBe(6);
+    expect(r).toMatchObject({ unsure: 4, you: 5, bots: 7, tests: 6 });
+    expect(r.today.people).toBe(2);
+  });
+
   it('returns null for a non-admin caller', async () => {
     mockRpc.mockResolvedValue({ data: { authorized: false }, error: null });
     expect(await fetchTrafficOverview()).toBeNull();

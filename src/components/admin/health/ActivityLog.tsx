@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/colors';
 import { Panel } from './Panel';
 import { EmptyState } from './ui';
-import { LOG_TONE_COLOR, logClock, type LogEntry } from './format';
+import { CC, LOG_TONE_COLOR, logClock, type LogEntry } from './format';
 
 // `fill` makes the log a height-filling dashboard cell: it clips and scrolls
 // internally to the row's height instead of capping at a fixed 300px (which, when
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     width: 62,
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
   dot: { width: 8, height: 8, borderRadius: 8 },

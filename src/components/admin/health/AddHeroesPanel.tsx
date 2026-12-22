@@ -7,6 +7,7 @@ import { View, Pressable, ActivityIndicator, ScrollView, useWindowDimensions } f
 import { Text, TextInput } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/colors';
+import { paperInk, CC } from './format';
 import { Panel } from './Panel';
 import { HeroThumb } from './atoms';
 import { InfoTip } from './InfoTip';
@@ -399,19 +400,19 @@ export function AddHeroesPanel({
         </Text>
       ) : !group ? (
         <View style={styles.searchBox}>
-          <Ionicons name="search" size={16} color={COLORS.grey} />
+          <Ionicons name="search" size={16} color={CC.muted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             placeholder={PLACEHOLDER[mode]}
-            placeholderTextColor={COLORS.grey}
+            placeholderTextColor={CC.muted}
             style={[styles.searchInput, { outlineStyle: 'none' }] as object}
           />
           {loading ? (
             <ActivityIndicator size="small" color={COLORS.orange} />
           ) : query.length > 0 ? (
             <Pressable onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={16} color={COLORS.grey} />
+              <Ionicons name="close-circle" size={16} color={CC.muted} />
             </Pressable>
           ) : null}
         </View>
@@ -437,7 +438,7 @@ export function AddHeroesPanel({
                   {g.members != null ? `${g.members} members` : (g.hint ?? mode)}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={COLORS.grey} />
+              <Ionicons name="chevron-forward" size={16} color={CC.muted} />
             </Pressable>
           ))}
         </ScrollView>
@@ -649,7 +650,10 @@ export function AddHeroesPanel({
                       const st = stages[a.heroId];
                       const badge = st ? STAGE_BADGE[st] : null;
                       return badge ? (
-                        <Text style={[styles.stageBadge, { color: badge.color }]} numberOfLines={1}>
+                        <Text
+                          style={[styles.stageBadge, { color: paperInk(badge.color) }]}
+                          numberOfLines={1}
+                        >
                           {badge.label}
                         </Text>
                       ) : null;

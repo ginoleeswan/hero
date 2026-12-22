@@ -7,8 +7,8 @@ import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '../../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { COLORS } from '../../../../../constants/colors';
-import { relTime } from '../../format';
+import { ACCENT_INK, COLORS } from '../../../../../constants/colors';
+import { CC, relTime } from '../../format';
 import { EmptyState } from '../../ui';
 import type { LiveHit } from '../../../../../lib/db/traffic';
 
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 12,
     letterSpacing: 0.2,
-    color: COLORS.green,
+    color: ACCENT_INK.green,
   },
   list: { gap: 1 },
   // paddingVertical 5 + 26 icon = 36pt row (dense feed).
@@ -134,5 +134,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black },
-  time: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey },
+  time: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: CC.muted },
 });

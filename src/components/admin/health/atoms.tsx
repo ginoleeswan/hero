@@ -1,4 +1,5 @@
 // Small shared UI atoms for the catalog-health dashboard.
+import { paperInk } from './format';
 import { useState } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text } from '../../ui/Text';
@@ -73,7 +74,7 @@ export function Chip({
       {spinner && (
         <ActivityIndicator size="small" color={fg} style={{ transform: [{ scale: 0.7 }] }} />
       )}
-      <Text style={[styles.chipText, capitalize && styles.chipCapitalize, { color: fg }]}>
+      <Text style={[styles.chipText, capitalize && styles.chipCapitalize, { color: paperInk(fg) }]}>
         {text}
       </Text>
     </View>

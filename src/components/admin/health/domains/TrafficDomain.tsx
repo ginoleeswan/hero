@@ -3,12 +3,13 @@
 // deltas + sparklines, a readable views/visitors trend with a range toggle, what's
 // hot (top heroes resolved to names), a live activity feed, and supporting
 // breakdowns (pages / referrers / devices). Bot views are excluded server-side;
-// the trend hint says how many.
-import { View, Pressable, StyleSheet } from 'react-native';
+// `who` says how many, and who the rest were.
+import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
 import { EmptyState, HeroThumb } from '../ui';
@@ -16,6 +17,8 @@ import { TrafficSkeleton } from '../skeletons';
 import { TrafficKpi, pctDelta } from './traffic/TrafficKpi';
 import { TrafficTrendChart } from './traffic/TrafficTrendChart';
 import { LiveFeed } from './traffic/LiveFeed';
+import { WhoPanel } from './audience/WhoPanel';
+import type { VisitorGroup } from '../../../../lib/db/audience';
 import type {
   TrafficOverview,
   RouteViews,
@@ -107,11 +110,16 @@ export function TrafficDomain({
   data,
   loading,
   narrow,
+  onOpenVisitors,
 }: {
   data: TrafficOverview | null;
   loading: boolean;
   narrow: boolean;
+  /** Visitors, showing one group of them. */
+  onOpenVisitors: (group: VisitorGroup) => void;
 }) {
+  // Too narrow for the chart and "Who were they?" side by side.
+  const stacked = useWindowDimensions().width < 1100;
   const router = useRouter();
 
   if (loading && !data) {
@@ -121,7 +129,7 @@ export function TrafficDomain({
     return (
       <Panel title="Traffic">
         <View style={s.locked}>
-          <Ionicons name="lock-closed-outline" size={26} color={COLORS.grey} />
+          <Ionicons name="lock-closed-outline" size={26} color={CC.muted} />
           <Text style={s.lockedText}>
             Traffic analytics are admin-only, or no page views have been recorded yet.
           </Text>
@@ -130,9 +138,10 @@ export function TrafficDomain({
     );
   }
 
-  const { totals, prev, audience, series, topHeroes, live, activeNow, today } = data;
+  const { totals, prev, audience, series, topHeroes, live, today, who } = data;
+  const activeNow = who ? who.now.people : data.activeNow;
   const seriesViews = series.map((d) => d.views);
-  const seriesVisitors = series.map((d) => d.visitors);
+  const seriesVisitors = series.map((d) => (who ? (d.people ?? 0) : d.visitors));
   const signedTotal = audience.signedIn + audience.anon;
   const signedPct = signedTotal > 0 ? Math.round((audience.signedIn / signedTotal) * 100) : 0;
   const heroMax = Math.max(1, ...topHeroes.map((h) => h.views));
@@ -143,25 +152,33 @@ export function TrafficDomain({
       {/* Headline KPIs — value + growth delta + trend shape */}
       <View style={s.kpiRow}>
         <TrafficKpi
+          label={who ? 'People' : 'Visitors'}
+          value={(who ? who.people : totals.visitors).toLocaleString()}
+          tint={COLORS.blue}
+          delta={
+            who ? pctDelta(who.people, who.prevPeople) : pctDelta(totals.visitors, prev.visitors)
+          }
+          spark={seriesVisitors}
+          footer={
+            <Text style={s.kpiFoot}>
+              {who
+                ? who.unsure > 0
+                  ? `and ${who.unsure.toLocaleString()} we can’t tell`
+                  : 'everyone accounted for'
+                : `${perDay(totals.visitors).toLocaleString()} a day`}
+            </Text>
+          }
+        />
+        <TrafficKpi
           label="Page views"
           value={totals.pageViews.toLocaleString()}
           tint={COLORS.navy}
           delta={pctDelta(totals.pageViews, prev.pageViews)}
           spark={seriesViews}
-          footer={
-            <Text style={s.kpiFoot}>{perDay(totals.pageViews).toLocaleString()}/day avg</Text>
-          }
+          footer={<Text style={s.kpiFoot}>{perDay(totals.pageViews).toLocaleString()} a day</Text>}
         />
         <TrafficKpi
-          label="Visitors"
-          value={totals.visitors.toLocaleString()}
-          tint={COLORS.blue}
-          delta={pctDelta(totals.visitors, prev.visitors)}
-          spark={seriesVisitors}
-          footer={<Text style={s.kpiFoot}>{perDay(totals.visitors).toLocaleString()}/day avg</Text>}
-        />
-        <TrafficKpi
-          label="Active now"
+          label="Here now"
           value={activeNow.toLocaleString()}
           tint={COLORS.green}
           live
@@ -175,19 +192,31 @@ export function TrafficDomain({
         />
       </View>
 
-      {/* Trend — the readable dual-series chart + range toggle */}
-      <Panel
-        title="Traffic over time"
-        hint={`Views & visitors · last ${data.rangeDays} days${
-          data.bots.views > 0 ? ` · ${data.bots.views.toLocaleString()} bot views excluded` : ''
-        }`}
-      >
-        {totals.pageViews === 0 ? (
-          <EmptyState text="No views recorded yet — the trend fills in daily." />
-        ) : (
-          <TrafficTrendChart series={series} height={narrow ? 176 : 210} />
-        )}
-      </Panel>
+      {/* The trend, beside who those people were */}
+      <Bento.Row narrow={stacked}>
+        <Panel
+          title="Traffic over time"
+          style={stacked ? undefined : s.flex18}
+          hint={`Last ${data.rangeDays} days${
+            who
+              ? ' · bots and you left out'
+              : data.bots.views > 0
+                ? ` · ${data.bots.views.toLocaleString()} bot views left out`
+                : ''
+          }`}
+        >
+          {totals.pageViews === 0 ? (
+            <EmptyState text="No views recorded yet — the trend fills in daily." />
+          ) : (
+            <TrafficTrendChart series={series} height={narrow ? 176 : who ? 270 : 210} />
+          )}
+        </Panel>
+        {who ? (
+          <View style={stacked ? undefined : s.flex1}>
+            <WhoPanel who={who} days={data.rangeDays} onOpen={onOpenVisitors} />
+          </View>
+        ) : null}
+      </Bento.Row>
 
       {/* What's hot + who's here now */}
       <Bento.Row narrow={narrow}>
@@ -247,8 +276,9 @@ export function TrafficDomain({
 const s = StyleSheet.create({
   flex1: { flex: 1 },
   flex15: { flex: 1.5 },
+  flex18: { flex: 1.8 },
   kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  kpiFoot: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.grey },
+  kpiFoot: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: CC.muted },
   // Signed-in split
   splitWrap: { flex: 1, gap: 4 },
   splitTrack: {
@@ -258,7 +288,7 @@ const s = StyleSheet.create({
     overflow: 'hidden',
   },
   splitFill: { height: '100%', borderRadius: 999, backgroundColor: COLORS.orange },
-  splitCap: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: COLORS.grey },
+  splitCap: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: CC.muted },
   // Top heroes
   heroList: { gap: 2 },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
@@ -285,7 +315,7 @@ const s = StyleSheet.create({
   lockedText: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 13,
-    color: COLORS.grey,
+    color: CC.muted,
     textAlign: 'center',
     maxWidth: 360,
   },

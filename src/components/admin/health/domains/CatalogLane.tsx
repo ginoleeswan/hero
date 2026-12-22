@@ -107,10 +107,31 @@ export function CatalogLane({
     <>
       <SubTabs<CatalogSub>
         tabs={[
-          { key: 'coverage', label: 'Coverage', icon: 'stats-chart-outline' },
-          { key: 'distributions', label: 'Distributions', icon: 'pie-chart-outline' },
-          { key: 'hygiene', label: 'Hygiene', icon: 'git-merge-outline', badge: unbrandedCount },
-          { key: 'sources', label: 'Sources', icon: 'git-network-outline' },
+          {
+            key: 'coverage',
+            label: 'Coverage',
+            blurb: 'What is missing, and which characters to fix first',
+            icon: 'stats-chart-outline',
+          },
+          {
+            key: 'distributions',
+            label: 'Distributions',
+            blurb: 'What the catalogue is made of',
+            icon: 'pie-chart-outline',
+          },
+          {
+            key: 'hygiene',
+            label: 'Hygiene',
+            blurb: 'Find a character, and clean up duplicates and gaps',
+            icon: 'git-merge-outline',
+            badge: unbrandedCount,
+          },
+          {
+            key: 'sources',
+            label: 'Sources',
+            blurb: 'How much each data source has supplied',
+            icon: 'git-network-outline',
+          },
         ]}
         active={sub}
         onChange={setSub}

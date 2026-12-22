@@ -1,7 +1,8 @@
 import { View, Pressable } from 'react-native';
 import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../constants/colors';
+import { CC } from './format';
 import { HeroThumb } from './atoms';
 import { CharacterPreview } from './CharacterPreview';
 import type { CvCharacter, CvCharacterDetail } from '../../../lib/db/cvIngest';
@@ -60,7 +61,7 @@ export function CharacterRow({
             </Text>
           </View>
           <StatusBadge inCat={inCat} dup={dup} />
-          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={COLORS.grey} />
+          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={CC.muted} />
         </Pressable>
       </View>
       {expanded ? (
@@ -116,7 +117,7 @@ export function MemberRow({
             {m.name}
           </Text>
           <StatusBadge inCat={inCat} dup={dup} />
-          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={COLORS.grey} />
+          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={CC.muted} />
         </Pressable>
       </View>
       {expanded ? (
@@ -146,14 +147,14 @@ function StatusBadge({ inCat, dup }: { inCat: boolean; dup: boolean }) {
     return (
       <View style={styles.badge}>
         <Ionicons name="checkmark" size={12} color={COLORS.green} />
-        <Text style={[styles.badgeText, { color: COLORS.green }]}>in catalogue</Text>
+        <Text style={[styles.badgeText, { color: ACCENT_INK.green }]}>in catalogue</Text>
       </View>
     );
   if (dup)
     return (
       <View style={styles.badge}>
         <Ionicons name="warning" size={12} color={COLORS.yellow} />
-        <Text style={[styles.badgeText, { color: COLORS.yellow }]}>possible dup</Text>
+        <Text style={[styles.badgeText, { color: ACCENT_INK.gold }]}>possible dup</Text>
       </View>
     );
   return null;

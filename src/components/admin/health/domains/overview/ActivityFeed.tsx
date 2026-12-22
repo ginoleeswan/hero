@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../../../../constants/colors';
 import { relTime, CC } from '../../format';
-import { LoadMore } from '../../ui';
+import { Chip, LoadMore } from '../../ui';
 import type { FeedItem } from './feed';
 
 export function ActivityFeed({
@@ -33,7 +33,7 @@ export function ActivityFeed({
   if (items.length === 0) {
     return (
       <View style={styles.empty}>
-        <Ionicons name="pulse-outline" size={20} color={COLORS.grey} />
+        <Ionicons name="pulse-outline" size={20} color={CC.muted} />
         <Text style={styles.emptyText}>Quiet right now — activity streams in as it happens.</Text>
       </View>
     );
@@ -54,6 +54,7 @@ export function ActivityFeed({
             </Text>
           ) : null}
         </View>
+        {it.you ? <Chip bg={COLORS.blue + '22'} fg={COLORS.blue} text="You" /> : null}
         <Text style={styles.time}>{relTime(it.at)}</Text>
       </View>
     );
@@ -92,18 +93,18 @@ const styles = StyleSheet.create({
   icon: { width: 26, height: 26, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   textCol: { flex: 1, gap: 1 },
   text: { fontFamily: 'Nunito_700Bold', fontSize: 12.5, color: COLORS.navy },
-  meta: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey },
+  meta: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: CC.muted },
   time: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 30 },
   emptyText: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 12,
-    color: COLORS.grey,
+    color: CC.muted,
     textAlign: 'center',
     maxWidth: 240,
   },

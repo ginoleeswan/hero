@@ -3,6 +3,7 @@
 import { View, StyleSheet, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { COLORS } from '../../../../constants/colors';
+import { CC, paperInk } from '../format';
 
 export function StatTile({
   label,
@@ -30,7 +31,7 @@ export function StatTile({
         style as ViewStyle,
       ]}
     >
-      <Text style={[styles.value, { color: tint }]}>{value}</Text>
+      <Text style={[styles.value, { color: paperInk(tint) }]}>{value}</Text>
       <Text style={styles.label}>{label}</Text>
     </View>
   );
@@ -56,8 +57,8 @@ const styles = StyleSheet.create({
   value: {
     fontFamily: 'Flame-Regular',
     fontSize: 24,
-    lineHeight: 26,
+    lineHeight: 30,
     fontVariant: ['tabular-nums'],
   },
-  label: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.grey },
+  label: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: CC.muted },
 });

@@ -38,6 +38,27 @@ describe('fetchAudienceBreakdown', () => {
     expect(b?.totals.sessions).toBe(12);
   });
 
+  it('asks for one group only when one is chosen', async () => {
+    const totals = { sessions: 1 };
+    const groups = { people: 1, unsure: 2, you: 3, bots: 4 };
+    const reasons = [{ label: 'headless-browser', visitors: 4 }];
+    mockRpc.mockResolvedValue({
+      data: { authorized: true, rangeDays: 28, totals, groups, reasons },
+      error: null,
+    });
+    const b = await fetchAudienceBreakdown(28, 'bots');
+    expect(mockRpc).toHaveBeenLastCalledWith('admin_audience_breakdown', {
+      p_days: 28,
+      p_who: 'bots',
+    });
+    expect(b).toMatchObject({ groups, reasons });
+    // No group: the argument is left off, which the older function also accepts.
+    mockRpc.mockResolvedValue({ data: { authorized: true, rangeDays: 28, totals }, error: null });
+    const all = await fetchAudienceBreakdown(28, null);
+    expect(mockRpc).toHaveBeenLastCalledWith('admin_audience_breakdown', { p_days: 28 });
+    expect(all).toMatchObject({ groups: null, reasons: [] });
+  });
+
   it('returns null when not authorised', async () => {
     mockRpc.mockResolvedValue({ data: { authorized: false }, error: null });
     expect(await fetchAudienceBreakdown()).toBeNull();

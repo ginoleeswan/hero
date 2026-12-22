@@ -6,7 +6,7 @@ import { Text } from '../../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../../constants/colors';
 import { SkLine } from '../../skeletons';
-import { CC, healthColor } from '../../format';
+import { CC, healthColor, paperInk } from '../../format';
 
 export interface Vital {
   key: string;
@@ -15,8 +15,6 @@ export interface Vital {
   value: string | null;
   icon: keyof typeof Ionicons.glyphMap;
   tint?: string;
-  /** Optional delta chip, e.g. "+18%". */
-  delta?: { text: string; up: boolean };
   onPress: () => void;
 }
 
@@ -32,7 +30,7 @@ function VitalTile({ v }: { v: Vital }) {
       accessibilityLabel={`${v.label}: ${v.value ?? 'loading'}`}
     >
       <View style={styles.head}>
-        <Ionicons name={v.icon} size={13} color={v.tint ?? COLORS.navy} />
+        <Ionicons name={v.icon} size={13} color={paperInk(v.tint ?? COLORS.navy)} />
         <Text style={styles.label} numberOfLines={1}>
           {v.label}
         </Text>
@@ -41,22 +39,13 @@ function VitalTile({ v }: { v: Vital }) {
         {v.value === null ? (
           <SkLine w={64} h={20} style={styles.valueLoading} />
         ) : (
-          <Text style={[styles.value, v.tint ? { color: v.tint } : null]} numberOfLines={1}>
+          <Text
+            style={[styles.value, v.tint ? { color: paperInk(v.tint) } : null]}
+            numberOfLines={1}
+          >
             {v.value}
           </Text>
         )}
-        {v.value !== null && v.delta ? (
-          <View style={[styles.delta, v.delta.up ? styles.up : styles.down]}>
-            <Ionicons
-              name={v.delta.up ? 'caret-up' : 'caret-down'}
-              size={9}
-              color={v.delta.up ? COLORS.green : COLORS.red}
-            />
-            <Text style={[styles.deltaText, { color: v.delta.up ? COLORS.green : COLORS.red }]}>
-              {v.delta.text}
-            </Text>
-          </View>
-        ) : null}
       </View>
     </Pressable>
   );
@@ -79,8 +68,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: {
     flexGrow: 1,
-    flexBasis: 150,
-    minWidth: 132,
+    // Five across on a desktop, three and two on a phone.
+    flexBasis: '18%',
+    minWidth: 104,
     backgroundColor: CC.cardBg,
     backgroundImage: CC.card,
     borderWidth: 1,
@@ -102,7 +92,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
-    color: COLORS.grey,
+    color: CC.muted,
   },
   valueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   value: {
@@ -112,15 +102,4 @@ const styles = StyleSheet.create({
     color: COLORS.black,
     fontVariant: ['tabular-nums'],
   },
-  delta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 1,
-    borderRadius: 5,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-  },
-  up: { backgroundColor: 'rgba(63,157,106,0.14)' },
-  down: { backgroundColor: 'rgba(209,80,63,0.14)' },
-  deltaText: { fontFamily: 'Nunito_700Bold', fontSize: 10 },
 });

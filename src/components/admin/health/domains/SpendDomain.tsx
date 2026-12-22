@@ -4,6 +4,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { RADIUS } from '../../../../constants/tokens';
 import { DISPLAY, LABEL } from '../../../../design/type';
 import { type GeminiSpend } from '../../../../lib/db/catalogHealth';
@@ -55,7 +56,7 @@ export function SpendDomain({ spend, narrow }: { spend: Load<GeminiSpend>; narro
     return (
       <Panel title="AI spend">
         <View style={s.empty}>
-          <Ionicons name="cloud-offline-outline" size={26} color={COLORS.grey} />
+          <Ionicons name="cloud-offline-outline" size={26} color={CC.muted} />
           <Text style={s.emptyText}>{d.reason ?? 'Spend data not available yet.'}</Text>
           <Text style={s.emptySub}>
             Enable the BigQuery billing export on the billing account; data appears ~24h later.
@@ -131,10 +132,10 @@ const s = StyleSheet.create({
   flex2: { flex: 2 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 24 },
   emptyText: { ...LABEL.md, color: COLORS.navy, textAlign: 'center' },
-  emptySub: { ...LABEL.regular, color: COLORS.grey, textAlign: 'center', maxWidth: 360 },
+  emptySub: { ...LABEL.regular, color: CC.muted, textAlign: 'center', maxWidth: 360 },
   month: { gap: 10 },
   big: { ...DISPLAY.lg, color: COLORS.black, fontVariant: ['tabular-nums'] },
-  note: { ...LABEL.regular, color: COLORS.grey },
+  note: { ...LABEL.regular, color: CC.muted },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 130 },
   bar: { flex: 1, minHeight: 2, borderRadius: RADIUS.xs, backgroundColor: COLORS.green },
   axis: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, marginTop: 8 },

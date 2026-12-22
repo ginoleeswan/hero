@@ -5,7 +5,8 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
 import { StatTile, EmptyState } from '../ui';
@@ -70,7 +71,7 @@ export function ErrorsDomain({
     return (
       <Panel title="Errors">
         <View style={s.locked}>
-          <Ionicons name="lock-closed-outline" size={26} color={COLORS.grey} />
+          <Ionicons name="lock-closed-outline" size={26} color={CC.muted} />
           <Text style={s.lockedText}>
             The error feed is admin-only, or no client errors have been recorded yet.
           </Text>
@@ -154,25 +155,25 @@ const s = StyleSheet.create({
     paddingVertical: 2,
   },
   kindTagText: { fontFamily: 'Nunito_700Bold', fontSize: 10.5, color: COLORS.navy },
-  sigCount: { fontFamily: 'Flame-Regular', fontSize: 13, color: COLORS.orange },
+  sigCount: { fontFamily: 'Flame-Regular', fontSize: 13, color: ACCENT_INK.orange },
   sigWhen: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11.5,
-    color: COLORS.grey,
+    color: CC.muted,
     marginLeft: 'auto',
   },
   sigMsg: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black, lineHeight: 18 },
-  sigSource: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
+  sigSource: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted },
   // Recent compact rows
   recentList: { gap: 6 },
   recentRow: { flexDirection: 'row', gap: 10, alignItems: 'baseline' },
-  recentWhen: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey, width: 64 },
+  recentWhen: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted, width: 64 },
   recentMsg: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: COLORS.black },
   locked: { alignItems: 'center', gap: 8, paddingVertical: 24 },
   lockedText: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 13,
-    color: COLORS.grey,
+    color: CC.muted,
     textAlign: 'center',
     maxWidth: 360,
   },
