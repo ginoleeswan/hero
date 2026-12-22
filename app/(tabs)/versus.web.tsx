@@ -155,13 +155,15 @@ export default function ArenaWeb() {
                   ))}
                 </MatchupRow>
               </Reveal>
-              <Reveal>
-                <HallOfInfamy
-                  villains={mostFeared}
-                  bleed={pad}
-                  onPick={(v) => go(`/compare/${v.id}/pick?name=${encodeURIComponent(v.name)}`)}
-                />
-              </Reveal>
+              {mostFeared.length > 0 ? (
+                <Reveal>
+                  <HallOfInfamy
+                    villains={mostFeared}
+                    bleed={pad}
+                    onPick={(v) => go(`/compare/${v.id}/pick?name=${encodeURIComponent(v.name)}`)}
+                  />
+                </Reveal>
+              ) : null}
             </>
           ) : null}
         </View>
