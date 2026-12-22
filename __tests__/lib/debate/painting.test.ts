@@ -84,6 +84,38 @@ describe.each(PANELS)('two paintings on a %s', (_name, width, height, w) => {
   });
 });
 
+// On a phone the picture is taller than the paintings, so that nobody's head fills it.
+describe('with room over their heads', () => {
+  const [width, height, air] = [390, 445, 89];
+  const seat = vsBox(width, 122, height + 16);
+  const clear = tipOf(seat).y / height;
+  const shift = seamShift(width, height, seat);
+  const framed = PAIRS.map((pair) => ({
+    pair,
+    near: framePair(pair, width, height, shift, clear) as [Frame, Frame],
+    far: framePair(pair, width, height, shift, clear, 0, air) as [Frame, Frame],
+  }));
+
+  it('still stands everybody on the bottom, and never starts lower than the room it was given', () => {
+    for (const f of framed.flatMap(({ far }) => far)) {
+      expect(f.top).toBeLessThanOrEqual(air + 0.5);
+      expect(f.top + f.height).toBeGreaterThanOrEqual(height - 0.5);
+    }
+  });
+
+  it('makes nobody bigger, and nearly everybody a good deal smaller', () => {
+    const sizes = framed.flatMap(({ near, far }) => far.map((f, i) => f.height / near[i].height));
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(1.001);
+    expect(sizes.filter((s) => s < 0.86).length / sizes.length).toBeGreaterThan(0.85);
+  });
+
+  it('has the figure to lay over the colour above, for everybody there is one of', () => {
+    for (const { pair, far } of framed) {
+      far.forEach((f, i) => expect(f.figure !== null).toBe(pair[i] in cutouts));
+    }
+  });
+});
+
 describe('framing', () => {
   it('leaves somebody it has never seen to fill the space', () => {
     const [a, b] = framePair([ids[0], 'nobody'], 390, 445, 20, 0.8);

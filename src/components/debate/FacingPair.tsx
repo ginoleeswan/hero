@@ -103,6 +103,7 @@ export const FacingPair = memo(function FacingPair({
   still = false,
   melt = false,
   pop = 0,
+  air = 0,
   seat = null,
   cut = null,
   lazy = false,
@@ -131,6 +132,8 @@ export const FacingPair = memo(function FacingPair({
    * top. Room for them has to be left by whatever it is in.
    */
   pop?: number;
+  /** Room over their heads, in the colour each of them was painted on. */
+  air?: number;
   /** Where the VS sits, from this picture's own corner: the cut runs into it. */
   seat?: Box | null;
   /** What has cut them apart, once something has. */
@@ -150,8 +153,8 @@ export const FacingPair = memo(function FacingPair({
   const span = paintingSpan(width, height, base);
   const clear = seat ? tipOf(seat).y / height : 0.8;
   const frames = useMemo(
-    () => framePair([a.id, b.id], width, height, base, clear, pop),
-    [a.id, b.id, width, height, base, clear, pop],
+    () => framePair([a.id, b.id], width, height, base, clear, pop, air),
+    [a.id, b.id, width, height, base, clear, pop, air],
   );
   const waiting = useRef(2 + frames.filter((f) => f?.figure).length);
   const side = won ?? keen;
@@ -252,6 +255,34 @@ export const FacingPair = memo(function FacingPair({
                 onError={loaded}
               />
             </View>
+            {/* The top of the painting goes into the colour above it. */}
+            {frame.top > 0.5 ? (
+              <LinearGradient
+                colors={[ground, ground, `${ground}00`]}
+                locations={[0, frame.top / (frame.top + air), 1]}
+                style={[styles.above, { height: frame.top + air }]}
+              />
+            ) : null}
+            {/* But not over an ear or a head of hair: that is laid back on top. */}
+            {air > 0 && frame.figure ? (
+              <View
+                style={[
+                  place(side, frame.figure, frame.figure.inset),
+                  // Hair the painting ran out of room for: not in a straight line.
+                  isWeb && frame.figure.top < frame.top + 1 && TIPS,
+                ]}
+              >
+                <Image
+                  source={{ uri: figureUrl(who.id, frame.figure.width) }}
+                  style={[StyleSheet.absoluteFill, turned && styles.turned]}
+                  contentFit="fill"
+                  accessible={false}
+                  loading={lazy ? 'lazy' : 'eager'}
+                  onLoad={loaded}
+                  onError={loaded}
+                />
+              </View>
+            ) : null}
             {/* Two smaller heads can leave the outside bare: into plain colour there. */}
             {spare > 0.5 ? (
               <LinearGradient
@@ -467,6 +498,7 @@ export const FRAME_RADIUS = 24;
 const styles = StyleSheet.create({
   painting: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
   spare: { position: 'absolute', top: 0, bottom: 0 },
+  above: { position: 'absolute', top: 0, left: 0, right: 0 },
   half: { position: 'absolute', bottom: 0, overflow: 'hidden' },
   loose: { overflow: 'visible' },
   framed: { borderRadius: FRAME_RADIUS },

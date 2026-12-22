@@ -44,6 +44,8 @@ export interface DebateLayout {
   /** Either side of the edge once the VS is gone: what each scored. */
   scores: [Box, Box];
   scoreSize: number;
+  /** Room over their heads, inside the picture. */
+  air: number;
   /** How far above the panel the two heads come out over the top of it. */
   pop: number;
   nameSize: number;
@@ -61,6 +63,8 @@ const WIDE_FROM = 900;
 const STACKED = 0.82;
 /** The most the edge moves for being ahead, before anybody has won: a share of the width. */
 export const PUSH = 0.05;
+/** Of a picture that fades out along the top: how much of it is over their heads. */
+const AIR = 0.2;
 /** How far the VS hangs below the bar. */
 const VS_DROP = 8;
 
@@ -175,6 +179,7 @@ function wideLayout(input: DebateLayoutInput): DebateLayout {
     line,
     panel,
     ...place(input, panel, bar, crest),
+    air: 0,
     pop,
     dots: dotsIn(input.tests, foot),
     foot,
@@ -217,6 +222,7 @@ function tallLayout(input: DebateLayoutInput): DebateLayout {
     line,
     panel,
     ...placed,
+    air: tablet ? 0 : Math.round(h * AIR),
     pop,
     dots: dotsIn(input.tests, foot),
     foot,

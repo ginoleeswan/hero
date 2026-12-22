@@ -540,6 +540,7 @@ export function FightStage({
             footed
             melt={layout.pop === 0}
             pop={layout.pop}
+            air={layout.air}
             seat={seat}
             cut={struck || still ? kind : null}
             onReady={hang}

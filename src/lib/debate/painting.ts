@@ -107,9 +107,11 @@ export function framePair(
   clear: number,
   /** How far heads can come out over the top. */
   pop = 0,
+  /** Left above the paintings for the colour behind them to carry on into. */
+  air = 0,
 ): [Frame | null, Frame | null] {
   const lean = leanOf(width, height);
-  const gap = Math.min(26, Math.max(10, width * 0.03));
+  const gap = Math.min(26, Math.max(10, width * (air > 0 ? 0.05 : 0.03)));
   const known = ids.map((id, i) => {
     const face = FACES[id];
     if (!face) return null;
@@ -127,7 +129,7 @@ export function framePair(
     // Noses are about half way down, where the edge is half way across its lean.
     const back = lean * 0.5 + gap;
     const reach = width / 2 + lean / 2 + (i === 0 ? shift : -shift);
-    const covers = height / (1 - y * 2);
+    const covers = (height - air) / (1 - y * 2);
     const least = Math.max(covers, (reach - back) / (shape * Math.max(0.3, nose - x)));
     // From the top of their hair to their chin, with the room there is for it. With
     // none above the picture, hair can go off the top, but not the forehead.
@@ -136,7 +138,7 @@ export function framePair(
         ? cut
           ? (pop + height * Math.min(1, clear + BESIDE)) / (eyes - cut[1] + size * CHIN)
           : least
-        : (height * clear) / (size * (BROW + CHIN));
+        : (height * clear - air) / (size * (BROW + CHIN));
     return { nose, eyes, size, shape, trim, ground, leftward, back, least, covers, fits, cut };
   });
   const heads = (tall: 'least' | 'covers' | 'fits') =>
@@ -149,12 +151,13 @@ export function framePair(
   );
   const sized = known.map((k) => k && { ...k, tall: Math.min(head / k.size, k.least * MOST) });
   const low = sized.map((k) => (k ? height - (1 - k.trim.y - k.eyes) * k.tall : 0));
-  const high = sized.map((k) => (k ? (k.eyes - k.trim.y) * k.tall : height));
+  const high = sized.map((k) => (k ? air + (k.eyes - k.trim.y) * k.tall : height));
   const crowns = sized.flatMap((k) => (pop > 0 && k?.cut ? [(k.eyes - k.cut[1]) * k.tall] : []));
   // Both heads out over the top if they can be, and neither by more than there is.
-  const out = crowns.length > 0 ? Math.min(...crowns) - pop * 0.45 : height * EYE_LINE;
+  const out =
+    crowns.length > 0 ? Math.min(...crowns) - pop * 0.45 : air + (height - air) * EYE_LINE;
   low.push(...crowns.map((c) => c - pop));
-  const want = Math.min(height * EYE_LINE, height * clear - head * 0.85, out);
+  const want = Math.min(air + (height - air) * EYE_LINE, height * clear - head * 0.85, out);
   const level = Math.min(Math.min(...high), Math.max(Math.max(...low), want));
   // Most of them were painted with the back of the head cut off. Smaller than their
   // space, that would show as a straight line through the hair, so both stand back
@@ -194,7 +197,7 @@ export function framePair(
       ground: k.ground,
       leftward: k.leftward,
       figure:
-        pop > 0 && k.cut
+        (pop > 0 || air > 0) && k.cut
           ? {
               inset: inset + (1 - x - w) * across,
               top: top + y * k.tall,

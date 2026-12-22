@@ -279,8 +279,10 @@ about the moment it is in; the detail is in `OnPaper`, under it.
 - **Coming back** after voting shows the result as it is, without acting it out.
 - **`useStageArea`** gives it the window's size and ignores a phone browser's
   toolbars, which would otherwise resize the stage as you scroll.
-- **On a phone the picture runs to the edges and fades out at the top.** On
-  anything wider it has a solid white frame and both heads come out over the top
+- **On a phone the picture runs to the edges and fades out at the top.** The top fifth of
+  it (`air`) is only the colour each of them was painted on, so that their heads do not
+  fill it. The painting is faded into that colour, and the figure is laid back on top so
+  that the fade is never over an ear or a head of hair. On anything wider it has a solid white frame and both heads come out over the top
   of it (`pop` in the layout).
 - **The framed picture is as wide as the pair allows.** Four in five portraits were
   painted with the back of the head cut off. `cutShowing` measures how much of that would
