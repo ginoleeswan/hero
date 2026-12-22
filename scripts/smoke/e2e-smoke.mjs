@@ -51,7 +51,8 @@ const flows = [
     run: async (page) => {
       const res = await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
       if (!res.ok()) throw new Error(`HTTP ${res.status()}`);
-      await seeText(page, 'mythique');
+      await seeText(page, 'every universe');
+      await seeText(page, 'pick a fight');
     },
   },
   {

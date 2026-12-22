@@ -18,6 +18,7 @@ import { queryClient } from '../lib/query/queryClient';
 import { useAuth } from './useAuth';
 import { useCoverStar } from './useCoverStar';
 import { useDonationNudge } from './useDonationNudge';
+import { useKeptName } from './useKeptName';
 import { useProfile } from './useProfile';
 import { useProfileData } from './useProfileData';
 import { useUniverseShareImage } from './useUniverseShareImage';
@@ -120,6 +121,17 @@ export function useProfilePage() {
     if (result === 'downloaded') showToast('Saved your universe card');
     void nudge.requestNudge('share');
   };
+
+  // The name they put on a cover before they had an account goes on this one, once, if
+  // it has none of its own.
+  const { name: given, forget } = useKeptName();
+  const { updateDisplayName, unnamed } = me;
+  const claimed = useRef(false);
+  useEffect(() => {
+    if (!given.trim() || !unnamed || claimed.current) return;
+    claimed.current = true;
+    void updateDisplayName(given.trim()).then((saved) => saved && forget());
+  }, [given, forget, unnamed, updateDisplayName]);
 
   const rename = async (next: string) => {
     await me.updateDisplayName(next);

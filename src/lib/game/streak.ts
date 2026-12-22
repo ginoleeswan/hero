@@ -26,3 +26,7 @@ export function applyResult(prev: StreakState, date: string, won: boolean): Stre
   const current = won ? (continued ? prev.current + 1 : 1) : 0;
   return { current, max: Math.max(prev.max, current), lastDate: date, lastWon: won };
 }
+
+/** What it stands at today. One that was not kept up yesterday is over, whatever is stored. */
+export const liveStreak = ({ current, lastDate }: StreakState, today: string): number =>
+  lastDate === today || lastDate === previousDay(today) ? current : 0;

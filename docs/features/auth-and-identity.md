@@ -43,7 +43,7 @@ either — DB access goes through `src/lib/db/`.
 - Google/Apple OAuth on web sets `redirectTo: window.location.href` so the
   user returns to the page they were acting on; native uses ID-token sign-in.
   OAuth metadata is merged into `user_profiles` (`syncGoogleProfile` /
-  `syncAppleProfile` — Apple only returns the name on the *first* sign-in).
+  `syncAppleProfile` — Apple only returns the name on the _first_ sign-in).
 - `deleteAccount` calls the `delete-user` edge function
   (`supabase/functions/delete-user/`) with the user's own token, then signs
   out. The UI lives in `/settings` (`app/settings.tsx` + `.web.tsx`).
@@ -58,7 +58,9 @@ either — DB access goes through `src/lib/db/`.
 layout, not the root itself** — it needs the router context (`useSegments` +
 `useRouter`) to exist. Rules: an authenticated user landing on an `(auth)`
 screen, or on the root on native, is redirected via `postAuthTarget(returnTo)`;
-everyone else falls through (on web the root is the public landing page).
+everyone else falls through (on web the root is the public landing page, see
+[`landing-page.md`](landing-page.md)). A name and hero chosen there are shown on the web
+sign-up page (`YourStart`) and put on the new account by `useProfile`.
 
 `?returnTo` is attacker-controllable, so it is only ever consumed through
 `src/lib/loginRedirect.ts`: `sanitizeReturnTo` requires a single-`/` internal
@@ -76,13 +78,13 @@ email/password; Google (hidden in Expo Go — `login.tsx` checks
 
 ## House rules for permissions
 
-| Pattern | Use for | Example |
-| --- | --- | --- |
-| Anon-granted `SECURITY DEFINER` RPC | Public writes that dedupe by voter key | `cast_matchup_vote_v2`, `toggle_take_agreement` (`20260712120000_matchup_takes_daily_debate.sql`) |
-| Grants-not-RLS | Public read-only **catalog** tables | `heroes` and friends (`20260715104931_heroes_reads_without_rls.sql`, `20260715105126_catalog_reads_without_rls.sql`) |
-| Owner-scoped RLS | Per-user rows | `user_favourites`, `user_profiles`, `push_subscriptions` |
-| Inline `is_admin` check inside the RPC | Admin surfaces | every `admin_*` RPC checks `user_profiles.is_admin` against `auth.uid()` |
-| Owner-scoped RLS, no update policy | A write with no mutable state | `blocked_users` — select/insert/delete all scoped `blocker_id = (select auth.uid())`; unblocking is a delete, so there is nothing to update, and nobody can read whose block list they are on |
+| Pattern                                | Use for                                | Example                                                                                                                                                                                       |
+| -------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anon-granted `SECURITY DEFINER` RPC    | Public writes that dedupe by voter key | `cast_matchup_vote_v2`, `toggle_take_agreement` (`20260712120000_matchup_takes_daily_debate.sql`)                                                                                             |
+| Grants-not-RLS                         | Public read-only **catalog** tables    | `heroes` and friends (`20260715104931_heroes_reads_without_rls.sql`, `20260715105126_catalog_reads_without_rls.sql`)                                                                          |
+| Owner-scoped RLS                       | Per-user rows                          | `user_favourites`, `user_profiles`, `push_subscriptions`                                                                                                                                      |
+| Inline `is_admin` check inside the RPC | Admin surfaces                         | every `admin_*` RPC checks `user_profiles.is_admin` against `auth.uid()`                                                                                                                      |
+| Owner-scoped RLS, no update policy     | A write with no mutable state          | `blocked_users` — select/insert/delete all scoped `blocker_id = (select auth.uid())`; unblocking is a delete, so there is nothing to update, and nobody can read whose block list they are on |
 
 **Blocking is account-only — unlike matchup votes.** `blockUser` /
 `unblockUser` / `getBlockedUsers` (`src/lib/db/blocks.ts`) require a session;

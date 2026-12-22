@@ -15,8 +15,14 @@ export interface UserProfile {
   supporter_since: string | null;
 }
 
+/** Null for an account with no profile yet, which is every new one. Throws if it could not ask. */
 export async function getProfile(userId: string): Promise<UserProfile | null> {
-  const { data } = await supabase.from('user_profiles').select('*').eq('id', userId).maybeSingle();
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
   return data ?? null;
 }
 
