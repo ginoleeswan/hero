@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS, INK_TEXT } from '../../../constants/colors';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { useHeroSearchInfinite } from '../../../lib/query/heroQueries';
+import { fitLine } from '../../../lib/game/fit';
 import type { Star } from '../../../lib/profile/star';
 import { Face, Ground } from '../../matchmaker/DeckTile';
 import { Sheet } from '../../ui/Sheet';
@@ -55,7 +56,10 @@ function Results({ query, onPick }: { query: string; onPick: (star: Star) => voi
                 <Ground id={item.id} />
                 <Face hero={item} w={size} h={size} still={false} />
               </View>
-              <Text style={styles.name} numberOfLines={1}>
+              <Text
+                style={[styles.name, { fontSize: Math.max(10, fitLine(item.name, size, 12)) }]}
+                numberOfLines={1}
+              >
                 {item.name}
               </Text>
             </Pressable>
@@ -136,7 +140,6 @@ const styles = StyleSheet.create({
   name: {
     marginTop: 5,
     fontFamily: 'Flame-Regular',
-    fontSize: 12,
     lineHeight: 18,
     color: INK_TEXT.primary,
     textAlign: 'center',

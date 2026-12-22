@@ -1,5 +1,12 @@
 // The words on the cover: who you are, what you have done, and who that is behind you.
-import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { usePathname, useRouter } from 'expo-router';
@@ -11,6 +18,8 @@ import { Text } from '../../ui/Text';
 
 type Look = { pressed: boolean; hovered?: boolean };
 const isWeb = Platform.OS === 'web';
+/** The smallest phones, where there is only room for the short of it. */
+const TIGHT = 350;
 
 function Avatar({ page }: { page: ProfilePageModel }) {
   const { avatar, avatarUploading, name } = page;
@@ -93,6 +102,7 @@ export function Identity({ page, wide }: { page: ProfilePageModel; wide: boolean
 }
 
 function Buttons({ page }: { page: ProfilePageModel }) {
+  const tight = useWindowDimensions().width < TIGHT;
   return (
     <>
       <Pressable
@@ -110,6 +120,7 @@ function Buttons({ page }: { page: ProfilePageModel }) {
         accessibilityLabel="Share your universe"
         style={({ pressed, hovered }: Look) => [
           styles.share,
+          tight && styles.shareTight,
           hovered && styles.shareOver,
           pressed && styles.pressed,
         ]}
@@ -119,29 +130,31 @@ function Buttons({ page }: { page: ProfilePageModel }) {
         ) : (
           <Ionicons name="share-outline" size={17} color={COLORS.deepNavy} />
         )}
-        <Text style={styles.shareText}>Share</Text>
+        {tight ? null : <Text style={styles.shareText}>Share</Text>}
       </Pressable>
     </>
   );
 }
 
-const WORDS: Record<ProfileStat['key'], [one: string, many: string]> = {
-  saved: ['character', 'characters'],
-  battles: ['fight called', 'fights called'],
-  streak: ['day in a row', 'days in a row'],
-  badges: ['badge', 'badges'],
+const WORDS: Record<ProfileStat['key'], [one: string, many: string, short: string]> = {
+  saved: ['character', 'characters', 'saved'],
+  battles: ['fight called', 'fights called', 'fights'],
+  streak: ['day in a row', 'days in a row', 'streak'],
+  badges: ['badge', 'badges', 'badges'],
 };
 
 /** What you have done, in numbers. Nothing for somebody with only one of them. */
 export function Tally({ stats, wide }: { stats: ProfileStat[]; wide: boolean }) {
   const router = useRouter();
+  const tight = useWindowDimensions().width < TIGHT;
   const shown = stats.filter((s) => !s.loading);
   if (shown.length < 2) return null;
   return (
     <View style={wide ? styles.tallyWide : styles.tally}>
       {shown.map((s) => {
         const toArena = s.key === 'battles' || s.key === 'streak';
-        const [one, many] = WORDS[s.key];
+        const [one, many, short] = WORDS[s.key];
+        const word = tight ? short : s.value === '1' ? one : many;
         return (
           <Pressable
             key={s.key}
@@ -150,9 +163,9 @@ export function Tally({ stats, wide }: { stats: ProfileStat[]; wide: boolean }) 
             role={toArena ? 'link' : undefined}
             style={wide ? styles.statWide : styles.stat}
           >
-            {wide ? <Text style={styles.small}>{s.value === '1' ? one : many}</Text> : null}
+            {wide ? <Text style={styles.small}>{word}</Text> : null}
             <Text style={[styles.number, wide && styles.numberWide]}>{s.value}</Text>
-            {wide ? null : <Text style={styles.small}>{s.value === '1' ? one : many}</Text>}
+            {wide ? null : <Text style={styles.small}>{word}</Text>}
           </Pressable>
         );
       })}
@@ -300,6 +313,7 @@ const styles = StyleSheet.create({
     gap: 7,
     backgroundColor: COLORS.orange,
   },
+  shareTight: { width: 44, paddingHorizontal: 0 },
   shareOver: { backgroundColor: '#f08445' },
   shareText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.deepNavy },
   buttonsWide: { flexDirection: 'row-reverse', justifyContent: 'flex-end', gap: 10, marginTop: 6 },
