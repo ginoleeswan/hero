@@ -12,7 +12,7 @@ import { useHeroPickerSearch } from '../../hooks/useHeroPickerSearch';
 import { findPeople, type CircleData, type Person } from '../../lib/landing/circles';
 import { Text } from '../ui/Text';
 import { PillInput } from './PillInput';
-import { Portrait } from './Portrait';
+import { Framed } from './Framed';
 
 const MOST = 5;
 const FACE = 40;
@@ -96,7 +96,7 @@ export function NameField({
               onHoverIn={() => setActive(i)}
               style={[styles.option, i === active && styles.on]}
             >
-              <Portrait who={who} w={FACE} h={FACE} round={12} />
+              <Framed who={who} w={FACE} h={FACE} round={12} close />
               <Text style={styles.name} numberOfLines={1}>
                 {who.name}
               </Text>

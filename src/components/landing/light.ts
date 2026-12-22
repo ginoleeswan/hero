@@ -27,3 +27,20 @@ export const GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
 
 export const INK = SURFACE.ink;
 export const ink = (a: number) => rgba(SURFACE.ink, a);
+
+/** Yellow over ink is olive. A lamp that colour is amber. */
+export function warm(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const yellow = r > 120 && g > r * 0.62 && b < g * 0.6;
+  const two = (v: number) => Math.round(v).toString(16).padStart(2, '0');
+  return yellow ? `#${two(Math.max(r, g))}${two(Math.max(r, g) * 0.5)}${two(b * 0.4)}` : hex;
+}
+
+/**
+ * One soft light of any colour, that has run out by the edges of whatever it is on, however
+ * big that is. So there is never an edge to it.
+ */
+export const bloom = (hex: string, at = '50% 50%', most = 0.62): string =>
+  `radial-gradient(closest-side at ${at}, ${[1, 0.86, 0.62, 0.38, 0.19, 0.07, 0]
+    .map((share, i) => `${rgba(warm(hex), share * most)} ${Math.round((i / 6) * 100)}%`)
+    .join(', ')})`;

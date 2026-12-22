@@ -1,55 +1,60 @@
 // The picture on the sign-up page, for somebody who has just put their name to a hero on
-// the landing page: the two of them, still there, instead of a stranger in a mask.
+// the landing page: the card they made, still there, instead of a stranger in a mask.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { COLORS, INK_TEXT } from '../../constants/colors';
+import { INK_TEXT } from '../../constants/colors';
 import { useCoverStar } from '../../hooks/useCoverStar';
 import { useKeptName } from '../../hooks/useKeptName';
-import { FLAME_LINE, fitLine } from '../../lib/game/fit';
+import { groundOf, type Star } from '../../lib/profile/star';
 import { Text } from '../ui/Text';
-import { NOSE, onstage, YourHero, type Onstage } from './YourHero';
+import { bloom, INK } from './light';
+import { cardHeight, cardWidth, YourCard } from './YourCard';
 
 const NOBODY: never[] = [];
 
 /** Whether there is anything to carry on from. */
-export function useYourStart(): { who: Onstage; name: string } | null {
+export function useYourStart(): { who: Star; name: string } | null {
   const { star } = useCoverStar(null, NOBODY, false);
   const { name } = useKeptName();
-  return star ? { who: onstage(star), name: name.trim() } : null;
+  return star ? { who: star, name: name.trim() } : null;
 }
 
 export function YourStart({
   who,
   name,
+  over = 0,
   under = 0,
 }: {
-  who: Onstage;
+  who: Star;
   name: string;
+  /** What there is on top of it, and what comes up over the bottom. */
+  over?: number;
   under?: number;
 }) {
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 });
-  const head = Math.min(h * 0.24, w * 0.23);
-  // What is showing of it is above whatever comes up over the bottom.
-  const eyes = Math.max(head * 1.7, (h - under) * 0.5);
-  const left = head * (NOSE + 0.75);
-  const title = name || 'Nearly you';
-  const size = Math.floor(fitLine(title, w - left - Math.max(20, w * 0.05), head * 0.72));
+  const room = h - over - under;
+  const large = room > 520;
+  // As wide as lets the whole of it be seen, tilted.
+  const card = Math.min(large ? 340 : 220, w * 0.62, cardWidth(room - (large ? 200 : 20)));
   return (
     <View
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, styles.stage]}
       onLayout={({ nativeEvent: { layout } }) => setSize({ w: layout.width, h: layout.height })}
     >
       {w > 0 ? (
         <>
-          <YourHero who={who} width={w} head={head} eyes={eyes} reach={[3, 2.1]} />
-          <View style={[styles.words, { left, top: eyes - size * FLAME_LINE }]}>
-            <Text
-              numberOfLines={1}
-              style={[styles.name, { fontSize: size, lineHeight: Math.ceil(size * FLAME_LINE) }]}
-            >
-              {title}
-            </Text>
-            <Text style={[styles.line, w > 600 && styles.lineWide]}>One step to go.</Text>
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              { top: over, bottom: under, backgroundImage: bloom(groundOf(who.id)) } as object,
+            ]}
+          />
+          <View style={[styles.middle, { top: over, height: room }]}>
+            <View style={{ height: cardHeight(card) }}>
+              <YourCard who={who} name={name || 'Nearly you'} width={card} />
+            </View>
+            {large ? <Text style={styles.line}>One step to go.</Text> : null}
           </View>
         </>
       ) : null}
@@ -58,8 +63,7 @@ export function YourStart({
 }
 
 const styles = StyleSheet.create({
-  words: { position: 'absolute', right: 0 },
-  name: { fontFamily: 'Flame-Regular', color: COLORS.beige },
-  line: { fontFamily: 'Nunito_700Bold', fontSize: 15, lineHeight: 21, color: INK_TEXT.muted },
-  lineWide: { fontSize: 18, lineHeight: 26 },
+  stage: { overflow: 'hidden', backgroundColor: INK },
+  middle: { alignItems: 'center', justifyContent: 'center', gap: 32 },
+  line: { fontFamily: 'Nunito_700Bold', fontSize: 18, lineHeight: 26, color: INK_TEXT.muted },
 });
