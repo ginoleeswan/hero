@@ -3,6 +3,7 @@
 // sticker. Drawn once per packet, in the browser (or the native webview).
 import { MARK_PATH } from '../../../constants/brandMark';
 import { WORDMARK_PATH, WORDMARK_VIEW_H } from '../../../constants/logo';
+import { pictureBackup } from '../../../lib/pictureBackup';
 import { PACKET_H, PACKET_W } from './shaders';
 
 const INK = '#10242d';
@@ -11,7 +12,7 @@ const CARD = { w: 900, h: 1188 };
 /** The mark's own artboard centre and width (see MARK_VIEWBOX). */
 const MARK = { cx: 513, cy: 518, w: 907 };
 
-export const loadImage = (src: string): Promise<HTMLImageElement> =>
+const load = (src: string): Promise<HTMLImageElement> =>
   new Promise((ok, no) => {
     const img = new Image();
     // Cloudinary answers with Access-Control-Allow-Origin: *, which WebGL needs.
@@ -19,6 +20,13 @@ export const loadImage = (src: string): Promise<HTMLImageElement> =>
     img.onload = () => ok(img);
     img.onerror = () => no(new Error('image failed to load'));
     img.src = src;
+  });
+
+export const loadImage = (src: string): Promise<HTMLImageElement> =>
+  load(src).catch((err: unknown) => {
+    const other = pictureBackup(src);
+    if (!other) throw err;
+    return load(other);
   });
 
 function surface(w: number, h: number) {
