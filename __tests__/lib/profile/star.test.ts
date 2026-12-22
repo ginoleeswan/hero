@@ -5,6 +5,7 @@ import {
   starSpot,
   tintOf,
   titleSpot,
+  woven,
 } from '../../../src/lib/profile/star';
 
 const who = (id: string) => ({ id, name: id });
@@ -42,6 +43,23 @@ describe('titleSpot', () => {
       expect(spot.lineHeight).toBeGreaterThanOrEqual(spot.size * 1.22 - 1);
     }
   });
+});
+
+it('puts letters that need their lower part in front, and loses none', () => {
+  expect(woven('maya')).toEqual([
+    { text: 'ma', front: false },
+    { text: 'y', front: true },
+    { text: 'a', front: false },
+  ]);
+  expect(woven('Gino')).toEqual([{ text: 'Gino', front: false }]);
+  expect(woven('Zoë Quigley').map((p) => p.text).join('')).toBe('Zoë Quigley'); // prettier-ignore
+});
+
+it('keeps what is under a name clear of its tails', () => {
+  const at = { width: 1300, top: 70, largest: 240, worth: 1.7 };
+  const [plain, tailed] = ['Gino', 'Greg'].map((n) => titleSpot(n, at));
+  expect(plain.foot).toBe(plain.base);
+  expect(tailed.foot).toBeGreaterThan(tailed.base + tailed.size * 0.2);
 });
 
 describe('starSpot', () => {

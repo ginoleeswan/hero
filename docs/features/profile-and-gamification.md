@@ -94,6 +94,9 @@ one size. Traps:
 
 - Ears, horns and hair are in front of the name, so how far up it they reach is
   capped (`BEHIND`, `MOST_BEHIND`). Raise it and names stop being readable.
+- A name is woven through the head: letters that turn into another one without
+  their lower part (y into v, E into F) are drawn again in front of it (`woven`).
+  Both copies have to be laid out the same, so only the colour differs.
 - A chin is never lost under the words below it: `chin` caps the size of the
   whole figure, before the wish to fill a phone's width does.
 - A figure that was painted off the edge of its picture has a straight side.

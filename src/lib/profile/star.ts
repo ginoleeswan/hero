@@ -67,6 +67,8 @@ const MOST_BEHIND = 0.42;
 /** Of a line of Flame: where the tops of its capitals are, and its baseline. */
 const CAPS = 0.2;
 const BASE = 0.84;
+/** How far below that a g goes. */
+const TAIL = 0.24;
 /** Between two lines of a name, for its size: close, as it is on a cover. */
 const LEADING = 0.9;
 /** This near the edge of their painting, they go off it. */
@@ -87,6 +89,8 @@ export interface TitleSpot {
   /** The top of the first box, and where the last line stands. */
   y: number;
   base: number;
+  /** The lowest any of it goes: the end of a tail, if the last line has one. */
+  foot: number;
 }
 
 /** In two, wherever leaves the shorter long line. */
@@ -113,7 +117,27 @@ export function titleSpot(
   const lineHeight = Math.ceil(size * FLAME_LINE);
   const step = Math.round(size * LEADING);
   const y = Math.round(top - size * CAPS);
-  return { size, lines, lineHeight, step, y, base: y + step * (lines.length - 1) + lineHeight * BASE }; // prettier-ignore
+  const base = y + step * (lines.length - 1) + lineHeight * BASE;
+  const foot = base + (/[gjpqyQJ,;]/.test(lines[lines.length - 1]) ? size * TAIL : 0);
+  return { size, lines, lineHeight, step, y, base, foot };
+}
+
+/**
+ * Letters that are another letter, or none, without their lower part: a y is a v, an E
+ * is an F. Those go in front of the head, and the rest behind it.
+ */
+const NEEDS_ITS_FOOT = /[gjpqyuELQJU,;_]/;
+
+/** A line cut wherever it changes from behind the head to in front of it. */
+export function woven(line: string): { text: string; front: boolean }[] {
+  const parts: { text: string; front: boolean }[] = [];
+  for (const letter of line) {
+    const front = NEEDS_ITS_FOOT.test(letter);
+    const last = parts.at(-1);
+    if (last?.front === front) last.text += letter;
+    else parts.push({ text: letter, front });
+  }
+  return parts;
 }
 
 export interface StarSpot {

@@ -11,7 +11,7 @@ import { hasRealArt } from '../../../constants/heroImages';
 import { paintingOf, paintingWidth } from '../../../lib/debate/painting';
 import { figureUrl } from '../../../lib/game/figures';
 import type { Box } from '../../../lib/game/packetLayout';
-import { starSpot, tintOf, type Star, type TitleSpot } from '../../../lib/profile/star';
+import { starSpot, tintOf, woven, type Star, type TitleSpot } from '../../../lib/profile/star';
 import { HeroMonogram } from '../../HeroImage';
 import { Text } from '../../ui/Text';
 import { Melt } from './Melt';
@@ -228,6 +228,29 @@ function useBoth(star: Star | null): Star[] {
   return pair;
 }
 
+/** The name. `front` is the same again with only the letters that go before the head. */
+function Lines({ spot, front = false }: { spot: TitleSpot; front?: boolean }) {
+  return spot.lines.map((line, i) => (
+    <Text
+      key={`${i} ${line}`}
+      numberOfLines={1}
+      style={[
+        styles.words,
+        { fontSize: spot.size, lineHeight: spot.lineHeight },
+        i > 0 && { marginTop: spot.step - spot.lineHeight },
+      ]}
+    >
+      {front
+        ? woven(line).map((part, n) => (
+            <Text key={n} style={part.front ? null : styles.unseen}>
+              {part.text}
+            </Text>
+          ))
+        : line}
+    </Text>
+  ));
+}
+
 export const StarStage = memo(function StarStage(props: StageProps) {
   const { star, shapes, turn, title, spot, width, height, floor, head, chin, fill, still, depth } =
     props;
@@ -246,6 +269,8 @@ export const StarStage = memo(function StarStage(props: StageProps) {
       { translateY: depth.y.value * 4 + depth.scroll.value * 0.42 },
     ],
   }));
+  // It all goes behind the head as soon as the page moves.
+  const front = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - depth.scroll.value / 60) }));
   const near = useAnimatedStyle(() => ({
     transform: [{ translateX: depth.x.value * -13 }, { translateY: depth.y.value * -3 + depth.scroll.value * 0.12 }], // prettier-ignore
   }));
@@ -274,19 +299,7 @@ export const StarStage = memo(function StarStage(props: StageProps) {
           style={[styles.title, { top: spot.y }, enter(RISE, 900, still, 120)]}
         >
           <View role="heading" aria-level={1} accessibilityLabel={title}>
-            {spot.lines.map((line, i) => (
-              <Text
-                key={`${i} ${line}`}
-                numberOfLines={1}
-                style={[
-                  styles.words,
-                  { fontSize: spot.size, lineHeight: spot.lineHeight },
-                  i > 0 && { marginTop: spot.step - spot.lineHeight },
-                ]}
-              >
-                {line}
-              </Text>
-            ))}
+            <Lines spot={spot} />
           </View>
         </Animated.View>
       </Animated.View>
@@ -298,6 +311,17 @@ export const StarStage = memo(function StarStage(props: StageProps) {
           </View>
         ))}
       </Animated.View>
+
+      {star ? (
+        <Animated.View style={[styles.fill, words, front]} pointerEvents="none" aria-hidden>
+          <Animated.View
+            key={title}
+            style={[styles.title, { top: spot.y }, enter(RISE, 900, still, 120)]}
+          >
+            <Lines spot={spot} front />
+          </Animated.View>
+        </Animated.View>
+      ) : null}
 
       <LinearGradient
         colors={INTO_INK}
@@ -332,5 +356,6 @@ const styles = StyleSheet.create({
     color: INK_TEXT.primary,
     textAlign: 'center',
   },
+  unseen: { color: 'transparent' },
   floor: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

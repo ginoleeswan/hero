@@ -146,11 +146,18 @@ const WORDS: Record<ProfileStat['key'], [one: string, many: string, short: strin
 /** What you have done, in numbers. Nothing for somebody with only one of them. */
 export function Tally({ stats, wide }: { stats: ProfileStat[]; wide: boolean }) {
   const router = useRouter();
-  const tight = useWindowDimensions().width < TIGHT;
+  const { width } = useWindowDimensions();
+  const tight = width < TIGHT;
   const shown = stats.filter((s) => !s.loading);
   if (shown.length < 2) return null;
   return (
-    <View style={wide ? styles.tallyWide : styles.tally}>
+    <View
+      style={
+        wide
+          ? styles.tallyWide
+          : [styles.tally, (shown.length < 4 || width >= 600) && styles.together]
+      }
+    >
       {shown.map((s) => {
         const toArena = s.key === 'battles' || s.key === 'streak';
         const [one, many, short] = WORDS[s.key];
@@ -179,7 +186,14 @@ export function Credit({ page, wide }: { page: ProfilePageModel; wide: boolean }
   const { star } = page.cover;
   if (!page.cover.ready) return null;
   // Signed out, the invitation has said it already.
-  if (!star) return page.signedIn ? <Text style={styles.pick}>Who’s on your cover?</Text> : null;
+  if (!star) {
+    return page.signedIn ? (
+      <View style={wide && styles.askWide}>
+        <Text style={[styles.pick, wide && styles.pickWide]}>Who’s on your cover?</Text>
+        <Text style={styles.small}>Tap anybody below.</Text>
+      </View>
+    ) : null;
+  }
   return (
     <View style={[styles.credit, wide && styles.creditWide]}>
       <Pressable
@@ -318,6 +332,8 @@ const styles = StyleSheet.create({
   shareText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.deepNavy },
   buttonsWide: { flexDirection: 'row-reverse', justifyContent: 'flex-end', gap: 10, marginTop: 6 },
   tally: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  // Two or three pushed to both edges would look like something is missing between.
+  together: { justifyContent: 'flex-start', gap: 40 },
   tallyWide: { alignItems: 'flex-end', gap: 12 },
   stat: { flexShrink: 1 },
   statWide: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
@@ -355,7 +371,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245,235,220,0.12)',
   },
   keepText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: INK_TEXT.primary },
-  pick: { fontFamily: 'Flame-Regular', fontSize: 18, lineHeight: 36, color: INK_TEXT.primary },
+  pick: { fontFamily: 'Flame-Regular', fontSize: 23, lineHeight: 32, color: INK_TEXT.primary },
+  pickWide: { fontSize: 38, lineHeight: 46, textAlign: 'right', marginBottom: 6 },
+  askWide: { alignItems: 'flex-end', maxWidth: 230 },
   invite: { gap: 18, alignItems: 'flex-start' },
   middle: { alignItems: 'center' },
   pitch: {

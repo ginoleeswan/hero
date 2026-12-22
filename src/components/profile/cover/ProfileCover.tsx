@@ -115,7 +115,7 @@ export function ProfileCover({
       />
       {wide ? (
         <View
-          style={[styles.sides, { top: spot.base, height: height - spot.base - 40, paddingHorizontal: Math.max(48, (width - 1240) / 2) }]} // prettier-ignore
+          style={[styles.sides, { top: spot.foot, height: height - spot.foot - 40, paddingHorizontal: Math.max(48, (width - 1240) / 2) }]} // prettier-ignore
           pointerEvents="box-none"
         >
           <View style={styles.side}>{left}</View>
