@@ -4,6 +4,7 @@ import { SQUADS, TESTS, type Fighter, type Test } from '../clash/clash';
 import { stickerOf } from '../game/stickers';
 import type { CrowdSplit, MatchupSide } from '../home/matchupVote';
 import type { MatchupHero } from '../matchup';
+import type { HeroStats } from '../../types';
 
 const STAT = {
   strength: 'strength',
@@ -16,6 +17,9 @@ const STAT = {
 
 export interface Round {
   test: Test;
+  /** Their numbers, out of 100. */
+  a: number;
+  b: number;
   /** Who it goes to, or null when they are level. */
   to: MatchupSide | null;
 }
@@ -25,7 +29,7 @@ export const judge = (a: MatchupHero, b: MatchupHero): Round[] =>
   TESTS.flatMap((test) => {
     const [x, y] = [a[STAT[test]], b[STAT[test]]];
     if (x == null || y == null) return [];
-    return [{ test, to: x > y ? 'a' : y > x ? 'b' : null }];
+    return [{ test, a: x, b: y, to: x > y ? 'a' : y > x ? 'b' : null }];
   });
 
 export const winsFor = (rounds: Round[], side: MatchupSide): number =>
@@ -41,6 +45,36 @@ export function fighterOf(hero: MatchupHero): Fighter {
   return cut ? base : { ...base, photo: hero.portrait_url ?? hero.image_url };
 }
 
+/** Somebody from the catalogue, as the stage wants them. */
+export function contender({ id, name, image, biography, powerstats }: HeroStats): MatchupHero {
+  const stat = (key: keyof HeroStats['powerstats']) => {
+    const n = parseInt(powerstats[key], 10);
+    // Nobody is rated nought: it means nobody has rated them.
+    return n > 0 ? n : null;
+  };
+  return {
+    id,
+    name,
+    image_url: image.url || null,
+    portrait_url: image.portraitUrl ?? null,
+    publisher: biography.publisher,
+    intelligence: stat('intelligence'),
+    strength: stat('strength'),
+    speed: stat('speed'),
+    durability: stat('durability'),
+    power: stat('power'),
+    combat: stat('combat'),
+  };
+}
+
+/** The score, in a sentence. */
+export function onPaper(names: Record<MatchupSide, string>, rounds: Round[]): string {
+  const [a, b] = [winsFor(rounds, 'a'), winsFor(rounds, 'b')];
+  if (rounds.length === 0) return '';
+  if (a === b) return 'Dead level on paper.';
+  return `${names[a > b ? 'a' : 'b']} takes ${Math.max(a, b)} of ${rounds.length} on paper.`;
+}
+
 /** What the page says once a side has been picked. */
 export function debateWords(
   picked: MatchupSide,
@@ -50,12 +84,7 @@ export function debateWords(
 ): { title: string; line: string } {
   const [a, b] = [winsFor(rounds, 'a'), winsFor(rounds, 'b')];
   const ahead = a > b ? 'a' : b > a ? 'b' : null;
-  const line =
-    rounds.length === 0
-      ? ''
-      : ahead
-        ? `${names[ahead]} takes ${Math.max(a, b)} of ${rounds.length} on paper.`
-        : 'Dead level on paper.';
+  const line = onPaper(names, rounds);
   if (crowd.usingVotes) {
     const pct = picked === 'a' ? crowd.pctA : crowd.pctB;
     return { title: `${pct >= 50 ? '' : 'Only '}${pct}% are with you`, line };
@@ -86,7 +115,7 @@ const FAIR = 70;
  * from the same squad. Neither is somebody who was just on.
  */
 export function dealFight(
-  last: readonly Fighter[] = [],
+  last: readonly Pick<Fighter, 'id'>[] = [],
   rng: () => number = Math.random,
 ): [Fighter, Fighter] {
   const deck = DECK.filter((f) => !last.some((l) => l.id === f.id));

@@ -1,48 +1,41 @@
+// app/compare/[hero]/[opponent].tsx: any two people, settled. The fight fills
+// the first screen; the numbers and the takes are on the paper under it. The
+// web's is [opponent].web.tsx. Both use useFight and FightStage.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  View,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  Share,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  useWindowDimensions,
+  ScrollView,
+  Share,
+  StyleSheet,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import { Text } from '../../../src/components/ui/Text';
-import { useEffect } from 'react';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { heroImageSource } from '../../../src/constants/heroImages';
-import { useCompareMatchup } from '../../../src/hooks/useCompareMatchup';
-import { useMatchupShareImage } from '../../../src/hooks/useMatchupShareImage';
-import { useMatchupVote } from '../../../src/hooks/useMatchupVote';
-import { useReviewPrompt } from '../../../src/hooks/useReviewPrompt';
-import { CommunityVotes } from '../../../src/components/compare/CommunityVotes';
-import { getFighterArt } from '../../../src/lib/compareHandoff';
-import { nativeShare, shareLink, vsShareLine } from '../../../src/lib/share';
-import { COLORS } from '../../../src/constants/colors';
-import { ClashPortraits } from '../../../src/components/compare/ClashPortraits';
-import { VerdictReveal } from '../../../src/components/compare/VerdictReveal';
-import { StatBattleRow } from '../../../src/components/compare/StatBattleRow';
-import { MatchupBadge } from '../../../src/components/compare/MatchupBadge';
-import { useRelationship } from '../../../src/lib/query/heroQueries';
-import { relationshipBadge } from '../../../src/lib/db/heroes';
+import { DebateWaiting } from '../../../src/components/debate/DebateWaiting';
+import { FightStage, StageButton } from '../../../src/components/debate/FightStage';
+import { OnPaper } from '../../../src/components/debate/OnPaper';
 import { TakesSection } from '../../../src/components/takes/TakesSection';
-import { SEAM } from '../../../src/design';
-import { railCardWidth } from '../../../src/constants/layout';
-
-const CARD_MARGIN = 12;
-const CARD_HEIGHT = 286;
+import { PageColumn, READING_MAX_WIDTH } from '../../../src/components/ui/PageColumn';
+import { PAPER_SHEET_RADIUS, PaperSheet } from '../../../src/components/ui/PaperSheet';
+import { Text } from '../../../src/components/ui/Text';
+import { COLORS, STAGE_INK, SURFACE } from '../../../src/constants/colors';
+import { useFight } from '../../../src/hooks/useFight';
+import { useReviewPrompt } from '../../../src/hooks/useReviewPrompt';
+import { useStageArea } from '../../../src/hooks/useStageArea';
+import { stashFighters } from '../../../src/lib/compareHandoff';
+import type { MatchupSide } from '../../../src/lib/home/matchupVote';
+import { nativeShare, shareLink, vsShareLine } from '../../../src/lib/share';
 
 const headerBase = {
   headerShown: true,
   headerTitle: '',
-  // Transparent so the immersive navy stage reads as one continuous surface —
-  // no opaque header bar appearing over the content on scroll.
+  // Transparent, so the stage runs up behind it as one surface.
   headerTransparent: true,
   headerStyle: { backgroundColor: 'transparent' },
   headerShadowVisible: false,
@@ -50,130 +43,82 @@ const headerBase = {
   headerBackButtonDisplayMode: 'minimal',
 } as const;
 
-export default function NativeCompareScreen() {
+export default function FightScreen() {
   const { hero, opponent } = useLocalSearchParams<{ hero: string; opponent: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  // The clash card fills the window minus its margins — unchanged on a phone.
-  // Above the tablet threshold it's a fixed size instead of a bigger one: two
-  // portrait panels stretched across a landscape iPad would put the fighters
-  // so far apart the card stops reading as a confrontation and starts reading
-  // as two separate photos. 720 is the composition's own number (two 360pt
-  // panels, the same width this screen already used as its widest phone
-  // value) rather than the default rail card's 260, which is sized for one
-  // portrait, not a face-off.
-  const { width: winW } = useWindowDimensions();
-  const cardWidth = railCardWidth(winW - CARD_MARGIN * 2, 1, 720);
+  const area = useStageArea();
+  const scroll = useRef<ScrollView>(null);
+  const fight = useFight(hero, opponent);
+  const { pair, names, vote, next, onVoted: played } = fight;
 
-  const { statsA, statsB, result, overallWinner, verdict, error } = useCompareMatchup(
-    hero,
-    opponent,
-  );
-
-  const { data: relationship } = useRelationship(hero, opponent);
-  const badge = relationshipBadge(relationship);
-
-  // Portrait art comes from the picker handoff (pure lookups) so it's available
-  // before any early return — the share-image hook below must run unconditionally.
-  const artA = getFighterArt(hero);
-  const artB = getFighterArt(opponent);
-  const nameA = statsA?.name ?? artA?.name ?? '';
-  const nameB = statsB?.name ?? artB?.name ?? '';
-
-  const shareUrlA =
-    statsA?.image.portraitUrl ?? statsA?.image.url ?? artA?.portrait_url ?? artA?.image_url;
-  const shareUrlB =
-    statsB?.image.portraitUrl ?? statsB?.image.url ?? artB?.portrait_url ?? artB?.image_url;
-  const { hiddenCard, share: shareImage } = useMatchupShareImage({
-    nameA,
-    nameB,
-    imageA: shareUrlA ? { uri: shareUrlA } : null,
-    imageB: shareUrlB ? { uri: shareUrlB } : null,
-    winner: overallWinner ?? 'tie',
-    verdict,
-    winsA: result?.winsA ?? 0,
-    winsB: result?.winsB ?? 0,
-  });
-
-  // The arena is the READ-ONLY result page (matches web): show who wins (stats +
-  // verdict) and the fan-vote tally. Voting happens earlier, as an in-place poll
-  // on the matchup cards — never here.
-  const { tally, pickedId } = useMatchupVote(hero, opponent);
-
-  // A battle counts as finished when the reader lands on the resolved verdict
-  // having already picked a side — they voted, then came to see how it went.
-  // Arriving without a pick is browsing, and browsing has not earned an ask.
+  // A fight counts as finished once it has been picked and played out. Looking at
+  // one is not finishing it.
   const review = useReviewPrompt();
-  const settled = !!verdict && !!pickedId;
+  const [settled, setSettled] = useState(false);
+  const onVoted = useCallback(() => {
+    played();
+    setSettled(true);
+  }, [played]);
   useEffect(() => {
     if (settled) void review.considerAfterArena();
   }, [settled, review]);
 
-  if (error) {
-    return (
-      <View style={styles.center}>
-        <Stack.Screen options={headerBase} />
-        <StatusBar style="light" />
-        <Text style={styles.errorText}>{error}</Text>
-        <TouchableOpacity
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace(`/character/${hero}`)
-          }
-          activeOpacity={0.7}
-          style={styles.retryBtn}
-        >
-          <Text style={styles.retryText}>Go back</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  const ready = !!(statsA && statsB && result && overallWinner);
-
-  // The header floats (transparent), so pad the navy stage down to clear it.
-  const headerHeight = insets.top + (Platform.OS === 'ios' ? 44 : 56);
-
-  // Paint portraits instantly from the picker handoff so there's no blank navy
-  // gap before stats load — the slide-in entrance plays over the real art, and
-  // the winner cue reveals once the result resolves (winner: 'neutral' → real).
-  const imageA = heroImageSource(
-    hero,
-    statsA?.image.url ?? artA?.image_url,
-    statsA?.image.portraitUrl ?? artA?.portrait_url,
-  );
-  const imageB = heroImageSource(
-    opponent,
-    statsB?.image.url ?? artB?.image_url,
-    statsB?.image.portraitUrl ?? artB?.portrait_url,
-  );
-
-  const handleShare = async () => {
-    // Lead with the generated VS poster; fall back to a text share if the OS
-    // share sheet or the snapshot is unavailable.
-    const outcome = await shareImage();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/versus');
+  };
+  const openHero = (side: MatchupSide) =>
+    router.push(`/character/${side === 'a' ? hero : opponent}`);
+  /** Somebody else against whoever stays. */
+  const swap = (side: MatchupSide) => {
+    const [id, name, stays] =
+      side === 'a' ? [opponent, names.b, pair?.b] : [hero, names.a, pair?.a];
+    stashFighters(stays);
+    router.push(`/compare/${id}/pick?name=${encodeURIComponent(name)}`);
+  };
+  const fightNext = () => {
+    if (!next) return;
+    stashFighters(...next);
+    // In place of this one, so Back leaves the fights and not the last of twenty.
+    router.replace(`/compare/${next[0].id}/${next[1].id}`);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  const share = async () => {
+    const outcome = await fight.sharePoster();
     if (outcome === 'shared' || outcome === 'downloaded') return;
-    // The fallback used to carry no link at all, so the VS card api/og already
-    // renders had no URL to unfurl from and the recipient had nothing to tap.
     Share.share(
       nativeShare(
-        vsShareLine(nameA, nameB, tally?.votesA ?? 0, tally?.votesB ?? 0),
+        vsShareLine(names.a, names.b, vote.tally?.votesA ?? 0, vote.tally?.votesB ?? 0),
         shareLink.versus(hero, opponent),
         Platform.OS === 'ios',
       ),
     ).catch(() => {});
   };
 
-  // Back returns to wherever the matchup was launched from — the hero's page on
-  // a fresh comparison, or the previous matchup mid-swap. Fall back to the
-  // hero's page when there's no history (e.g. opened via a deep link).
-  const goBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace(`/character/${hero}`);
-  };
+  if (fight.error) {
+    return (
+      <View style={styles.lost}>
+        <Stack.Screen options={headerBase} />
+        <StatusBar style="light" />
+        <Text style={styles.lostTitle}>That fight didn’t turn up</Text>
+        <View style={styles.lostButton}>
+          <StageButton label="Go back" role="button" onPress={goBack} />
+        </View>
+      </View>
+    );
+  }
 
+  const stage = {
+    width: area.width,
+    height: area.height - insets.bottom - PAPER_SHEET_RADIUS,
+    // The header floats, so the stage starts under it.
+    top: insets.top + (Platform.OS === 'ios' ? 44 : 56),
+  };
+  const wide = area.width >= 700;
   return (
     <View style={styles.root}>
-      {hiddenCard}
+      {fight.hiddenCard}
       <Stack.Screen
         options={{
           ...headerBase,
@@ -191,12 +136,12 @@ export default function NativeCompareScreen() {
           ),
           headerRight: () => (
             <TouchableOpacity
-              onPress={handleShare}
+              onPress={share}
               hitSlop={8}
               activeOpacity={0.7}
               style={styles.headerBtn}
               accessibilityRole="button"
-              accessibilityLabel="Share this matchup"
+              accessibilityLabel="Share this fight"
             >
               <SymbolView
                 name="square.and.arrow.up"
@@ -213,83 +158,67 @@ export default function NativeCompareScreen() {
       />
       <StatusBar style="light" />
 
-      {/* The takes composer lives at the bottom of this scroll — without the
-          KAV the iOS keyboard covers the input and Post button, and without
-          persistTaps the first tap on Post only dismisses the keyboard. */}
+      {/* The takes composer is at the bottom of this. Without the avoiding view
+          the keyboard covers it, and without persistTaps the first tap on Post
+          only puts the keyboard away. */}
       <KeyboardAvoidingView
-        style={styles.body}
+        style={styles.root}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          style={styles.body}
-          contentContainerStyle={styles.bodyContent}
+          ref={scroll}
           bounces={false}
+          contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={[styles.navyTop, { paddingTop: headerHeight }]}>
-            <View style={[styles.clashCard, { width: cardWidth }]}>
-              <ClashPortraits
-                imageA={imageA}
-                imageB={imageB}
-                nameA={nameA}
-                nameB={nameB}
-                winner={overallWinner ?? 'neutral'}
-                width={cardWidth}
-                height={CARD_HEIGHT}
-                onSwapA={() =>
-                  router.push(`/compare/${opponent}/pick?name=${encodeURIComponent(nameB)}`)
+          <LinearGradient colors={[...STAGE_INK]} locations={[0, 0.5, 1]} style={styles.stage}>
+            {pair ? (
+              <FightStage
+                key={`${hero}-${opponent}`}
+                {...stage}
+                heroA={pair.a}
+                heroB={pair.b}
+                vote={vote}
+                ask={fight.ask}
+                onOpen={openHero}
+                opens="see their page"
+                onVoted={onVoted}
+                foot={
+                  <>
+                    <StageButton label="Next fight" role="button" onPress={fightNext} />
+                    <StageButton label="Share" role="button" quiet onPress={share} />
+                  </>
                 }
-                onSwapB={() =>
-                  router.push(`/compare/${hero}/pick?name=${encodeURIComponent(nameA)}`)
-                }
-                onViewProfileA={() => router.push(`/character/${hero}`)}
-                onViewProfileB={() => router.push(`/character/${opponent}`)}
               />
-            </View>
-
-            <MatchupBadge badge={badge} style={styles.matchupBadge} />
-
-            <View style={styles.verdictBlock}>
-              <VerdictReveal verdict={verdict} />
-              <View style={styles.communityWrap}>
-                <CommunityVotes tally={tally} pickedId={pickedId} heroAId={hero} tone="dark" />
-              </View>
-              <TouchableOpacity
-                onPress={handleShare}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Share matchup"
-                style={styles.shareRow}
-              >
-                <Ionicons name="share-outline" size={14} color="rgba(245,235,220,0.7)" />
-                <Text style={styles.shareRowText}>Share result</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
-            <View style={styles.battleWrap}>
-              {ready && result ? (
-                result.stats.map((stat, i) => (
-                  <StatBattleRow key={stat.key} stat={stat} animateIn animationDelay={i * 70} />
-                ))
-              ) : (
-                <View style={styles.statsLoading}>
-                  <ActivityIndicator color={COLORS.orange} />
-                </View>
-              )}
-            </View>
-
-            {ready && (
-              <View style={styles.takesWrap}>
-                <TakesSection
-                  heroA={{ id: hero, name: nameA }}
-                  heroB={{ id: opponent, name: nameB }}
-                />
-              </View>
+            ) : (
+              <DebateWaiting {...stage} measured failed={false} />
             )}
-          </View>
+          </LinearGradient>
+
+          <PaperSheet style={[styles.sheet, { paddingBottom: insets.bottom + 28 }]}>
+            {pair ? (
+              <PageColumn maxWidth={READING_MAX_WIDTH} style={styles.column}>
+                {pair.rounds.length > 0 ? (
+                  <OnPaper
+                    fighters={pair.fighters}
+                    rounds={pair.rounds}
+                    says={fight.says}
+                    wide={wide}
+                    onHero={openHero}
+                    onSwap={swap}
+                  />
+                ) : null}
+                <TakesSection
+                  key={`${hero}-${opponent}`}
+                  heroA={pair.a}
+                  heroB={pair.b}
+                  votedFor={vote.pickedId}
+                  wide={wide}
+                />
+              </PageColumn>
+            ) : null}
+          </PaperSheet>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -297,105 +226,27 @@ export default function NativeCompareScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.beige },
-  body: { flex: 1, backgroundColor: COLORS.navy },
-  bodyContent: { flexGrow: 1 },
-  statsLoading: {
-    flexGrow: 1,
-    minHeight: 200,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  center: {
+  root: { flex: 1, backgroundColor: SURFACE.ink },
+  content: { flexGrow: 1 },
+  stage: { overflow: 'hidden', paddingBottom: PAPER_SHEET_RADIUS },
+  sheet: { flexGrow: 1, paddingTop: 28, paddingHorizontal: 16 },
+  column: { gap: 44 },
+  headerBtn: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
+  headerIcon: { width: 22, height: 22 },
+  lost: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 16,
-    backgroundColor: COLORS.navy,
+    gap: 20,
+    padding: 24,
+    backgroundColor: SURFACE.ink,
   },
-  errorText: { fontFamily: 'Nunito_400Regular', fontSize: 15, color: COLORS.beige },
-  retryBtn: { paddingHorizontal: 20, paddingVertical: 10 },
-  retryText: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: COLORS.orange },
-
-  navyTop: {
-    backgroundColor: COLORS.navy,
-    paddingBottom: 30,
+  lostTitle: {
+    fontFamily: 'Flame-Regular',
+    fontSize: 30,
+    lineHeight: 38,
+    color: COLORS.beige,
+    textAlign: 'center',
   },
-  clashCard: {
-    height: CARD_HEIGHT,
-    alignSelf: 'center',
-    marginTop: CARD_MARGIN,
-    borderRadius: 22,
-    overflow: 'hidden',
-    backgroundColor: '#1b2a30',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.4,
-    shadowRadius: 18,
-    elevation: 8,
-  },
-  matchupBadge: { marginTop: 14, marginBottom: 2 },
-  verdictBlock: {
-    minHeight: 76,
-    paddingTop: 16,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  shareRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    gap: 6,
-    marginTop: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: 'rgba(245,235,220,0.08)',
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: 'rgba(245,235,220,0.18)',
-  },
-  shareRowText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 13,
-    color: 'rgba(245,235,220,0.7)',
-  },
-  headerBtn: {
-    width: 30,
-    height: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerIcon: {
-    width: 22,
-    height: 22,
-  },
-
-  sheet: {
-    flexGrow: 1,
-    backgroundColor: COLORS.beige,
-    borderTopLeftRadius: SEAM.radius,
-    borderTopRightRadius: SEAM.radius,
-    marginTop: -SEAM.overlap,
-    paddingTop: 24,
-  },
-  communityWrap: {
-    alignSelf: 'stretch',
-    marginTop: 14,
-    marginBottom: 2,
-  },
-  battleWrap: {
-    gap: 24,
-    paddingHorizontal: 22,
-    paddingTop: 28,
-    paddingBottom: 28,
-  },
-  takesWrap: {
-    paddingHorizontal: 22,
-    paddingBottom: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(41,60,67,0.1)',
-    paddingTop: 24,
-  },
+  lostButton: { height: 52 },
 });

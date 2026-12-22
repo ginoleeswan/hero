@@ -9,6 +9,7 @@ import Animated, { cubicBezier } from 'react-native-reanimated';
 import type { Fighter } from '../../lib/clash/clash';
 import type { Box } from '../../lib/game/packetLayout';
 import { heroStickerUrl } from '../../lib/game/packets';
+import { HeroMonogram } from '../HeroImage';
 
 /** Arriving with weight: quick away, a touch past, and settled. */
 const LAND = cubicBezier(0.3, 1.32, 0.5, 1);
@@ -105,7 +106,8 @@ export const FighterSticker = memo(function FighterSticker({
   /** Reduce Motion, or nothing on screen yet to move from. */
   still: boolean;
 }) {
-  const [ready, setReady] = useState(false);
+  // Nothing to wait for when there is no picture of them at all.
+  const [ready, setReady] = useState(fighter.photo === null);
   // The sticker's own size inside the base box, so its edges are where it ends.
   const h = Math.min(base.h, base.w / fighter.ar);
   const w = h * fighter.ar;
@@ -176,15 +178,24 @@ export const FighterSticker = memo(function FighterSticker({
             />
           ) : (
             <View style={styles.photo}>
-              <Image
-                source={fighter.photo}
-                style={styles.photoArt}
-                contentFit="cover"
-                contentPosition="top"
-                accessible={false}
-                onLoad={() => setReady(true)}
-                onError={() => setReady(true)}
-              />
+              {fighter.photo === null ? (
+                <HeroMonogram
+                  seed={fighter.id}
+                  name={fighter.name}
+                  // Turned back, so whoever faces left can still be read.
+                  style={[styles.photoArt, { transform: [{ scaleX: facing }] }]}
+                />
+              ) : (
+                <Image
+                  source={fighter.photo}
+                  style={styles.photoArt}
+                  contentFit="cover"
+                  contentPosition="top"
+                  accessible={false}
+                  onLoad={() => setReady(true)}
+                  onError={() => setReady(true)}
+                />
+              )}
             </View>
           )}
         </Animated.View>
@@ -208,5 +219,5 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#fbf7ef',
   },
-  photoArt: { flex: 1, borderRadius: 12, backgroundColor: '#24424f' },
+  photoArt: { flex: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: '#24424f' },
 });

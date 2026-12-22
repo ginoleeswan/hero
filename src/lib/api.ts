@@ -145,10 +145,10 @@ export interface VerdictInput {
 
 function verdictFallback(input: VerdictInput): string {
   const { heroA, heroB, winsA, winsB } = input;
-  if (winsA === winsB) return `${heroA} and ${heroB} are evenly matched — ${winsA} stats each.`;
+  if (winsA === winsB) return `${heroA} and ${heroB} are dead level, with ${winsA} each.`;
   const winner = winsA > winsB ? heroA : heroB;
   const wins = Math.max(winsA, winsB);
-  return `${winner} takes it — ${wins} of 6 stats.`;
+  return `${winner} takes ${wins} of 6 on paper.`;
 }
 
 // Generous timeout: the Gemini call runs ~0.7–2s server-side, and on web the

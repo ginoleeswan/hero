@@ -194,14 +194,30 @@ guided flow is `DuelStepper` / `MobileDuel` / `DuelDock` in
 `/compare/[hero]/pick` (`usePickOpponents`): rails of sworn rivals,
 allies/teammates ("friendly fire"), family, and power-peers.
 
-## The arena page and the hub
+## The fight page and the Arena
 
-`/compare/[hero]/[opponent]` renders from `useCompareMatchup` — both heroes'
-stats, the six-stat comparison (`src/lib/compare.ts`), and the AI verdict. The
-verdict is cached in the `verdicts` table, written **only** by the
+`/compare/[hero]/[opponent]` is any two people, settled. Both platforms are
+`useFight` (`src/hooks/useFight.ts`) drawn by the same three parts: `FightStage`
+(the Arena's debate stage, below), `OnPaper` (all six numbers, with each
+fighter's page and a way to swap them) and `TakesSection`.
+
+- **You vote here.** The page used to be a read-only result, so somebody who
+  arrived from a shuffle, a share or a search had nothing to do on it.
+- **It does not give the answer away.** The write-up waits for your pick, because
+  a phone shows the top of the paper under the stage.
+- **"Next fight" is dealt and fetched ahead**, so it is there at once. It replaces
+  the page rather than adding one: Back leaves the fights.
+- **One `useMatchupVote` per page.** The page holds it and hands it to the stage,
+  the takes and the share line, so none of them can disagree.
+- A score of 0 means nobody has rated them (`contender` in
+  `src/lib/debate/debate.ts`), so that test is left out. With none at all the
+  page has no numbers section.
+
+`useCompareMatchup` loads both heroes' stats, the six-stat comparison
+(`src/lib/compare.ts`) and the AI verdict. The verdict is cached in the `verdicts` table, written **only** by the
 `generate-verdict` edge function; the client reads with `staleTime: Infinity`,
-so a pair generates once, ever. Around it: `CommunityVotes` (the crowd split),
-`TakesSection`, and a shareable poster via `src/hooks/useMatchupShareImage.tsx`.
+so a pair generates once, ever. The shareable poster is
+`src/hooks/useMatchupShareImage.tsx`.
 
 The Arena (`app/(tabs)/versus.tsx` / `.web.tsx`) is fed by `useVersusHub`:
 today's debate plus its editorial hook line, curated rivalries
@@ -214,8 +230,8 @@ and `get_most_feared` is the one that sometimes times out.
 
 ### The debate stage
 
-`DebateStage` (`src/components/debate/DebateStage.tsx`) is one component for web
-and native. Two stickers stand nose to nose under one question. Tapping one
+`FightStage` (`src/components/debate/FightStage.tsx`) is one component for web
+and native, on the Arena (through `DebateStage`) and on every fight page. Two stickers stand nose to nose under one question. Tapping one
 votes, through `useMatchupVote`; then each of the six tests, waiting in a row
 until now, goes over to whoever wins it.
 

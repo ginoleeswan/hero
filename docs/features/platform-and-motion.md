@@ -229,7 +229,7 @@ gracefully** where unsupported (Firefox, older Safari, native) — callers get
 | Name                               | Morph                                                                                                                                                                        |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vt-hero-portrait` (`VT_PORTRAIT`) | card art → character-page portrait, via `src/hooks/useHeroMorph.ts` (which also hands the detail page a `MorphArt` payload so the portrait paints before its query resolves) |
-| `vt-fighter-a` / `vt-fighter-b`    | compare flow, `app/compare/[hero]/pick.web.tsx` + `[opponent].web.tsx`                                                                                                       |
+| `vt-fighter-a` / `vt-fighter-b`    | within the opponent picker, `app/compare/[hero]/pick.web.tsx` (the fight page draws stickers, so going there is a fade)                                                      |
 | `vt-topbar`                        | the nav itself stays pinned through transitions                                                                                                                              |
 
 On native, the character page uses expo-router's `Link.AppleZoomTarget` zoom
