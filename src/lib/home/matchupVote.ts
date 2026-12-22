@@ -74,24 +74,3 @@ export function crowdSplit(
     : statSplit(winsA, winsB);
   return { pctA, pctB, usingVotes, votes };
 }
-
-/**
- * Who took a frozen result, with a tie treated as a tie.
- *
- * `finalVotesA >= finalVotesB` crowns whichever side happened to sort first, so
- * a dead heat rendered as "Team Hulk won 50/50" — a contradiction in five
- * words, on the outcome most likely to be read twice.
- */
-export function frozenResult(
-  finalVotesA: number,
-  finalVotesB: number,
-  yourPick: MatchupSide | null,
-): { tied: boolean; aWon: boolean; yourSideWon: boolean | null } {
-  const tied = finalVotesA === finalVotesB;
-  const aWon = finalVotesA > finalVotesB;
-  return {
-    tied,
-    aWon,
-    yourSideWon: tied || yourPick === null ? null : (yourPick === 'a') === aWon,
-  };
-}

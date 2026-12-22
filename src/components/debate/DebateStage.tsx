@@ -102,7 +102,10 @@ function TestCell({
         contentFit="contain"
         accessible={false}
       />
-      <Text style={[styles.cellLabel, size.art > 50 && styles.cellLabelWide]} numberOfLines={1}>
+      <Text
+        style={[styles.cellLabel, { width: size.w + 16 }, size.art > 50 && styles.cellLabelWide]}
+        numberOfLines={1}
+      >
         {test === 'skill' ? 'Skill' : TEST_ART[test].label}
       </Text>
     </Animated.View>
@@ -197,20 +200,20 @@ export function DebateStage({
 
   const words = picked && debateWords(picked, names, rounds, crowdSplit(tally, winsA, winsB));
   const title = done && words ? words.title : 'Who wins?';
-  const line = done && words ? words.line : (hook ?? 'Tap the one you’d back.');
+  const line = done && words ? words.line : (hook ?? 'Pick the one you’d back.');
   const nameSize = Math.min(
     ...SIDES.map((s, i) => fitLine(names[s], layout.names[i].w, layout.nameSize)),
   );
   const ready = loaded || waited;
   const still = reduced || (picked !== null && !live);
 
-  // How far each side has got through what it wins, to know which cell is next.
-  const taken = { a: 0, b: 0 };
   const cells = rounds.map(({ test, to }, i) => {
     const waiting = layout.row[i];
-    if (picked === null) return { test, at: waiting, spare: false, i };
-    if (to === null) return { test, at: waiting, spare: true, i };
-    return { test, at: layout.won[to === 'a' ? 0 : 1][taken[to]++], spare: false, i };
+    if (picked === null || to === null) {
+      return { test, at: waiting, spare: picked !== null, i };
+    }
+    const before = winsFor(rounds.slice(0, i), to);
+    return { test, at: layout.won[to === 'a' ? 0 : 1][before], spare: false, i };
   });
 
   return (
@@ -296,7 +299,7 @@ export function DebateStage({
             const keen = picked === null && hover === side;
             const wary = picked === null && hover !== null && !keen;
             const spot: Spot = won
-              ? { ...standing(shot, 1.05), rot: 0, z: 3 }
+              ? { ...standing(shot, live ? 0.98 : 1.03), rot: 0, z: 3 }
               : lost
                 ? { ...standing(shot, 0.9, -inward * shot.w * 0.03), rot: -inward * 5, dim: true }
                 : keen
@@ -311,7 +314,7 @@ export function DebateStage({
                 key={side}
                 fighter={fighters[side]}
                 spot={spot}
-                base={standing(shot, 1.05)}
+                base={shot}
                 facing={side === 'a' ? 1 : -1}
                 way={{ x: inward, y: 0 }}
                 act={won && live ? 'win' : 'none'}

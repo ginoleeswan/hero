@@ -78,22 +78,24 @@ function pair(
 }
 
 function wideLayout({ width, height, top, shapes, tests, wins }: DebateLayoutInput): DebateLayout {
-  const full = clamp(height - 72, 600, 880);
+  const room = clamp(height - 72, 600, 880);
   // A laptop has room for three rows of these only if they are smaller.
-  const cell = full < 720 ? { w: 84, h: 72, art: 46 } : { w: 96, h: 92, art: 64 };
-  const titleSize = 50;
+  const cell = room < 720 ? { w: 84, h: 72, art: 46 } : { w: 96, h: 92, art: 64 };
   const words = 660;
   const title = box((width - words) / 2, top + 14, words, 62);
   const line = box(title.x, title.y + title.h, words, 26);
-  const band = box(0, full - 30 - cell.h, width, cell.h);
-  const nameH = 46;
-  const nameY = band.y - 16 - nameH;
   const ceiling = line.y + line.h + 20;
-  const floor = nameY - 10;
   // Room outside each of them for two columns of what they win.
   const side = 36 + cell.w * 2 + 24;
   const gap = 24;
   const most = Math.min((width - side * 2 - gap) / 2, 480);
+  const nameH = 46;
+  const under = 10 + nameH + 16 + cell.h + 30;
+  // On a tall window they run out of width first, and the stage stops with them.
+  const full = Math.min(room, Math.round(ceiling + most / SHAPE + under));
+  const band = box(0, full - 30 - cell.h, width, cell.h);
+  const nameY = band.y - 16 - nameH;
+  const floor = nameY - 10;
   const h = floor - ceiling;
   const shots = pair(width, floor, h, gap, most, shapes);
   // Centred under each of them, and no wider than reaches the centre line.
@@ -116,7 +118,7 @@ function wideLayout({ width, height, top, shapes, tests, wins }: DebateLayoutInp
   return {
     wide: true,
     height: full,
-    titleSize,
+    titleSize: 50,
     title,
     line,
     shots,

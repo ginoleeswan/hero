@@ -17,6 +17,7 @@ import { useGameSound } from '../../hooks/useGameSound';
 import type { Fighter } from '../../lib/clash/clash';
 import { dealFight } from '../../lib/debate/debate';
 import { heroStickerUrl } from '../../lib/game/packets';
+import { BALANCED } from '../game/packet/Rise';
 import { slapStyle } from '../game/packet/slap';
 import { playSound } from '../game/packet/sound';
 import { RadialBloom } from '../ui/RadialBloom';
@@ -114,14 +115,16 @@ export function DealtFight({
         ))}
       </View>
       <View style={[styles.words, wide && styles.wordsWide]}>
-        <Text
-          role="heading"
-          aria-level={2}
-          aria-live="polite"
-          style={[styles.title, wide && styles.titleWide]}
-        >
-          {hand ? `${hand.pair[0].name} or ${hand.pair[1].name}?` : ' '}
-        </Text>
+        <View style={wide ? null : styles.titleRoom}>
+          <Text
+            role="heading"
+            aria-level={2}
+            aria-live="polite"
+            style={[styles.title, wide && styles.titleWide]}
+          >
+            {hand ? `${hand.pair[0].name} or ${hand.pair[1].name}?` : ' '}
+          </Text>
+        </View>
         <View style={[styles.actions, wide && styles.actionsWide]}>
           <Pressable
             onPress={() => hand && onFight(...hand.pair)}
@@ -184,12 +187,13 @@ const styles = StyleSheet.create({
     fontFamily: 'Flame-Regular',
     fontSize: 30,
     lineHeight: 38,
-    minHeight: 76,
     color: INK_TEXT.primary,
     textAlign: 'center',
-    textAlignVertical: 'center',
+    ...BALANCED,
   },
-  titleWide: { fontSize: 46, lineHeight: 56, minHeight: 112, textAlign: 'left' },
+  /** Two lines' worth, so a shuffle never moves the buttons. */
+  titleRoom: { minHeight: 76, justifyContent: 'center' },
+  titleWide: { fontSize: 46, lineHeight: 56, textAlign: 'left' },
   actions: { flexDirection: 'row', gap: 10, alignSelf: 'stretch' },
   actionsWide: { alignSelf: 'flex-start' },
   fight: {
@@ -215,7 +219,7 @@ const styles = StyleSheet.create({
   shuffleText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.beige },
   pressed: { transform: [{ scale: 0.97 }] },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  linksWide: { gap: 28, marginTop: -6 },
+  linksWide: { gap: 16, marginTop: -6, marginLeft: -6 },
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
   linkText: {
     fontFamily: 'Nunito_700Bold',

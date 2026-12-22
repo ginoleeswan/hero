@@ -14,24 +14,27 @@ export function useDiscoveryRows(): {
 } {
   const { rivalries, iconicPool, feedSettled } = useVersusHub();
 
-  return useMemo(
-    () => ({
-      rivalries: uniquePairs(rivalries.map((r) => ({ a: r.a, b: r.b }))),
-      dream: uniquePairs(buildDreamMatches(iconicPool, 8)),
-      goliath: uniquePairs(buildGoliathMatches(iconicPool, 8)),
+  return useMemo(() => {
+    const seen = new Set<string>();
+    return {
+      rivalries: unseen(
+        rivalries.map((r) => ({ a: r.a, b: r.b })),
+        seen,
+      ),
+      dream: unseen(buildDreamMatches(iconicPool, 12), seen),
+      goliath: unseen(buildGoliathMatches(iconicPool, 12), seen),
       settled: feedSettled,
-    }),
-    [rivalries, iconicPool, feedSettled],
-  );
+    };
+  }, [rivalries, iconicPool, feedSettled]);
 }
 
-// Each list must hold unique pairs — the cards key on `${a.id}-${b.id}`, so a
-// repeated pair (source data can drift daily) becomes a duplicate React key.
-// Enforce the invariant here, at the derivation layer, for all four rows.
-function uniquePairs<T extends { a: { id: string }; b: { id: string } }>(list: T[]): T[] {
-  const seen = new Set<string>();
+/** Every pair once on the page, whichever way round it is and whichever row had it first. */
+function unseen<T extends { a: { id: string }; b: { id: string } }>(
+  list: T[],
+  seen: Set<string>,
+): T[] {
   return list.filter((m) => {
-    const key = `${m.a.id}-${m.b.id}`;
+    const key = [m.a.id, m.b.id].sort().join(' ');
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

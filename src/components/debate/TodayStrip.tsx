@@ -1,7 +1,6 @@
 // Today's three games, as the week's chart shows them: printed in faint ink
 // until they are played, and a sticker once they are.
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Pressable } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
@@ -39,10 +38,17 @@ export function TodayStrip({
   const go = (path: string) => router.push(path as Parameters<typeof router.push>[0]);
   return (
     <PaperCard style={[styles.card, wide && styles.cardWide, style]}>
-      <View style={styles.head}>
+      <View style={[styles.head, wide && styles.headWide]}>
         <Text role="heading" aria-level={2} style={[styles.title, wide && styles.titleWide]}>
           {day?.full ? 'All three done' : 'Today’s three'}
         </Text>
+        {wide ? (
+          <Text style={styles.blurb}>
+            {day?.full
+              ? 'That’s a full day on your chart. New ones at midnight UTC.'
+              : 'Play one and its sticker goes on your chart.'}
+          </Text>
+        ) : null}
         <Pressable
           onPress={() => go('/notifications')}
           role="link"
@@ -52,7 +58,7 @@ export function TodayStrip({
           <Ionicons name="chevron-forward" size={14} color={ORANGE_INK} />
         </Pressable>
       </View>
-      <View style={styles.row}>
+      <View style={[styles.row, wide && styles.rowWide]}>
         {GAMES.map((game, i) => {
           const slot = day?.slots.find((s) => s.game === game);
           const landing = day ? fresh.indexOf(`${day.date}:${game}`) : -1;
@@ -82,7 +88,13 @@ export function TodayStrip({
 
 const styles = StyleSheet.create({
   card: { paddingTop: 16, paddingBottom: 12, paddingHorizontal: 12 },
-  cardWide: { paddingTop: 24, paddingBottom: 20, paddingHorizontal: 28 },
+  cardWide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 28,
+    paddingHorizontal: 48,
+    gap: 48,
+  },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -90,17 +102,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     marginBottom: 14,
   },
+  headWide: {
+    flex: 2,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    paddingHorizontal: 0,
+    marginBottom: 0,
+    gap: 6,
+  },
+  blurb: {
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 15,
+    lineHeight: 22,
+    color: PAPER_TEXT.muted,
+  },
   title: {
     fontFamily: 'Flame-Regular',
     fontSize: 23,
     lineHeight: 30,
     color: PAPER_TEXT.primary,
   },
-  titleWide: { fontSize: 30, lineHeight: 38 },
+  titleWide: { fontSize: 38, lineHeight: 47 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   moreText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: ORANGE_INK },
   pressed: { opacity: 0.6 },
   row: { flexDirection: 'row' },
+  rowWide: { flex: 3 },
   slot: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
   game: {
     marginBottom: 8,

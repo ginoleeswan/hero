@@ -1,8 +1,6 @@
-import { View, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '../../ui/Text';
-import { useRouter } from 'expo-router';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS, EYEBROW, INK_TEXT } from '../../../constants/colors';
+import { COLORS, INK_TEXT, PAPER_TEXT } from '../../../constants/colors';
 import { HeroImage } from '../../HeroImage';
 import type { FearedVillain } from '../../../lib/db/heroes';
 
@@ -32,7 +30,7 @@ function FearedCard({
         portraitUrl={villain.portrait_url}
         contentFit="cover"
         contentPosition="top"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as object}
+        style={c.art}
         transition={180}
       />
       <View style={c.overlay as object} />
@@ -41,63 +39,38 @@ function FearedCard({
         <Text style={c.name as object} numberOfLines={1}>
           {villain.name}
         </Text>
-        <Text style={c.feared as object}>Feared by {villain.fearedBy} heroes</Text>
+        <Text style={c.feared}>{villain.fearedBy} enemies</Text>
       </View>
     </Pressable>
   );
 }
 
-/**
- * Carousel — the villains the most heroes line up against (enemy in-degree).
- * `flush` drops the self-managed page gutter when the host already pads the
- * column (e.g. the Versus feed, whose rows sit flush in a maxWidth container).
- */
+/** The villains the most heroes have for an enemy. Pick one to choose who faces them. */
 export function HallOfInfamy({
   villains,
-  flush = false,
-  bleed = 0,
+  bleed,
+  onPick,
 }: {
   villains: FearedVillain[];
-  flush?: boolean;
-  /** Host column padding to bleed past (mobile rail edge-to-edge). */
-  bleed?: number;
+  /** The page's side padding, for the rail to run past. */
+  bleed: number;
+  onPick: (villain: FearedVillain) => void;
 }) {
-  const router = useRouter();
-  const { width } = useWindowDimensions();
-  const pagePad = flush ? 0 : width < 640 ? 16 : 32;
   if (villains.length === 0) return null;
-
   return (
-    <View style={c.section}>
-      {/* Chapter head — same grammar as the Arena's discovery rows (this
-          section lives on the ink Versus feed). */}
-      <View style={[c.header, { paddingLeft: pagePad }] as object}>
-        <View style={c.kickerRow}>
-          <MaterialCommunityIcons name="skull-outline" size={13} color={COLORS.orange} />
-          <Text style={c.label as object}>Public Enemies</Text>
-        </View>
-        <Text style={c.title}>Most Feared</Text>
-        <Text style={c.blurb as object}>
-          The villains the most heroes line up against — ranked by enemies made.
-        </Text>
-      </View>
+    <View>
+      <Text role="heading" aria-level={2} style={[c.title, bleed > 16 && c.titleWide]}>
+        Fight a villain
+      </Text>
+      <Text style={c.blurb}>The ones with the most enemies. You choose who faces them.</Text>
       <ScrollView
-        style={
-          bleed
-            ? ({ marginHorizontal: -bleed, marginBottom: -28 } as object)
-            : ({ marginBottom: -28 } as object)
-        }
+        style={{ marginHorizontal: -bleed, marginBottom: -28 }}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[c.row, { paddingHorizontal: pagePad + bleed }] as object}
+        contentContainerStyle={[c.row, { paddingHorizontal: bleed }]}
       >
         {villains.map((v, i) => (
-          <FearedCard
-            key={v.id}
-            villain={v}
-            rank={i + 1}
-            onPress={() => router.push(`/character/${v.id}` as Parameters<typeof router.push>[0])}
-          />
+          <FearedCard key={v.id} villain={v} rank={i + 1} onPress={() => onPick(v)} />
         ))}
       </ScrollView>
     </View>
@@ -105,17 +78,21 @@ export function HallOfInfamy({
 }
 
 const c = StyleSheet.create({
-  section: { marginBottom: 52 },
-  header: { gap: 2, marginBottom: 16 },
-  kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-  label: { ...EYEBROW } as object,
-  title: { fontFamily: 'Flame-Regular', fontSize: 26, color: COLORS.beige, lineHeight: 30 },
+  title: {
+    fontFamily: 'Flame-Regular',
+    fontSize: 23,
+    lineHeight: 30,
+    color: PAPER_TEXT.primary,
+  },
+  titleWide: { fontSize: 30, lineHeight: 38 },
   blurb: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    color: INK_TEXT.faint,
     marginTop: 2,
-  } as object,
+    marginBottom: 12,
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 15,
+    lineHeight: 21,
+    color: PAPER_TEXT.muted,
+  },
 
   // paddingBottom carves headroom inside the scroller's clipped overflow so the
   // card drop-shadow isn't cut flat; the ScrollView's negative marginBottom
@@ -124,7 +101,7 @@ const c = StyleSheet.create({
   card: {
     width: CARD_W,
     height: CARD_H,
-    borderRadius: 12,
+    borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: COLORS.navy,
     flexShrink: 0,
@@ -135,6 +112,8 @@ const c = StyleSheet.create({
     transform: [{ translateY: -5 }],
     boxShadow: '0 18px 44px rgba(0,0,0,0.34)',
   } as object,
+  // A little over size: some of the paintings have a thin white border.
+  art: { ...StyleSheet.absoluteFill, transform: [{ scale: 1.08 }] },
   overlay: {
     position: 'absolute',
     top: 0,
@@ -156,17 +135,15 @@ const c = StyleSheet.create({
   bottom: { position: 'absolute', bottom: 11, left: 12, right: 12 },
   name: {
     fontFamily: 'Flame-Regular',
-    fontSize: 16,
-    lineHeight: 20, // ≥1.22× Flame floor
+    fontSize: 18,
+    lineHeight: 23, // ≥1.22× Flame floor
     color: COLORS.beige,
     textShadow: '0 1px 6px rgba(0,0,0,0.9)',
   } as object,
   feared: {
     fontFamily: 'Nunito_700Bold',
-    fontSize: 10,
-    color: '#E8543B',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    marginTop: 2,
-  } as object,
+    fontSize: 13,
+    lineHeight: 18,
+    color: INK_TEXT.muted,
+  },
 });
