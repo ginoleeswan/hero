@@ -9,7 +9,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Panel } from '../Panel';
 import { EmptyState, LoadFailed } from '../ui';
 import { SkRows } from '../skeletons';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
+import { paperInk, CC } from '../format';
 import {
   getReviewQueue,
   reviewContribution,
@@ -185,7 +186,7 @@ function ReviewRow({
     <View style={s.row}>
       <View style={s.rowHead}>
         <View style={[s.kindTag, { backgroundColor: KIND_COLOR[item.kind] + '1c' }]}>
-          <Text style={[s.kindTagText, { color: KIND_COLOR[item.kind] }]}>
+          <Text style={[s.kindTagText, { color: paperInk(KIND_COLOR[item.kind]) }]}>
             {KIND_LABEL[item.kind]}
             {item.kind === 'field' && item.target_field
               ? ` · ${fieldLabelOf(item.target_field)}`
@@ -216,7 +217,7 @@ function ReviewRow({
             value={reason}
             onChangeText={onReason}
             placeholder="Reason (optional, shown to the contributor)"
-            placeholderTextColor={COLORS.grey}
+            placeholderTextColor={CC.muted}
             style={s.input as object}
           />
           <View style={s.actions}>
@@ -248,7 +249,7 @@ function ReviewRow({
 
 const s = StyleSheet.create({
   wrap: { gap: 14 },
-  muted: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: COLORS.grey, paddingVertical: 8 },
+  muted: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: CC.muted, paddingVertical: 8 },
   err: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.red, marginBottom: 8 },
   row: {
     gap: 8,
@@ -268,19 +269,19 @@ const s = StyleSheet.create({
     textTransform: 'uppercase',
   },
   hero: { fontFamily: 'Flame-Regular', fontSize: 15, color: COLORS.black, flex: 1 },
-  meta: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey },
+  meta: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: CC.muted },
   diff: { gap: 4 },
   diffMeta: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
     letterSpacing: 0.3,
     textTransform: 'uppercase',
-    color: COLORS.grey,
+    color: CC.muted,
   },
   old: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 12,
-    color: COLORS.grey,
+    color: CC.muted,
     textDecorationLine: 'line-through',
   },
   new: { fontFamily: 'Nunito_400Regular', fontSize: 14, color: COLORS.black, lineHeight: 20 },
@@ -294,16 +295,16 @@ const s = StyleSheet.create({
   },
   chipText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
   chipAdded: { backgroundColor: COLORS.green + '22' } as object,
-  chipAddedText: { color: COLORS.green } as object,
+  chipAddedText: { color: ACCENT_INK.green } as object,
   chipRemoved: { backgroundColor: COLORS.red + '18' } as object,
   chipRemovedText: { color: COLORS.red, textDecorationLine: 'line-through' } as object,
   // Stat diff — old → new.
   statDiff: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  statOld: { fontFamily: 'Flame-Regular', fontSize: 20, color: COLORS.grey },
-  statArrow: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: COLORS.grey },
-  statNew: { fontFamily: 'Flame-Regular', fontSize: 22, color: COLORS.green },
+  statOld: { fontFamily: 'Flame-Regular', fontSize: 20, color: CC.muted },
+  statArrow: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: CC.muted },
+  statNew: { fontFamily: 'Flame-Regular', fontSize: 22, color: ACCENT_INK.green },
   report: { fontFamily: 'Nunito_400Regular', fontSize: 14, color: COLORS.red, lineHeight: 20 },
-  note: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey, fontStyle: 'italic' },
+  note: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted, fontStyle: 'italic' },
   input: {
     backgroundColor: '#fff',
     borderRadius: 8,

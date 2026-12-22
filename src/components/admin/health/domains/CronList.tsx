@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { InfoTip } from '../InfoTip';
 import { Button, IconButton, PillGroup, EmptyState } from '../ui';
 import { CADENCE, BATCHES, humanizeCron, cronHelp } from './pipelineHelpers';
@@ -188,7 +189,7 @@ const styles = StyleSheet.create({
   meta: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
   fail: {
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 10.5,
     letterSpacing: 0.5,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
   },
   editActions: { flexDirection: 'row', gap: 8, marginTop: 4 },

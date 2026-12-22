@@ -17,14 +17,14 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
 import { LABEL } from '../../../../design/type';
 import { Bento } from '../Bento';
 import { Panel } from '../Panel';
 import { SkRows } from '../skeletons';
 import { Button, EmptyState, Loaded, toLoad } from '../ui';
 import { InfoTip } from '../InfoTip';
-import { DENSITY, relTime } from '../format';
+import { CC, DENSITY, relTime } from '../format';
 import {
   getEventsHealth,
   setEventApproval,
@@ -277,20 +277,20 @@ const styles = StyleSheet.create({
   meta: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
-  warn: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.orange },
+  warn: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: ACCENT_INK.orange },
   liveTag: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
     letterSpacing: 0.6,
-    color: COLORS.green,
+    color: ACCENT_INK.green,
   },
   mutedTag: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
     letterSpacing: 0.6,
-    color: COLORS.grey,
+    color: CC.muted,
   },
 });

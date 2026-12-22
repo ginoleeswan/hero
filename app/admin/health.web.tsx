@@ -31,6 +31,7 @@ import { PipelinesDomain } from '../../src/components/admin/health/domains/Pipel
 import { BuildBoard } from '../../src/components/admin/health/BuildBoard';
 import { refreshFameScores } from '../../src/lib/db/build';
 import { countUnbrandedHeroes, type CoverageMetric } from '../../src/lib/db/catalogHealth';
+import type { VisitorGroup } from '../../src/lib/db/audience';
 import { InboxLane } from '../../src/components/admin/health/domains/InboxLane';
 import { AudienceLane } from '../../src/components/admin/health/domains/AudienceLane';
 import { PublishLane } from '../../src/components/admin/health/domains/PublishLane';
@@ -51,7 +52,7 @@ import {
 const noSubscription = () => () => {};
 
 /** The Catalog queue's filters, which mean nothing in another lane. */
-const NO_FILTERS = { metric: undefined, pub: undefined };
+const NO_FILTERS = { metric: undefined, pub: undefined, who: undefined };
 
 export default function AdminHealthScreen() {
   // Full-ink command centre: canvas and chrome both ink, declared together so the
@@ -86,7 +87,7 @@ export default function AdminHealthScreen() {
   // "Build ad links" → Publish › Promote, and back for results). It is only ever
   // a URL: kept as state it re-applied itself every time the lane was reopened.
   const jumpTo = useCallback(
-    (d: DomainKey, sub: string, filters: { metric?: CoverageMetric } = {}) => {
+    (d: DomainKey, sub: string, filters: { metric?: CoverageMetric; who?: VisitorGroup } = {}) => {
       router.setParams({ tab: d, sub, ...NO_FILTERS, ...filters } as Record<
         string,
         string | undefined
@@ -343,6 +344,7 @@ export default function AdminHealthScreen() {
               onOpenBuild={() => jumpTo('pipelines', 'enrich')}
               onOpenInbox={() => jumpTo('inbox', 'reports')}
               onOpenAudience={() => setDomain('audience')}
+              onOpenVisitors={(who) => jumpTo('audience', 'visitors', { who })}
               onOpenActivity={() => jumpTo('audience', 'activity')}
               onSnapshot={onSnapshot}
               snapshotting={busy === 'snapshot'}

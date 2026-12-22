@@ -3,7 +3,7 @@
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { useRouter } from 'expo-router';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { InfoTip } from '../InfoTip';
 import { CardGrid, HeroThumb, EmptyState, Loaded, type Load } from '../ui';
@@ -76,5 +76,5 @@ const styles = StyleSheet.create({
   },
   meta: { flex: 1, minWidth: 0, gap: 1 },
   name: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.orange },
+  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: ACCENT_INK.orange },
 });

@@ -2,14 +2,23 @@ import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
 import { HeroThumb } from '../atoms';
 import { Donut, BarRow } from '../charts';
 import { LoadFailed, PillGroup } from '../ui';
 import { SkBarList, SkBars, SkPanel, SkRows } from '../skeletons';
-import { pct, healthColor, METRICS, WORKLIST_LABEL, type MetricDef } from '../format';
+import {
+  CC,
+  DENSITY,
+  paperInk,
+  pct,
+  healthColor,
+  METRICS,
+  WORKLIST_LABEL,
+  type MetricDef,
+} from '../format';
 import {
   GAP_PAGE_SIZE,
   publisherLabel,
@@ -62,7 +71,7 @@ function CoverageRow({
             {def.label}
             {gap === 0 && <Text style={styles.covDone}> ✓</Text>}
           </Text>
-          <Text style={[styles.covPctNum, { color: def.tint }]}>{p}%</Text>
+          <Text style={[styles.covPctNum, { color: paperInk(def.tint) }]}>{p}%</Text>
         </View>
         <View style={styles.covTrack}>
           <Animated.View style={[styles.covFill, { width, backgroundColor: def.tint }]} />
@@ -98,7 +107,7 @@ function PublisherTable({
   const cell = (val: number) => (
     <View style={styles.pubCellPct}>
       <View style={[styles.heat, { backgroundColor: healthColor(val) + '22' }]}>
-        <Text style={[styles.heatText, { color: healthColor(val) }]}>{val}%</Text>
+        <Text style={[styles.heatText, { color: paperInk(healthColor(val)) }]}>{val}%</Text>
       </View>
     </View>
   );
@@ -139,7 +148,7 @@ function HeatPill({ label, val }: { label: string; val: number }) {
     <View style={styles.heatPill}>
       <Text style={styles.heatPillLabel}>{label}</Text>
       <View style={[styles.heatPillVal, { backgroundColor: c + '22' }]}>
-        <Text style={[styles.heatPillNum, { color: c }]}>{val}%</Text>
+        <Text style={[styles.heatPillNum, { color: paperInk(c) }]}>{val}%</Text>
       </View>
     </View>
   );
@@ -229,7 +238,7 @@ export function CatalogDomain({
         { label: 'Heroes', value: align.good, color: COLORS.green },
         { label: 'Villains', value: align.bad, color: COLORS.red },
         { label: 'Neutral', value: align.neutral, color: COLORS.yellow },
-        { label: 'Unknown', value: align.unknown, color: COLORS.grey },
+        { label: 'Unknown', value: align.unknown, color: CC.muted },
       ]
     : [];
   const histMax = dist ? Math.max(1, ...dist.power_hist.map((b) => b.n)) : 1;
@@ -392,15 +401,17 @@ export function CatalogDomain({
           </Panel>
         ) : (
           <Bento.Row narrow={narrow}>
-            <SkPanel style={styles.third}>
-              <SkBarList n={4} />
-            </SkPanel>
-            <SkPanel style={styles.third}>
-              <SkBars n={6} height={150} />
-            </SkPanel>
+            <View style={[styles.stack, narrow && styles.natural]}>
+              <SkPanel>
+                <SkBarList n={4} />
+              </SkPanel>
+              <SkPanel>
+                <SkBars n={6} height={150} />
+              </SkPanel>
+            </View>
             {narrow ? null : (
               <SkPanel style={styles.third}>
-                <SkBarList n={6} />
+                <SkBarList n={8} />
               </SkPanel>
             )}
           </Bento.Row>
@@ -408,79 +419,81 @@ export function CatalogDomain({
       ) : null}
       {sub === 'distributions' && dist && (
         <Bento.Row narrow={narrow}>
-          {/* Alignment */}
-          <Panel title="Alignment" hint="Heroes against villains" style={styles.third}>
-            {narrow ? (
-              <View style={styles.barList}>
-                {alignment.map((s) => (
-                  <BarRow
-                    key={s.label}
-                    label={s.label}
-                    value={s.value}
-                    max={alignTotal}
-                    color={s.color}
-                  />
-                ))}
-              </View>
-            ) : (
-              <View style={styles.donutWrap}>
-                <Donut total={alignTotal} segments={alignment} />
-                <View style={styles.legend}>
+          <View style={[styles.stack, narrow && styles.natural]}>
+            {/* Alignment */}
+            <Panel title="Alignment" hint="Heroes against villains">
+              {narrow ? (
+                <View style={styles.barList}>
                   {alignment.map((s) => (
-                    <View key={s.label} style={styles.legendRow}>
-                      <View style={[styles.legendDot, { backgroundColor: s.color }]} />
-                      <Text style={styles.legendLabel}>{s.label}</Text>
-                      <Text style={styles.legendVal}>{s.value.toLocaleString()}</Text>
+                    <BarRow
+                      key={s.label}
+                      label={s.label}
+                      value={s.value}
+                      max={alignTotal}
+                      color={s.color}
+                    />
+                  ))}
+                </View>
+              ) : (
+                <View style={styles.donutWrap}>
+                  <Donut total={alignTotal} segments={alignment} />
+                  <View style={styles.legend}>
+                    {alignment.map((s) => (
+                      <View key={s.label} style={styles.legendRow}>
+                        <View style={[styles.legendDot, { backgroundColor: s.color }]} />
+                        <Text style={styles.legendLabel}>{s.label}</Text>
+                        <Text style={styles.legendVal}>{s.value.toLocaleString()}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </Panel>
+
+            {/* Power distribution */}
+            <Panel
+              title="Power distribution"
+              hint="Characters by total powerstats, out of 600"
+              style={styles.power}
+            >
+              {narrow ? (
+                <View style={styles.barList}>
+                  {dist.power_hist.map((b) => (
+                    <BarRow
+                      key={b.label}
+                      label={b.label}
+                      value={b.n}
+                      max={histMax}
+                      color={COLORS.orange}
+                    />
+                  ))}
+                </View>
+              ) : (
+                <View style={styles.histRow}>
+                  {dist.power_hist.map((b) => (
+                    <View key={b.label} style={styles.histCol}>
+                      <Text style={styles.histN}>{b.n}</Text>
+                      <View style={styles.histTrack}>
+                        <View
+                          style={[
+                            styles.histBar,
+                            { height: `${Math.round((b.n / histMax) * 100)}%` },
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.histLabel}>{b.label}</Text>
                     </View>
                   ))}
                 </View>
-              </View>
-            )}
-          </Panel>
-
-          {/* Power distribution */}
-          <Panel
-            title="Power distribution"
-            hint="Characters by total powerstats, out of 600"
-            style={styles.third}
-          >
-            {narrow ? (
-              <View style={styles.barList}>
-                {dist.power_hist.map((b) => (
-                  <BarRow
-                    key={b.label}
-                    label={b.label}
-                    value={b.n}
-                    max={histMax}
-                    color={COLORS.orange}
-                  />
-                ))}
-              </View>
-            ) : (
-              <View style={styles.histRow}>
-                {dist.power_hist.map((b) => (
-                  <View key={b.label} style={styles.histCol}>
-                    <Text style={styles.histN}>{b.n}</Text>
-                    <View style={styles.histTrack}>
-                      <View
-                        style={[
-                          styles.histBar,
-                          { height: `${Math.round((b.n / histMax) * 100)}%` },
-                        ]}
-                      />
-                    </View>
-                    <Text style={styles.histLabel}>{b.label}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </Panel>
+              )}
+            </Panel>
+          </View>
 
           {/* Largest publishers — redundant with Coverage-by-publisher on mobile */}
           {!narrow && h && (
             <Panel title="Largest publishers" hint="By number of characters" style={styles.third}>
               <View style={styles.barList}>
-                {h.byPublisher.slice(0, 6).map((p) => (
+                {h.byPublisher.slice(0, 8).map((p) => (
                   <BarRow
                     key={p.publisher}
                     label={publisherLabel(p.publisher)}
@@ -550,6 +563,9 @@ const styles = StyleSheet.create({
   publishers: { marginTop: 10, marginBottom: 12, alignSelf: 'flex-start' },
   updating: { opacity: 0.45 },
   third: { flex: 1 },
+  stack: { flex: 1.25, minWidth: 0, gap: DENSITY.gap },
+  natural: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  power: { flexGrow: 1 },
   // Coverage rows
   covRow: {
     flexDirection: 'row',
@@ -567,17 +583,17 @@ const styles = StyleSheet.create({
   covMain: { flex: 1, gap: 6 },
   covHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   covLabel: { fontFamily: 'Nunito_700Bold', fontSize: 15, color: COLORS.black },
-  covDone: { color: COLORS.green },
+  covDone: { color: ACCENT_INK.green },
   covPctNum: { fontFamily: 'Flame-Regular', fontSize: 20 },
   covTrack: { height: 9, borderRadius: 5, backgroundColor: '#efe6d6', overflow: 'hidden' },
   covFill: { height: 9, borderRadius: 5 },
   covFoot: { flexDirection: 'row', justifyContent: 'space-between' },
-  covBlurb: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey },
+  covBlurb: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted },
   covGap: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
 
   // Queue
   empty: { alignItems: 'center', gap: 10, paddingVertical: 36 },
-  emptyText: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: COLORS.grey },
+  emptyText: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: CC.muted },
 
   gapRow: {
     flexDirection: 'row',
@@ -607,7 +623,7 @@ const styles = StyleSheet.create({
     maxWidth: 160,
   },
   pubChipText: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.navy },
-  gapApps: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey },
+  gapApps: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted },
 
   pager: {
     flexDirection: 'row',
@@ -627,7 +643,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pageBtnOff: { opacity: 0.3 },
-  pageInfo: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.grey },
+  pageInfo: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: CC.muted },
 
   // Charts / distributions
   barList: { gap: 10, marginTop: 8 },
@@ -636,7 +652,7 @@ const styles = StyleSheet.create({
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   legendDot: { width: 10, height: 10, borderRadius: 10 },
   legendLabel: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black },
-  legendVal: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: COLORS.grey },
+  legendVal: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: CC.muted },
   histRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 10 },
   histCol: { flex: 1, alignItems: 'center', gap: 6 },
   histN: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
@@ -649,7 +665,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   histBar: { width: '100%', backgroundColor: COLORS.orange, borderRadius: 8 },
-  histLabel: { fontFamily: 'Nunito_400Regular', fontSize: 10, color: COLORS.grey },
+  histLabel: { fontFamily: 'Nunito_400Regular', fontSize: 10, color: CC.muted },
 
   // Publisher heatmap
   pubSplit: { flexDirection: 'row', gap: 28 },
@@ -664,7 +680,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   pubHeadText: {
-    color: COLORS.grey,
+    color: CC.muted,
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
     letterSpacing: 0.5,
@@ -677,7 +693,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.navy,
   },
-  pubCellPct: { width: 92, alignItems: 'flex-end' },
+  pubCellPct: { width: 82, alignItems: 'flex-end', textAlign: 'right' } as object,
   pubRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -699,7 +715,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
     letterSpacing: 0.4,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
   },
   heatPillVal: {
@@ -719,6 +735,6 @@ const styles = StyleSheet.create({
   },
   pubCardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pubCardName: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 15, color: COLORS.black },
-  pubCardCount: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.grey },
+  pubCardCount: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: CC.muted },
   pubCardHeats: { flexDirection: 'row', gap: 8 },
 });

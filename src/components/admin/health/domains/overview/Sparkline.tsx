@@ -2,7 +2,7 @@
 // the Overview's traffic pulse. Self-contained SVG, no axes (it's a glance, not
 // a chart); the emphasized last point is the "now".
 import { View } from 'react-native';
-import Svg, { Path, Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 export function Sparkline({
   values,
@@ -23,7 +23,7 @@ export function Sparkline({
   const max = Math.max(1, ...values);
   const min = Math.min(...values);
   const span = Math.max(1, max - min);
-  const pad = 3;
+  const pad = 5;
   const w = width - pad * 2;
   const h = height - pad * 2;
   const pts = values.map((v, i) => {
@@ -57,8 +57,16 @@ export function Sparkline({
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
       />
-      <Circle cx={ex} cy={ey} r={3.2} fill={color} />
+      {/* A zero-length round stroke: a <Circle> is stretched with the drawing. */}
+      <Path
+        d={`M${ex} ${ey} h0.01`}
+        stroke={color}
+        strokeWidth={8}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
     </Svg>
   );
 }

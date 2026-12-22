@@ -11,6 +11,7 @@ import { Panel } from '../Panel';
 import { EmptyState, LoadFailed, PillGroup } from '../ui';
 import { SkRows } from '../skeletons';
 import { COLORS } from '../../../../constants/colors';
+import { paperInk, CC } from '../format';
 import {
   fetchReportsQueue,
   resolveReport,
@@ -113,7 +114,7 @@ export function ReportsDomain() {
             }
           />
         ) : (
-          <View style={{ gap: 10 }}>
+          <View style={s.grid}>
             {rows.map((r) => (
               <ReportRowView
                 key={r.id}
@@ -152,7 +153,7 @@ function ReportRowView({
           <Text style={s.hero}>{r.hero_name}</Text>
         </Pressable>
         <View style={[s.badge, { backgroundColor: TARGET_COLOR[r.target_type] + '22' }]}>
-          <Text style={[s.badgeText, { color: TARGET_COLOR[r.target_type] }]}>
+          <Text style={[s.badgeText, { color: paperInk(TARGET_COLOR[r.target_type]) }]}>
             {TARGET_LABEL[r.target_type]}
           </Text>
         </View>
@@ -227,7 +228,13 @@ function ReportRowView({
 const s = StyleSheet.create({
   wrap: { gap: 12 },
   err: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.red, marginBottom: 8 },
-  row: { backgroundColor: '#fff', borderRadius: 12, padding: 12, gap: 6 },
+  // Two to a row where they fit; a lone last one keeps its half.
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 420px), 1fr))',
+    gap: 10,
+  } as object,
+  row: { backgroundColor: '#fff', borderRadius: 12, padding: 14, gap: 6 },
   rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hero: { fontFamily: 'Flame-Regular', fontSize: 16, color: COLORS.navy },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
@@ -250,11 +257,12 @@ const s = StyleSheet.create({
   thumbLabel: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 9,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
   },
-  meta: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  meta: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted },
+  // Along the bottom, so they line up across a row.
+  actions: { flexDirection: 'row', gap: 8, marginTop: 'auto', paddingTop: 6 },
   action: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20 },
   resolve: { backgroundColor: COLORS.green },
   resolveText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: '#fff' },
@@ -281,14 +289,14 @@ const s = StyleSheet.create({
   takeState: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   resolved: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 12,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'capitalize',
   },
 });

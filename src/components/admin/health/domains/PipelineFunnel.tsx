@@ -5,6 +5,7 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { COLORS } from '../../../../constants/colors';
+import { paperInk, CC } from '../format';
 import { InfoTip } from '../InfoTip';
 import { Button } from '../ui';
 import { pctOf, type Stage } from './pipelineHelpers';
@@ -51,7 +52,7 @@ function FunnelStage({
             {(s.notes ?? []).map((note, i) => (
               <Text
                 key={i}
-                style={[styles.stuck, { color: note.tone }]}
+                style={[styles.stuck, { color: paperInk(note.tone) }]}
               >{`  ·  ${note.label}`}</Text>
             ))}
           </Text>
@@ -129,12 +130,12 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
     fontVariant: ['tabular-nums'],
   },
-  countDim: { fontFamily: 'Nunito_400Regular', color: COLORS.grey },
+  countDim: { fontFamily: 'Nunito_400Regular', color: CC.muted },
   track: { height: 7, borderRadius: 4, backgroundColor: '#efe6d6', overflow: 'hidden' },
   fill: { height: 7, borderRadius: 4, backgroundColor: COLORS.orange },
   fillWarn: { backgroundColor: COLORS.red },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
-  meta: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
+  meta: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted },
   metaStrong: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11.5,

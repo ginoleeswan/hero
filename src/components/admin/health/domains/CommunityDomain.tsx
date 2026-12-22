@@ -8,12 +8,12 @@ import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
 import { HeroThumb, StatTile, EmptyState, Chip, LoadFailed, Well } from '../ui';
 import { CommunitySkeleton, SkRows, SkTiles } from '../skeletons';
-import { relTime, withAlpha } from '../format';
+import { paperInk, CC, relTime, withAlpha } from '../format';
 import { fetchMemberDetail } from '../../../../lib/db/community';
 import type {
   CommunityOverview,
@@ -205,7 +205,7 @@ function ContribRow({ rank, c, max }: { rank: number; c: Contributor; max: numbe
             {c.displayName ?? 'Anonymous'}
           </Text>
           {c.level && c.level !== 'new' ? (
-            <Text style={[s.lLevel, { color: tint }]}>{c.level}</Text>
+            <Text style={[s.lLevel, { color: paperInk(tint) }]}>{c.level}</Text>
           ) : null}
           <Text style={s.lCount}>
             {c.approved.toLocaleString()}
@@ -291,9 +291,8 @@ function ActivityRow({ item, onPress }: { item: ActivityItem; onPress: () => voi
   );
 }
 
-// Named-user presence: who's signed in and active right now. The anonymous
-// "active visitors" line is a deliberate placeholder until Phase 3's page_views
-// table lands (anon traffic isn't tracked yet).
+// Members seen in the last five minutes, each counted once however many devices
+// they use. "Visitors now" adds guests.
 function OnlineNow({ online }: { online: PresenceSummary }) {
   return (
     <Panel title="Online now" hint="Signed-in members · last 5 min" style={s.flex1}>
@@ -330,7 +329,7 @@ function OnlineNow({ online }: { online: PresenceSummary }) {
         ))
       )}
       <Text style={s.anonNote}>
-        “Visitors now” counts anonymous + signed-in sessions — see Traffic for detail.
+        A member counts once. “Visitors now” also counts guests. Traffic says who they were.
       </Text>
     </Panel>
   );
@@ -340,7 +339,7 @@ function OnlineNow({ online }: { online: PresenceSummary }) {
 function MiniStat({ icon, n }: { icon: keyof typeof Ionicons.glyphMap; n: number }) {
   return (
     <View style={s.miniStat}>
-      <Ionicons name={icon} size={12} color={COLORS.grey} />
+      <Ionicons name={icon} size={12} color={CC.muted} />
       <Text style={s.miniStatNum}>{n.toLocaleString()}</Text>
     </View>
   );
@@ -466,7 +465,7 @@ function MemberRow({ m, onHero }: { m: Member; onHero: (id: string) => void }) {
         <Ionicons
           name={open ? 'chevron-up' : 'chevron-down'}
           size={16}
-          color={COLORS.grey}
+          color={CC.muted}
           style={s.chev}
         />
       </Pressable>
@@ -526,7 +525,7 @@ export function CommunityDomain({
     return (
       <Panel title="Community">
         <View style={s.locked}>
-          <Ionicons name="lock-closed-outline" size={26} color={COLORS.grey} />
+          <Ionicons name="lock-closed-outline" size={26} color={CC.muted} />
           <Text style={s.lockedText}>
             Community analytics are admin-only, or no engagement data is available yet.
           </Text>
@@ -544,12 +543,38 @@ export function CommunityDomain({
         {/* Headline stats */}
         <Panel title="Community" hint="Engagement across the catalogue" style={s.flex15}>
           <View style={s.tiles}>
-            <StatTile label="Members" value={t.members.toLocaleString()} tint={COLORS.navy} />
-            <StatTile label="Favourites" value={t.favourites.toLocaleString()} tint={COLORS.red} />
-            <StatTile label="Views" value={t.views.toLocaleString()} tint={COLORS.blue} />
-            <StatTile label="Compares" value={t.compares.toLocaleString()} tint={COLORS.orange} />
-            <StatTile label="Votes" value={t.votes.toLocaleString()} tint={COLORS.gold} />
             <StatTile
+              style={s.third}
+              label="Members"
+              value={t.members.toLocaleString()}
+              tint={COLORS.navy}
+            />
+            <StatTile
+              style={s.third}
+              label="Favourites"
+              value={t.favourites.toLocaleString()}
+              tint={COLORS.red}
+            />
+            <StatTile
+              style={s.third}
+              label="Views"
+              value={t.views.toLocaleString()}
+              tint={COLORS.blue}
+            />
+            <StatTile
+              style={s.third}
+              label="Compares"
+              value={t.compares.toLocaleString()}
+              tint={COLORS.orange}
+            />
+            <StatTile
+              style={s.third}
+              label="Votes"
+              value={t.votes.toLocaleString()}
+              tint={COLORS.gold}
+            />
+            <StatTile
+              style={s.third}
               label="Contributions"
               value={t.contributions.toLocaleString()}
               tint={COLORS.green}
@@ -681,6 +706,8 @@ const s = StyleSheet.create({
   cols: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   stackCols: { flexDirection: 'column', gap: 10 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Six tiles as two rows of three, never five and one.
+  third: { flexBasis: '30%' },
   // Compact ranked leaderboard / contributor row
   lRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 6 },
   lRank: {
@@ -688,7 +715,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
     fontFamily: 'Flame-Regular',
     fontSize: 13,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
   lInfo: { flex: 1, minWidth: 0, gap: 4 },
@@ -700,7 +727,7 @@ const s = StyleSheet.create({
     fontSize: 12.5,
     color: COLORS.black,
   },
-  lWin: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.green },
+  lWin: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: ACCENT_INK.green },
   lLevel: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 10.5,
@@ -732,11 +759,11 @@ const s = StyleSheet.create({
   mixTitle: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
   },
-  mixSub: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.blue },
+  mixSub: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: ACCENT_INK.blue },
   mixTrack: {
     flexDirection: 'row',
     height: 12,
@@ -753,7 +780,7 @@ const s = StyleSheet.create({
   mixLegVal: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11.5,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
   // Insight strip
@@ -772,9 +799,14 @@ const s = StyleSheet.create({
   onlineHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 28, marginBottom: 10 },
   onlineBig: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 10, height: 10, borderRadius: 999, backgroundColor: COLORS.green },
-  onlineCount: { fontFamily: 'Flame-Regular', fontSize: 38, color: COLORS.green, lineHeight: 40 },
+  onlineCount: {
+    fontFamily: 'Flame-Regular',
+    fontSize: 38,
+    color: ACCENT_INK.green,
+    lineHeight: 40,
+  },
   onlineSub: { fontFamily: 'Flame-Regular', fontSize: 22, color: COLORS.navy, lineHeight: 24 },
-  onlineSubLabel: { fontFamily: 'Nunito_700Bold', fontSize: 10, color: COLORS.grey },
+  onlineSubLabel: { fontFamily: 'Nunito_700Bold', fontSize: 10, color: CC.muted },
   liveRing: {
     position: 'absolute',
     top: -3,
@@ -803,11 +835,11 @@ const s = StyleSheet.create({
     paddingBottom: 10,
     paddingRight: 4,
   },
-  detailMeta: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
+  detailMeta: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted },
   detailLabel: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
     marginBottom: 4,
@@ -818,15 +850,15 @@ const s = StyleSheet.create({
   anonNote: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     fontStyle: 'italic',
     marginTop: 10,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 5 },
   rowInfo: { flex: 1, gap: 1, minWidth: 0 },
   rowName: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black },
-  rowSub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey },
-  rowUnit: { fontFamily: 'Nunito_700Bold', fontSize: 10, color: COLORS.grey },
+  rowSub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: CC.muted },
+  rowUnit: { fontFamily: 'Nunito_700Bold', fontSize: 10, color: CC.muted },
   // Activity feed
   actRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 5 },
   actIcon: {
@@ -837,8 +869,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   actText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black },
-  actVerb: { fontFamily: 'Nunito_400Regular', color: COLORS.grey },
-  actTime: { fontFamily: 'Nunito_700Bold', fontSize: 10.5, color: COLORS.grey },
+  actVerb: { fontFamily: 'Nunito_400Regular', color: CC.muted },
+  actTime: { fontFamily: 'Nunito_700Bold', fontSize: 10.5, color: CC.muted },
   // "Open review" action + pending badge
   mini: {
     flexDirection: 'row',
@@ -864,7 +896,7 @@ const s = StyleSheet.create({
   lockedText: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 13,
-    color: COLORS.grey,
+    color: CC.muted,
     textAlign: 'center',
     maxWidth: 360,
   },

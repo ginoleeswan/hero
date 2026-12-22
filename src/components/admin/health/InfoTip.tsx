@@ -7,6 +7,7 @@ import { View, Pressable, StyleSheet, Platform } from 'react-native';
 import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/colors';
+import { CC } from './format';
 
 const BUBBLE_W = 240;
 
@@ -55,7 +56,7 @@ export function InfoTip({ text, size = 14 }: { text: string; size?: number }) {
         accessibilityLabel={text}
         style={styles.trigger}
       >
-        <Ionicons name="help-circle-outline" size={size} color={COLORS.grey} />
+        <Ionicons name="help-circle-outline" size={size} color={CC.muted} />
       </Pressable>
       {bubble && portal ? portal(bubble, document.body) : bubble}
     </>

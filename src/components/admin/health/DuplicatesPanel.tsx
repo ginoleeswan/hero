@@ -8,7 +8,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { View, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../constants/colors';
+import { CC } from './format';
 import { Panel } from './Panel';
 import { InfoTip } from './InfoTip';
 import { HeroThumb } from './atoms';
@@ -191,13 +192,13 @@ const styles = StyleSheet.create({
   sub: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11.5,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
   keepTag: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.green,
+    color: ACCENT_INK.green,
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
@@ -208,8 +209,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.orange + '1a',
   },
   sepBtnOn: { backgroundColor: '#efe6d6' },
-  sepText: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.orange },
-  sepTextOn: { color: COLORS.grey },
+  sepText: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: ACCENT_INK.orange },
+  sepTextOn: { color: CC.muted },
   mergeBtn: {
     flexDirection: 'row',
     alignItems: 'center',

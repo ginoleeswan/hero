@@ -44,6 +44,8 @@ either — DB access goes through `src/lib/db/`.
   user returns to the page they were acting on; native uses ID-token sign-in.
   OAuth metadata is merged into `user_profiles` (`syncGoogleProfile` /
   `syncAppleProfile` — Apple only returns the name on the *first* sign-in).
+  Google's name only fills a gap: this runs at every sign-in, and a name the
+  member chose wins.
 - `deleteAccount` calls the `delete-user` edge function
   (`supabase/functions/delete-user/`) with the user's own token, then signs
   out. The UI lives in `/settings` (`app/settings.tsx` + `.web.tsx`).
@@ -86,6 +88,18 @@ email/password; Google (hidden in Expo Go — `login.tsx` checks
 | Owner-scoped RLS | Per-user rows | `user_favourites`, `user_profiles`, `push_subscriptions` |
 | Inline `is_admin` check inside the RPC | Admin surfaces | every `admin_*` RPC checks `user_profiles.is_admin` against `auth.uid()` |
 | Owner-scoped RLS, no update policy | A write with no mutable state | `blocked_users` — select/insert/delete all scoped `blocker_id = (select auth.uid())`; unblocking is a delete, so there is nothing to update, and nobody can read whose block list they are on |
+
+**A row rule does not limit columns.** `user_profiles` once let a member insert
+their own row with any column, `is_admin` included, and nothing creates that row
+at sign-up — so anybody could have signed up as an admin. Members now hold
+column grants for `id`, `display_name`, `avatar_url` and `cover_url` only
+(`20261222213450_lock_down_who_may_do_what.sql`). A new column on that table is
+read-only to its owner until a migration grants it.
+
+**New tables and functions start closed.** Since the same migration, a table
+created in `public` can be read but not written by `anon` and `authenticated`,
+and a function can be called by neither. Grant what is needed in the migration
+that creates it. "permission denied" on something new means the grant is missing.
 
 **Blocking is account-only — unlike matchup votes.** `blockUser` /
 `unblockUser` / `getBlockedUsers` (`src/lib/db/blocks.ts`) require a session;

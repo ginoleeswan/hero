@@ -8,7 +8,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bento } from '../Bento';
 import { Panel } from '../Panel';
 import { SkRows } from '../skeletons';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { LABEL } from '../../../../design/type';
 import { Button, HeroPicker, HeroThumb, Loaded, toLoad } from '../ui';
 import type { HeroSearchResult } from '../../../../lib/db/heroes';
@@ -131,7 +132,7 @@ export function DebatePickerPanel() {
             value={date}
             onChangeText={setDate}
             placeholder="YYYY-MM-DD"
-            placeholderTextColor={COLORS.grey}
+            placeholderTextColor={CC.muted}
             style={s.input as object}
           />
         </View>
@@ -145,7 +146,7 @@ export function DebatePickerPanel() {
             value={hook}
             onChangeText={setHook}
             placeholder="A rivalry decades in the making."
-            placeholderTextColor={COLORS.grey}
+            placeholderTextColor={CC.muted}
             style={s.input as object}
           />
         </View>
@@ -193,7 +194,7 @@ const s = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1,
     textTransform: 'uppercase',
-    color: COLORS.grey,
+    color: CC.muted,
   },
   input: {
     backgroundColor: '#f5efe3',
@@ -206,9 +207,9 @@ const s = StyleSheet.create({
     fontSize: 13,
     color: COLORS.black,
   } as object,
-  msg: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.green, marginTop: 10 },
+  msg: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: ACCENT_INK.green, marginTop: 10 },
   msgError: { color: COLORS.red } as object,
-  replacing: { ...LABEL.regular, color: COLORS.grey, marginTop: 12 },
+  replacing: { ...LABEL.regular, color: CC.muted, marginTop: 12 },
   save: { alignSelf: 'flex-start', marginTop: 16 },
   panel: { flex: 1 },
   day: {
@@ -225,5 +226,5 @@ const s = StyleSheet.create({
   dayName: { width: 86, ...LABEL.md, color: COLORS.navy },
   pair: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   pairText: { flex: 1, minWidth: 0, ...LABEL.md, color: COLORS.black },
-  auto: { ...LABEL.regular, color: COLORS.grey },
+  auto: { ...LABEL.regular, color: CC.muted },
 });

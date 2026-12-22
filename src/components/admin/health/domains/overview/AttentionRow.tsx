@@ -4,6 +4,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../../constants/colors';
+import { paperInk } from '../../format';
 
 export function AttentionRow({
   icon,
@@ -21,7 +22,7 @@ export function AttentionRow({
   return (
     <Pressable onPress={onPress} style={styles.row}>
       <View style={[styles.icon, { backgroundColor: tint + '1a' }]}>
-        <Ionicons name={icon} size={15} color={tint} />
+        <Ionicons name={icon} size={15} color={paperInk(tint)} />
       </View>
       <Text style={styles.count}>{count}</Text>
       <Text style={styles.label} numberOfLines={1}>
@@ -40,7 +41,10 @@ const styles = StyleSheet.create({
     fontFamily: 'Flame-Regular',
     fontSize: 18,
     color: COLORS.black,
-    minWidth: 30,
+    // One column, so the words line up under each other.
+    width: 54,
+    textAlign: 'right',
+    lineHeight: 23,
     fontVariant: ['tabular-nums'],
   },
   label: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.navy },

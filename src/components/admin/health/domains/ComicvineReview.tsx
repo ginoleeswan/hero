@@ -10,7 +10,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { View, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { Panel } from '../Panel';
 import { InfoTip } from '../InfoTip';
 import { HeroThumb, LoadFailed, LoadMore } from '../ui';
@@ -258,9 +259,9 @@ function CollisionRow({
           style={[styles.noneBtn, !!busy && styles.dim]}
         >
           {busy === `unmatched-${hero.id}` ? (
-            <ActivityIndicator size="small" color={COLORS.grey} />
+            <ActivityIndicator size="small" color={CC.muted} />
           ) : (
-            <Ionicons name="close-circle-outline" size={14} color={COLORS.grey} />
+            <Ionicons name="close-circle-outline" size={14} color={CC.muted} />
           )}
           <Text style={styles.noneText}>Not on ComicVine</Text>
         </Pressable>
@@ -270,7 +271,7 @@ function CollisionRow({
             onChangeText={setManual}
             accessibilityLabel={`ComicVine id for ${hero.name}`}
             placeholder="CV id…"
-            placeholderTextColor={COLORS.grey}
+            placeholderTextColor={CC.muted}
             keyboardType="number-pad"
             style={[styles.manualInput, { outlineStyle: 'none' }] as object}
           />
@@ -297,11 +298,11 @@ const styles = StyleSheet.create({
   allClearSub: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 12,
-    color: COLORS.grey,
+    color: CC.muted,
     lineHeight: 17,
     maxWidth: 520,
   },
-  retry: { fontFamily: 'Nunito_700Bold', color: COLORS.orange },
+  retry: { fontFamily: 'Nunito_700Bold', color: ACCENT_INK.orange },
   list: { gap: 4 },
   dim: { opacity: 0.4 },
   heroRow: {
@@ -313,8 +314,8 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 9, minWidth: 0 },
   meta: { flex: 1, minWidth: 0 },
   name: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: COLORS.black },
-  pub: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
-  noneFound: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey },
+  pub: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted },
+  noneFound: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted },
   candidates: { gap: 5 },
   cand: {
     flexDirection: 'row',
@@ -330,17 +331,17 @@ const styles = StyleSheet.create({
   candAgrees: { borderColor: COLORS.green, backgroundColor: 'rgba(74,153,110,0.08)' },
   candText: { flex: 1, minWidth: 0, gap: 1 },
   candName: { fontFamily: 'Nunito_700Bold', fontSize: 12.5, color: COLORS.navy },
-  matchTag: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.green },
+  matchTag: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: ACCENT_INK.green },
   candSub: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
-  candDeck: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey, lineHeight: 14 },
+  candDeck: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: CC.muted, lineHeight: 14 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3, flexWrap: 'wrap' },
   noneBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5 },
-  noneText: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: COLORS.grey },
+  noneText: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: CC.muted },
   manualBox: {
     flexDirection: 'row',
     alignItems: 'stretch',

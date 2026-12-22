@@ -5,13 +5,22 @@ import { Text } from '../../ui/Text';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../constants/colors';
 import {
   getRunHeroes,
   type EnrichmentRun,
   type RunHistoryPage,
 } from '../../../lib/db/catalogHealth';
-import { relTime, runStatusColor, runSourceChip, runTypeLabel, dayKey, dayLabel } from './format';
+import {
+  paperInk,
+  CC,
+  relTime,
+  runStatusColor,
+  runSourceChip,
+  runTypeLabel,
+  dayKey,
+  dayLabel,
+} from './format';
 import { Chip, StatTile, LoadMore, EmptyState, LoadFailed, Loaded, type Load } from './ui';
 import { SkRows, SkTiles } from './skeletons';
 
@@ -66,7 +75,7 @@ function RunRow({ run, narrow }: { run: EnrichmentRun; narrow: boolean }) {
 function RunStat({ label, value, tint }: { label: string; value: string; tint: string }) {
   return (
     <View style={styles.runStatCell}>
-      <Text style={[styles.runStatValue, { color: tint }]}>{value}</Text>
+      <Text style={[styles.runStatValue, { color: paperInk(tint) }]}>{value}</Text>
       <Text style={styles.runStatLabel}>{label}</Text>
     </View>
   );
@@ -81,11 +90,7 @@ function RunItem({ run: r, narrow, open }: { run: EnrichmentRun; narrow: boolean
     return (
       <View style={styles.runCard}>
         <View style={styles.runCardHead}>
-          <Ionicons
-            name={open ? 'chevron-down' : 'chevron-forward'}
-            size={14}
-            color={COLORS.grey}
-          />
+          <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={14} color={CC.muted} />
           <Text style={styles.runCardType} numberOfLines={1}>
             {runTypeLabel(r.run_type)}
           </Text>
@@ -124,7 +129,7 @@ function RunItem({ run: r, narrow, open }: { run: EnrichmentRun; narrow: boolean
   return (
     <View style={styles.runRow}>
       <View style={styles.runWhen}>
-        <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={13} color={COLORS.grey} />
+        <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={13} color={CC.muted} />
         <Text style={styles.runWhenText}>{relTime(r.created_at)}</Text>
       </View>
       <Text style={styles.runType} numberOfLines={1}>
@@ -136,11 +141,11 @@ function RunItem({ run: r, narrow, open }: { run: EnrichmentRun; narrow: boolean
       <View style={styles.runBy}>
         <Chip bg={src.bg} fg={src.fg} text={r.triggered_by} />
       </View>
-      <Text style={[styles.runStat, { color: COLORS.green }]}>{r.done}</Text>
-      <Text style={[styles.runStat, { color: r.failed ? COLORS.red : COLORS.grey }]}>
+      <Text style={[styles.runStat, { color: ACCENT_INK.green }]}>{r.done}</Text>
+      <Text style={[styles.runStat, { color: paperInk(r.failed ? COLORS.red : COLORS.grey) }]}>
         {r.failed}
       </Text>
-      <Text style={[styles.runStat, { color: r.retry ? COLORS.yellow : COLORS.grey }]}>
+      <Text style={[styles.runStat, { color: paperInk(r.retry ? COLORS.yellow : COLORS.grey) }]}>
         {r.retry}
       </Text>
       <Text style={[styles.runStat, { color: COLORS.navy }]}>
@@ -248,6 +253,21 @@ function RunList({
         />
       </View>
 
+      {/* One head for every day, kept in view while the days scroll under it. */}
+      {!narrow && (
+        <View style={styles.runHeadRow}>
+          <Text style={[styles.runWhen, styles.runHeadText]}>When</Text>
+          <Text style={[styles.runType, styles.runHeadText]}>Pipeline</Text>
+          <Text style={[styles.runStatusCol, styles.runHeadText]}>State</Text>
+          <Text style={[styles.runBy, styles.runHeadText]}>Source</Text>
+          <Text style={[styles.runStat, styles.runHeadText]}>Done</Text>
+          <Text style={[styles.runStat, styles.runHeadText]}>Failed</Text>
+          <Text style={[styles.runStat, styles.runHeadText]}>Retry</Text>
+          <Text style={[styles.runStat, styles.runHeadText]}>Left</Text>
+          <Text style={[styles.runDur, styles.runHeadText]}>Took</Text>
+        </View>
+      )}
+
       {groups.map((g) => (
         <View key={g.key} style={styles.dayGroup}>
           <View style={styles.dayHead}>
@@ -257,19 +277,6 @@ function RunList({
               enriched
             </Text>
           </View>
-          {!narrow && (
-            <View style={styles.runHeadRow}>
-              <Text style={[styles.runWhen, styles.runHeadText]}>When</Text>
-              <Text style={[styles.runType, styles.runHeadText]}>Pipeline</Text>
-              <Text style={[styles.runStatusCol, styles.runHeadText]}>State</Text>
-              <Text style={[styles.runBy, styles.runHeadText]}>Source</Text>
-              <Text style={[styles.runStat, styles.runHeadText]}>Done</Text>
-              <Text style={[styles.runStat, styles.runHeadText]}>Failed</Text>
-              <Text style={[styles.runStat, styles.runHeadText]}>Retry</Text>
-              <Text style={[styles.runStat, styles.runHeadText]}>Left</Text>
-              <Text style={[styles.runDur, styles.runHeadText]}>Took</Text>
-            </View>
-          )}
           <View style={narrow ? styles.runCards : undefined}>
             {g.runs.map((r) => (
               <RunRow key={r.id} run={r} narrow={narrow} />
@@ -306,19 +313,24 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(41,60,67,0.08)',
   },
   dayLabel: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black, letterSpacing: 0.3 },
-  daySub: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey },
+  daySub: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted },
 
   // Desktop table
   runHeadRow: {
+    position: 'sticky',
+    top: 0,
+    zIndex: 1,
+    backgroundColor: CC.cardBg,
+    paddingTop: 10,
     flexDirection: 'row',
     alignItems: 'center',
     paddingBottom: 9,
     borderBottomWidth: 1,
     borderBottomColor: '#efe6d6',
     marginTop: 4,
-  },
+  } as object,
   runHeadText: {
-    color: COLORS.grey,
+    color: CC.muted,
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
     letterSpacing: 0.4,
@@ -332,7 +344,7 @@ const styles = StyleSheet.create({
   },
   runWhen: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   runWhenText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black },
-  runType: { flex: 1.3, fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.orange },
+  runType: { flex: 1.3, fontFamily: 'Nunito_700Bold', fontSize: 13, color: ACCENT_INK.orange },
   runStatusCol: { width: 96 },
   runBy: { width: 84 },
   runStat: { width: 58, textAlign: 'right', fontFamily: 'Nunito_700Bold', fontSize: 13 },
@@ -341,7 +353,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     fontFamily: 'Nunito_400Regular',
     fontSize: 13,
-    color: COLORS.grey,
+    color: CC.muted,
   },
 
   // Expandable per-run audit
@@ -357,7 +369,7 @@ const styles = StyleSheet.create({
   runHeroesHead: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -374,7 +386,7 @@ const styles = StyleSheet.create({
   runHeroesEmpty: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 12,
-    color: COLORS.grey,
+    color: CC.muted,
     marginVertical: 8,
     marginLeft: 4,
   },
@@ -390,12 +402,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   runCardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  runCardType: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.orange },
+  runCardType: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: ACCENT_INK.orange },
   runCardWhen: {
     marginLeft: 'auto',
     fontFamily: 'Nunito_700Bold',
     fontSize: 12,
-    color: COLORS.grey,
+    color: CC.muted,
   },
   runCardStats: { flexDirection: 'row', gap: 8 },
   runStatCell: { flex: 1, minWidth: 0, gap: 1 },
@@ -404,7 +416,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
     letterSpacing: 0.4,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
   },
 });

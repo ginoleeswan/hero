@@ -6,6 +6,7 @@ import { Text } from '../../ui/Text';
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/colors';
+import { CC } from './format';
 import { type Alert } from './AlertStack';
 
 export function NotificationBell({
@@ -124,12 +125,12 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
-    color: COLORS.grey,
+    color: CC.muted,
   },
   bellEmpty: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 13,
-    color: COLORS.grey,
+    color: CC.muted,
     paddingVertical: 4,
   },
   bellItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, paddingVertical: 5 },

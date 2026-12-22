@@ -11,6 +11,7 @@ import { Panel } from '../Panel';
 import { Button, EmptyState, Loaded, PillGroup, toLoad } from '../ui';
 import { SkRows } from '../skeletons';
 import { COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import {
   listCampaigns,
   upsertCampaign,
@@ -342,7 +343,7 @@ function Field({
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
-        placeholderTextColor={COLORS.grey}
+        placeholderTextColor={CC.muted}
         accessibilityLabel={label}
         style={s.input as object}
       />
@@ -363,7 +364,7 @@ const s = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1,
     textTransform: 'uppercase',
-    color: COLORS.grey,
+    color: CC.muted,
   },
   input: {
     backgroundColor: '#f5efe3',
@@ -388,6 +389,6 @@ const s = StyleSheet.create({
   },
   statusDot: { width: 9, height: 9, borderRadius: 5 },
   rowTitle: { fontFamily: 'Flame-Regular', fontSize: 15, color: COLORS.black },
-  rowMeta: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.grey },
-  rowSub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey, marginTop: 1 },
+  rowMeta: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: CC.muted },
+  rowSub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: CC.muted, marginTop: 1 },
 });

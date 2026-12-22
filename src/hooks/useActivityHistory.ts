@@ -39,8 +39,8 @@ export function useActivityHistory({
   });
 
   const pages = q.data?.pages ?? [];
-  // `null` from the first page means "not deployed / not admin" — the caller
-  // decides what to fall back to.
+  // `null` from the first page means "not an admin" — the caller decides what to
+  // fall back to.
   const unavailable = pages.length > 0 && pages[0] === null;
   const items: ActivityEvent[] = pages.flatMap((p) => p?.items ?? []);
 

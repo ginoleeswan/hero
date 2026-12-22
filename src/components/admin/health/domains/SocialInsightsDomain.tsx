@@ -14,6 +14,7 @@ import { Panel } from '../Panel';
 import { EmptyState, LoadFailed } from '../ui';
 import { SkBarList, SkPanel, SkTiles } from '../skeletons';
 import { COLORS, PAPER_TEXT } from '../../../../constants/colors';
+import { CC } from '../format';
 import {
   listSocialPosts,
   listPostResults,
@@ -571,7 +572,7 @@ const styles = StyleSheet.create({
     color: COLORS.navy,
     fontVariant: ['tabular-nums'],
   },
-  heroMiniLabel: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.grey },
+  heroMiniLabel: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: CC.muted },
   heroBestNarrow: { marginLeft: 0 },
   heroBest: {
     marginLeft: 'auto',

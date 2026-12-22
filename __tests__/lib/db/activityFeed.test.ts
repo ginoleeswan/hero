@@ -60,12 +60,10 @@ describe('fetchActivityFeed', () => {
     expect(page?.nextBefore).toBeNull();
   });
 
-  it('returns null for non-admins and on RPC errors', async () => {
+  it('returns null for non-admins and throws on RPC errors', async () => {
     mockRpc.mockResolvedValue({ data: { authorized: false }, error: null });
     expect(await fetchActivityFeed()).toBeNull();
-    mockRpc.mockResolvedValue({ data: null, error: { message: 'function does not exist' } });
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(await fetchActivityFeed()).toBeNull();
-    warn.mockRestore();
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'timeout' } });
+    await expect(fetchActivityFeed()).rejects.toThrow('timeout');
   });
 });

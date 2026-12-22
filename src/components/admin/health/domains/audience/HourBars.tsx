@@ -4,6 +4,7 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../../../../ui/Text';
 import { COLORS } from '../../../../../constants/colors';
+import { CC } from '../../format';
 
 export function HourBars({
   values,
@@ -58,7 +59,7 @@ const s = StyleSheet.create({
     flex: 1,
     fontFamily: 'Nunito_400Regular',
     fontSize: 9,
-    color: COLORS.grey,
+    color: CC.muted,
     textAlign: 'center',
   },
 });

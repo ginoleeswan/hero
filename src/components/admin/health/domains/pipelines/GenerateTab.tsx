@@ -8,6 +8,7 @@ import { DISPLAY, LABEL } from '../../../../../design/type';
 import type { GeminiSpend } from '../../../../../lib/db/catalogHealth';
 import { Bento } from '../../Bento';
 import {
+  CC,
   estCost,
   GEMINI_MONTHLY_BUDGET,
   PORTRAIT_COST_PER_ITEM,
@@ -204,7 +205,7 @@ const s = StyleSheet.create({
   job: { flex: 1 },
   jobLoading: { gap: 10 },
   count: { ...DISPLAY.lg, color: COLORS.black, fontVariant: ['tabular-nums'] },
-  countLabel: { ...LABEL.regular, color: COLORS.grey },
+  countLabel: { ...LABEL.regular, color: CC.muted },
   action: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 16 },
-  cost: { ...LABEL.regular, color: COLORS.grey },
+  cost: { ...LABEL.regular, color: CC.muted },
 });

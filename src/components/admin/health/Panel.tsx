@@ -113,5 +113,5 @@ const styles = StyleSheet.create({
   },
   headText: { flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: 1 },
   title: { ...DISPLAY.xs, color: COLORS.black },
-  hint: { fontFamily: 'Nunito_400Regular', fontSize: 12, lineHeight: 17, color: COLORS.grey },
+  hint: { fontFamily: 'Nunito_400Regular', fontSize: 12, lineHeight: 17, color: CC.muted },
 });
