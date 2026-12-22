@@ -10,8 +10,8 @@
 // this: they are everybody who was ever in an issue together, and put Thanos against
 // Daredevil before the Kingpin.
 //
-// Run it again after changing circles.txt, or after new cut-outs or notes on a pair.
-import { readFileSync, writeFileSync } from 'node:fs';
+// Run it again after changing circles.txt, or after new paintings or notes on a pair.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { format, resolveConfig } from 'prettier';
 
 const LISTS = 'scripts/landing/circles.txt';
@@ -24,6 +24,7 @@ const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const [figures, faces, cutouts] = ['game/figures', 'debate/faces', 'debate/cutouts'].map((f) =>
   json(`src/lib/${f}.json`),
 );
+const held = json('src/lib/landing/held.json');
 const stands = (id) => !!(figures[id] && faces[id] && cutouts[id]);
 
 async function get(path) {
@@ -132,8 +133,9 @@ for (const id of Object.keys(circles).sort((a, b) => fame(b) - fame(a) || (a < b
   const h = people.get(id);
   const real = h.full_name && h.full_name !== h.name && h.full_name.length > 2 ? h.full_name : '';
   const world = /Public Domain|Company-Licensed/.test(h.publisher) ? '' : (h.publisher ?? '');
-  // Whoever has a cut-out is drawn from that. The rest have a painting to be found.
-  const art = stands(id) ? '' : h.portrait_url.split('/image/upload/')[1];
+  // Nothing for a painting there is our own copy of, or one that is not to be shown.
+  const ours = held[id] || existsSync(`public/backup/painting/${id}.avif`);
+  const art = ours ? '' : h.portrait_url.split('/image/upload/')[1];
   const entry = [id, h.name.replace(/\s+/g, ' '), world, real, art];
   while (entry.at(-1) === '') entry.pop();
   who.push(entry);

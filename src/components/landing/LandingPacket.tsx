@@ -190,7 +190,7 @@ export function LandingPacket({
 const styles = StyleSheet.create({
   scene: {
     alignItems: 'center',
-    gap: 24,
+    gap: 20,
     paddingTop: 40,
     paddingBottom: 64,
     paddingHorizontal: 20,
@@ -199,8 +199,8 @@ const styles = StyleSheet.create({
   },
   sceneWide: { paddingTop: 88, paddingBottom: 104, gap: 28 },
   question: { flexDirection: 'row', alignItems: 'center', gap: 56 },
-  /** As tall for a clue as it is for what to do, so that nothing moves when there is one. */
-  words: { minHeight: 104, justifyContent: 'center', alignItems: 'center' },
+  /** Nearly as tall for what to do as it is for a clue, so that hardly anything moves for one. */
+  words: { minHeight: 84, justifyContent: 'center', alignItems: 'center' },
   told: { alignItems: 'center', gap: 10 },
   clue: {
     fontFamily: 'Flame-Regular',

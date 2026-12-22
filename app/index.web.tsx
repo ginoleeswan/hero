@@ -11,7 +11,7 @@ export default function Landing() {
     <>
       <PageHead
         title="Mythique — Every universe. Every icon."
-        description="Explore 34,000 characters from across all fiction, see how they are connected, and pit any two against each other."
+        description="Explore 48,000 characters from across all fiction, see how they are connected, and pit any two against each other."
         path="/"
       />
       <LandingPage />
