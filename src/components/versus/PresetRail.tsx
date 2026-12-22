@@ -29,7 +29,7 @@ export function PresetRail({ onPick, inset, tone = 'light' }: Props) {
           key={s.id}
           onPress={() => onPick(s.fighters.map((f) => f.id))}
           role="button"
-          aria-label={`Add the whole squad: ${s.name}`}
+          accessibilityLabel={`Add the whole squad: ${s.name}`}
           style={({ pressed }) => [
             styles.squad,
             dark ? styles.dark : styles.light,
