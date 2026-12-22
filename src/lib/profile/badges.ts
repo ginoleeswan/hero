@@ -127,7 +127,8 @@ export function computeBadges(input: BadgeInput, now: number = Date.now()): Badg
       icon: 'shield',
       art: 'shield',
       earned: !!topPublisher && favourites >= 5,
-      progress: { current: favourites, target: 5 },
+      // Five favourites with no clear side is not "5 of 5": counting stops helping.
+      progress: favourites < 5 ? { current: favourites, target: 5 } : undefined,
     },
   ];
 

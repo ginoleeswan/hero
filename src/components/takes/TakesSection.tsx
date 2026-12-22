@@ -1,15 +1,14 @@
 // src/components/takes/TakesSection.tsx — "The Debate": pick-a-side one-liner
-// takes on a matchup, shared verbatim between native and web (both compare
-// screens render it below the verdict/vote block). Reads/writes go through
+// takes on a matchup, shared verbatim between native and web (both fight pages
+// render it under the numbers). Reads/writes go through
 // useMatchupTakes; report/delete lives behind a small per-card overflow menu.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../ui/Text';
 import { useRouter, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, PAPER_TEXT, ORANGE_INK } from '../../constants/colors';
 import { useAuth } from '../../hooks/useAuth';
-import { useMatchupVote } from '../../hooks/useMatchupVote';
 import { useMatchupTakes } from '../../hooks/useMatchupTakes';
 import { ReportSheet } from '../report/ReportSheet';
 import { PaperCard } from '../ui/PaperCard';
@@ -26,6 +25,9 @@ export interface MatchupHeroLike {
 export interface TakesSectionProps {
   heroA: MatchupHeroLike;
   heroB: MatchupHeroLike;
+  /** Who the reader voted for, which is whose case they most likely want to make. */
+  votedFor: string | null;
+  wide?: boolean;
 }
 
 function sideOf(take: Take, heroA: MatchupHeroLike, heroB: MatchupHeroLike): 'a' | 'b' | null {
@@ -37,12 +39,10 @@ function sideOf(take: Take, heroA: MatchupHeroLike, heroB: MatchupHeroLike): 'a'
 function SideChip({
   label,
   active,
-  tint,
   onPress,
 }: {
   label: string;
   active: boolean;
-  tint: string;
   onPress: () => void;
 }) {
   return (
@@ -50,11 +50,7 @@ function SideChip({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Pick ${label}`}
-      style={({ pressed }) => [
-        s.chip,
-        active && { backgroundColor: tint, borderColor: tint },
-        pressed && s.pressed,
-      ]}
+      style={({ pressed }) => [s.chip, active && s.chipActive, pressed && s.pressed]}
     >
       <Text style={[s.chipText, active && s.chipTextActive]} numberOfLines={1}>
         {label}
@@ -174,17 +170,17 @@ function TakeCard({
   );
 }
 
-export function TakesSection({ heroA, heroB }: TakesSectionProps) {
+export function TakesSection({ heroA, heroB, votedFor, wide = false }: TakesSectionProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useAuth();
-  const { pickedId: votePickedId } = useMatchupVote(heroA.id, heroB.id);
   const { takes, myTake, submit, remove, agree, agreedIds, error, refetch } = useMatchupTakes(
     heroA.id,
     heroB.id,
   );
 
-  const [pick, setPick] = useState<string | null>(null);
+  const [chosen, setPick] = useState<string | null>(null);
+  const pick = chosen ?? votedFor;
   const [body, setBody] = useState('');
   const [posting, setPosting] = useState(false);
   const [reportTakeId, setReportTakeId] = useState<string | null>(null);
@@ -192,15 +188,6 @@ export function TakesSection({ heroA, heroB }: TakesSectionProps) {
   // reason list, "Block" skips straight to the block confirm (Finding 2 —
   // block used to be reachable only by scrolling past the whole report form).
   const [sheetMode, setSheetMode] = useState<'report' | 'block'>('report');
-
-  // Default the composer's side to the viewer's already-cast vote, once — never
-  // stomp a side the user picked explicitly inside the composer.
-  useEffect(() => {
-    if (pick === null && votePickedId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPick(votePickedId);
-    }
-  }, [votePickedId, pick]);
 
   const goToLogin = () => router.push(loginHref(pathname));
 
@@ -222,14 +209,18 @@ export function TakesSection({ heroA, heroB }: TakesSectionProps) {
   return (
     <View style={s.section}>
       <View style={s.headingRow}>
-        <Text style={s.heading}>The Debate</Text>
-        <Text style={s.count}>
-          {takes.length} {takes.length === 1 ? 'take' : 'takes'}
+        <Text role="heading" aria-level={2} style={[s.heading, wide && s.headingWide]}>
+          The debate
         </Text>
+        {takes.length > 0 ? (
+          <Text style={s.count}>
+            {takes.length} {takes.length === 1 ? 'take' : 'takes'}
+          </Text>
+        ) : null}
       </View>
 
       {takes.length === 0 ? (
-        <Text style={s.emptyText}>No takes yet — have the first word.</Text>
+        <Text style={s.emptyText}>Nobody has made their case yet. Go first.</Text>
       ) : (
         <View style={s.cards}>
           {takes.map((t) => (
@@ -262,13 +253,11 @@ export function TakesSection({ heroA, heroB }: TakesSectionProps) {
           <SideChip
             label={heroA.name}
             active={pick === heroA.id}
-            tint={COLORS.orange}
             onPress={() => setPick(heroA.id)}
           />
           <SideChip
             label={heroB.name}
             active={pick === heroB.id}
-            tint={COLORS.blue}
             onPress={() => setPick(heroB.id)}
           />
         </View>
@@ -347,19 +336,21 @@ const s = StyleSheet.create({
   },
   heading: {
     fontFamily: 'Flame-Regular',
-    fontSize: 22,
-    lineHeight: 27,
+    fontSize: 23,
+    lineHeight: 30,
     color: COLORS.navy,
   },
+  headingWide: { fontSize: 30, lineHeight: 38 },
   count: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 12,
     color: PAPER_TEXT.faint,
   },
   emptyText: {
-    fontFamily: 'FlameSans-Regular',
-    fontSize: 14,
-    color: PAPER_TEXT.faint,
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 15,
+    lineHeight: 22,
+    color: PAPER_TEXT.muted,
   },
   cards: { gap: 10 },
   // Surface, border and radius come from PaperCard; this is only what is
@@ -455,6 +446,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   chipText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
+  chipActive: { backgroundColor: COLORS.navy },
   chipTextActive: { color: '#fff' },
   input: {
     backgroundColor: '#fff',

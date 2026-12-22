@@ -3,11 +3,13 @@ import {
   dealFight,
   debateWords,
   fighterOf,
+  contender,
   judge,
   winsFor,
   type Round,
 } from '../../../src/lib/debate/debate';
 import type { MatchupHero } from '../../../src/lib/matchup';
+import type { HeroStats } from '../../../src/types';
 
 const hero = (id: string, name: string, stats: (number | null)[]): MatchupHero => ({
   id,
@@ -39,7 +41,7 @@ it('leaves out a test one of them has no number for, and calls level ones level'
     hero('y', 'Y', [9, 50, 5, 5, 5, 5]),
   );
   expect(rounds).toHaveLength(5);
-  expect(rounds[0]).toEqual({ test: 'speed', to: null });
+  expect(rounds[0]).toEqual({ test: 'speed', a: 50, b: 50, to: null });
   expect(judge(hero('x', 'X', Array(6).fill(null)), magneto)).toEqual([]);
 });
 
@@ -62,8 +64,8 @@ describe('what it says back', () => {
 
   it('copes with a tie, and with no numbers at all', () => {
     const level: Round[] = [
-      { test: 'speed', to: 'a' },
-      { test: 'power', to: 'b' },
+      { test: 'speed', a: 9, b: 1, to: 'a' },
+      { test: 'power', a: 1, b: 9, to: 'b' },
     ];
     expect(debateWords('a', names, level, nobody)).toEqual({
       title: 'Too close to call',
@@ -74,6 +76,38 @@ describe('what it says back', () => {
       line: '',
     });
   });
+});
+
+it('takes somebody from the catalogue, and does not mistake unrated for nought', () => {
+  const powerstats = {
+    intelligence: '69',
+    strength: '0',
+    speed: 'null',
+    durability: '55',
+    power: '60',
+    combat: '100',
+  };
+  const stats = {
+    id: '149',
+    name: 'Captain America',
+    image: { url: '', portraitUrl: 'portrait' },
+    biography: { publisher: 'Marvel Comics' },
+    powerstats,
+  } as HeroStats;
+  expect(contender(stats)).toMatchObject({
+    image_url: null,
+    portrait_url: 'portrait',
+    intelligence: 69,
+    strength: null,
+    speed: null,
+    combat: 100,
+  });
+  expect(judge(contender(stats), magneto).map((r) => r.test)).toEqual([
+    'brains',
+    'toughness',
+    'power',
+    'skill',
+  ]);
 });
 
 it('frames somebody who has no sticker', () => {
