@@ -2,7 +2,7 @@ import type { Tables } from './database.generated';
 
 // ─── DB types (derived from generated schema — do not redefine) ───────────────
 
-export type Hero = Tables<'heroes'>;
+export type Hero = Omit<Tables<'heroes'>, 'has_description'>;
 export type UserFavourite = Tables<'user_favourites'>;
 export type UserProfile = Tables<'user_profiles'>;
 export type HeroNarrativeFact = Tables<'hero_narrative_facts'>;

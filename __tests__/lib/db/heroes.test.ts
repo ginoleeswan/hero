@@ -369,7 +369,7 @@ describe('getHeroesByStatRanking', () => {
   });
 });
 
-type HeroRow = Tables<'heroes'>;
+type HeroRow = Omit<Tables<'heroes'>, 'has_description'>;
 
 const baseHero: HeroRow = {
   id: '1',

@@ -43,6 +43,30 @@ export async function getCatalogHealth(): Promise<CatalogHealth> {
   };
 }
 
+/**
+ * Ask the database to recompute the cached totals behind the dashboard.
+ *
+ * `catalog_health`, `enrichment_progress` and `get_source_coverage` read a cache
+ * a cron refills every six hours, which keeps them instant. This tops it up when
+ * something needs fresher numbers. The database throttles it, so it is safe to
+ * call from a poll. Resolves true only if it recomputed, i.e. a refetch will see
+ * something new. Never throws: the totals on screen are still valid without it.
+ */
+export async function refreshCatalogMetrics(
+  scope: 'counts' | 'catalog' = 'counts',
+  maxAgeSeconds = 15,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc('admin_refresh_metrics', {
+    p_scope: scope,
+    p_max_age_seconds: maxAgeSeconds,
+  });
+  if (error) {
+    console.warn('[refreshCatalogMetrics] error:', error.message);
+    return false;
+  }
+  return data === true;
+}
+
 // ── Gap worklists: renderable heroes missing a given field, popular first ─────
 
 export type CoverageMetric = 'portrait' | 'summary' | 'firstIssue';
@@ -532,16 +556,35 @@ export async function setHeroUniverse(heroId: string, publisher: string): Promis
   if (error) throw new Error(error.message);
 }
 
+const UNBRANDED_FILTER = `publisher.is.null,publisher.in.("${UNBRANDED_BUCKETS.join('","')}")`;
+
+/** How many heroes need a universe. The alert and the Hygiene badge only need the
+ *  number, and they are on every page of the command center.
+ *
+ *  Selects `issue_count` because that is the column `heroes_unbranded_worklist_idx`
+ *  holds, so the count never opens the table: 2 ms, against 1.5–3.5 s for `id`. */
+export async function countUnbrandedHeroes(): Promise<number> {
+  const { count, error } = await supabase
+    .from('heroes')
+    .select('issue_count', { count: 'exact', head: true })
+    .eq('comicvine_status', 'done')
+    .or(UNBRANDED_FILTER)
+    .limit(1);
+  return error ? 0 : (count ?? 0);
+}
+
 /** ComicVine-enriched heroes with no real universe (NULL publisher or a catch-all
- *  bucket), most-recognizable first so notable gaps surface at the top. */
+ *  bucket), most-recognizable first so notable gaps surface at the top.
+ *  `description` is left out on purpose: it is a full HTML biography per row, 1.8 MB
+ *  of a 1.9 MB response, and only its first 90 characters were ever shown. */
 export async function listUnbrandedHeroes(limit = 300): Promise<UnbrandedHero[]> {
   const { data, error } = await supabase
     .from('heroes')
     .select(
-      'id, name, publisher, comicvine_id, teams, image_md_url, image_url, portrait_url, description, summary, issue_count',
+      'id, name, publisher, comicvine_id, teams, image_md_url, image_url, portrait_url, summary',
     )
     .eq('comicvine_status', 'done')
-    .or(`publisher.is.null,publisher.in.("${UNBRANDED_BUCKETS.join('","')}")`)
+    .or(UNBRANDED_FILTER)
     .order('issue_count', { ascending: false, nullsFirst: false })
     .limit(limit);
   if (error) {
@@ -554,7 +597,7 @@ export async function listUnbrandedHeroes(limit = 300): Promise<UnbrandedHero[]>
     comicvineId: h.comicvine_id,
     teams: h.teams,
     image: h.portrait_url ?? h.image_md_url ?? h.image_url ?? null,
-    hint: stripHtml(h.description) ?? stripHtml(h.summary),
+    hint: stripHtml(h.summary),
     currentPublisher: h.publisher,
   }));
 }

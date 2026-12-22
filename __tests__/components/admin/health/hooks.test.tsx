@@ -1,7 +1,11 @@
 import { renderHook, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React, { type ReactNode } from 'react';
-import { useActivityLog, useCatalogActions } from '../../../../src/components/admin/health/hooks';
+import {
+  recountCatalog,
+  useActivityLog,
+  useCatalogActions,
+} from '../../../../src/components/admin/health/hooks';
 import * as db from '../../../../src/lib/db/catalogHealth';
 
 jest.mock('../../../../src/lib/db/catalogHealth', () => ({
@@ -11,6 +15,7 @@ jest.mock('../../../../src/lib/db/catalogHealth', () => ({
   snapshotNow: jest.fn(),
   reenrichHero: jest.fn(),
   setDrainCron: jest.fn(),
+  refreshCatalogMetrics: jest.fn().mockResolvedValue(false),
 }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -38,6 +43,25 @@ describe('useActivityLog', () => {
     act(() => result.current.clearLog());
     expect(result.current.log).toEqual([]);
     jest.useRealTimers();
+  });
+});
+
+describe('recountCatalog', () => {
+  const invalidated = async (recomputed: boolean, scope: 'counts' | 'catalog') => {
+    (db.refreshCatalogMetrics as jest.Mock).mockResolvedValueOnce(recomputed);
+    const client = new QueryClient();
+    const spy = jest.spyOn(client, 'invalidateQueries');
+    await recountCatalog(client, scope);
+    return spy.mock.calls.map(([filter]) => filter?.queryKey?.[0]);
+  };
+
+  it('refetches the totals once the database has recounted them', async () => {
+    expect(await invalidated(true, 'counts')).toEqual(['catalogHealth', 'enrichmentProgress']);
+    expect(await invalidated(true, 'catalog')).toContain('sourceCoverage');
+  });
+
+  it('refetches nothing when the saved totals are already fresh', async () => {
+    expect(await invalidated(false, 'catalog')).toEqual([]);
   });
 });
 

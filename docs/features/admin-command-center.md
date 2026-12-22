@@ -36,7 +36,10 @@ which renders only when `useCachedAdminFlag` says so. The gate has two tiers:
   (`src/hooks/useCachedAdminFlag.ts`) — last-known state in localStorage
   (`mythique.is_admin`), so a **returning admin's data queries start
   immediately** instead of waiting on session-load → admin-check round trips,
-  and the settings entry renders on first paint.
+  the settings entry renders on first paint, and **the console itself renders at
+  once**. The real check still runs and still redirects a non-admin; what they
+  could glimpse is an empty shell, because every RPC checks for itself. The
+  `LogoLoader` is only for a browser that has never opened the console.
 
 ## The shell
 
@@ -69,13 +72,28 @@ job it belongs to.
 
 ## Patterns every panel follows
 
-- **Metric caching.** Catalog health was first collapsed to a single-pass scan
-  (`supabase/migrations/20260705210000_catalog_health_single_pass.sql`,
-  5,235ms → ~270ms), then put behind a **5-minute cron cache with live
-  fallback** (`20260715073718_cache_admin_metrics.sql`): the RPC serves the
-  cached one-row payload (~1ms) and only recomputes if the cron is down.
-  Payloads are byte-identical either way, so clients never know. New expensive
-  aggregates should join this cache, not add a live scan.
+- **Metric caching.** `catalog_health`, `enrichment_progress` and
+  `get_source_coverage` count the whole `heroes` table, so they serve a saved
+  row from `admin_metric_cache`, refilled by cron every six hours. They
+  recompute live only if that row is over 13 hours old (two missed runs).
+  - **They must be `SECURITY DEFINER`.** The cache table has RLS on and no
+    policies, so an invoker function sees zero rows and silently recomputes on
+    every call. Two of the three did exactly that for five months.
+  - **The age limit must be longer than the cron interval.** It was 15 minutes
+    against a six-hour cron, so the cache was refused about 96% of the time.
+  - **Freshness is asked for, not computed on read.** `recountCatalog()`
+    (`hooks.ts`) calls `admin_refresh_metrics`, which recounts and returns true,
+    or returns false if someone did so moments ago. It runs 4s after the page
+    opens if the totals are over an hour old, on the refresh button, after any
+    action that changes the catalogue, and every 30s during a live run.
+    Invalidating `['catalogHealth']` alone just reads the same saved row back.
+- **Fetch counts for badges, lists for panels.** Anything mounted in
+  `health.web.tsx` runs on every lane. The "needs a universe" badge used to
+  download 300 heroes with full biographies (1.9 MB) to show a number; it is now
+  a count, and Hygiene fetches the list when opened.
+- **Look rows up, don't scan for them.** `admin_data_quality` and
+  `find_duplicate_heroes` start from a few hundred indexed rows. As whole-table
+  queries they took 13s and 45s against an 8s limit, so neither panel loaded.
 - **Vitals ribbon.** `VitalsBar.tsx` — backlog + ETA, ComicVine API budget
   (colour-coded against the hourly cap), active run with a universal Stop that
   halts server drains _and_ the foreground `BuildBoard`, cron state, spend.
