@@ -1,6 +1,10 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import { type PropsWithChildren } from 'react';
 import { SITE_URL } from '../src/constants/site';
+import { earlyHeroScript } from '../src/lib/earlyHero';
+
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
 /**
  * Web-only HTML scaffold (server-rendered). Sets the document background to the
@@ -34,11 +38,14 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="preconnect" href="https://res.cloudinary.com" />
         <link rel="preconnect" href="https://comicvine.gamespot.com" />
         <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-        {process.env.EXPO_PUBLIC_SUPABASE_URL ? (
-          <link
-            rel="preconnect"
-            href={process.env.EXPO_PUBLIC_SUPABASE_URL}
-            crossOrigin="anonymous"
+        {SUPABASE_URL ? (
+          <link rel="preconnect" href={SUPABASE_URL} crossOrigin="anonymous" />
+        ) : null}
+        {/* On /character/:id, ask for the character now rather than after the
+            bundle has run. Does nothing on any other path. See earlyHero.ts. */}
+        {SUPABASE_URL && SUPABASE_KEY ? (
+          <script
+            dangerouslySetInnerHTML={{ __html: earlyHeroScript(SUPABASE_URL, SUPABASE_KEY) }}
           />
         ) : null}
 

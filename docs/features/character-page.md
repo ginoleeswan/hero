@@ -75,6 +75,28 @@ description fallback, so 543 heroes with a biography but no summary now take the
 generic line. Crawlers are unaffected — `api/bot-page.ts` does its own query and
 still reads `description`.
 
+## How a cold web visit loads
+
+The page used to ask for nothing until ~940 KB of JavaScript had downloaded and
+run: 1.8 s on a simulated mid-range phone. Three things changed that.
+
+- **The HTML asks for the row.** `earlyHeroScript` (`src/lib/earlyHero.ts`) is an
+  inline script in `app/+html.tsx` that only acts on `/character/:id`. It sends
+  the same read as `getHeroById` and preloads the portrait; `useHeroRow` picks
+  the answer up through `takeEarlyHeroRow`. The answer can be used once, so a
+  retry or a saved edit always reaches the database, and a failed or missing
+  answer falls back to the normal request.
+- **The film strip asks for cards.** `getHeroTitles` returns `HeroTitleCard`, not
+  the full `HeroTitle`: cast, streaming providers and stills made it 281 KB for
+  Spider-Man against 10 KB now. A field the strip needs goes in
+  `TITLE_CARD_SELECT`; the title page loads the full row itself.
+- **Layout chunks are preloaded** by `scripts/web/finalize-export.mjs`. The router
+  loads every `_layout` before showing any route, and used to discover them only
+  after the bundle had run.
+
+The preloaded portrait address must match `heroImageSource` exactly or the image
+is downloaded twice; `__tests__/lib/earlyHero.test.ts` holds the two together.
+
 ## Mental model (read this first)
 
 One hook, two views. `src/hooks/useHeroDetail.ts` owns every fetch and
