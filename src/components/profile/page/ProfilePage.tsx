@@ -135,7 +135,7 @@ export function ProfilePage({
   return (
     <View style={styles.page}>
       {cover}
-      <PaperSheet>
+      <PaperSheet style={styles.paper}>
         {!signedIn ? (
           <View style={[styles.column, styles.guest]}>
             <Stickers />
@@ -199,7 +199,9 @@ export const ProfileToast = ({ page }: { page: ProfilePageModel }) => (
 );
 
 const styles = StyleSheet.create({
-  page: { width: '100%', backgroundColor: COLORS.deepNavy },
+  // Both grow: on a screen taller than the page, the paper still ends at its foot.
+  page: { width: '100%', flexGrow: 1, backgroundColor: COLORS.deepNavy },
+  paper: { flexGrow: 1 },
   right: { gap: 10 },
   column: {
     width: '100%',

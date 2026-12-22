@@ -82,13 +82,13 @@ profile. Auth-only by grant; anon votes never enter it.
 Takes are pick-a-side one-liners on a pair. Reads are plain RLS selects
 (`status = 'visible'` or your own row); writes are RPC-only.
 
-| Piece        | Where                                                                                                              | The rule                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Post/replace | `post_take` RPC via `src/lib/db/takes.ts`                                                                          | auth-only, 3–280 chars, **one take per user per pair** (re-post replaces and resets agreements), 20/day rate limit |
-| Agree        | `toggle_take_agreement(take_id, voter_key)` + `take_agreements`                                                    | anon-capable — uid wins over voter key; recounts `agree_count`                                                     |
-| Order        | `getTakes`                                                                                                         | `agree_count` desc, then newest                                                                                    |
-| Moderation   | `set_take_status` (`20260712150000_take_moderation.sql`) + `reports` with `target_type='take'`                     | admin hide/remove lever                                                                                            |
-| UI           | `src/components/takes/TakesSection.tsx`, `src/components/profile/MyTakes.tsx`, hook `src/hooks/useMatchupTakes.ts` | agree is optimistic `setQueryData`; agreed-state is session-only, the server owns the real toggle                  |
+| Piece        | Where                                                                                                                 | The rule                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Post/replace | `post_take` RPC via `src/lib/db/takes.ts`                                                                             | auth-only, 3–280 chars, **one take per user per pair** (re-post replaces and resets agreements), 20/day rate limit |
+| Agree        | `toggle_take_agreement(take_id, voter_key)` + `take_agreements`                                                       | anon-capable — uid wins over voter key; recounts `agree_count`                                                     |
+| Order        | `getTakes`                                                                                                            | `agree_count` desc, then newest                                                                                    |
+| Moderation   | `set_take_status` (`20260712150000_take_moderation.sql`) + `reports` with `target_type='take'`                        | admin hide/remove lever                                                                                            |
+| UI           | `src/components/takes/TakesSection.tsx`, `src/components/profile/page/Takes.tsx`, hook `src/hooks/useMatchupTakes.ts` | agree is optimistic `setQueryData`; agreed-state is session-only, the server owns the real toggle                  |
 
 `matchup_takes.user_id` references `auth.users`, not `user_profiles`, so
 PostgREST can't embed display names — `getTakes` does a second `in()` query.
@@ -98,7 +98,7 @@ PostgREST can't embed display names — `getTakes` does a second `in()` query.
 (`20260814120000_blocked_users.sql`) so a blocker never gets a blocked user's
 take back from Postgres, on any read path. That matters because takes are read
 straight from the table over PostgREST by seven different modules
-(`TakesSection`, `MyTakes`, `useMatchupTakes`, `useProfileData`,
+(`TakesSection`, `page/Takes`, `useMatchupTakes`, `useProfileData`,
 `useVersusHub`, `useNotificationInbox`, `LandingPage.dom`) and there is no read
 RPC — a client-side filter would have missed most of them and shipped the
 blocked text to the device regardless. Anon is unaffected (`auth.uid()` is

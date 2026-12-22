@@ -188,7 +188,7 @@ check constraint in `20260701120000_reports_backbone.sql`). Reward copy after
 a submission is `rewardLine()` in `src/lib/contribute/reward.ts` — the reward
 is deferred (review pending), so it celebrates the act and the tally, never a
 live change. The profile lists your contributions with status via
-`ContributionsList`; takes via `MyTakes` (both `src/components/profile/`).
+`ContributionsList`; takes via `page/Takes.tsx` (both under `src/components/profile/`).
 
 ## Media, sharing, nudges, presence
 
