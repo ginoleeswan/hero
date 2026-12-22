@@ -25,6 +25,8 @@ export interface Badge {
   description: string;
   /** Ionicons glyph name. */
   icon: string;
+  /** The sticker it is, by its name in the game's sticker set. */
+  art: string;
   earned: boolean;
   /** Progress toward earning, for locked count-based badges. */
   progress?: { current: number; target: number };
@@ -62,6 +64,7 @@ export function computeBadges(input: BadgeInput, now: number = Date.now()): Badg
       label: 'Supporter',
       description: 'Keeps Mythique free for everyone',
       icon: 'star',
+      art: 'crown',
       earned: !!isSupporter,
     },
     {
@@ -69,6 +72,7 @@ export function computeBadges(input: BadgeInput, now: number = Date.now()): Badg
       label: 'Day One',
       description: 'Joined the Mythique community',
       icon: 'sparkles',
+      art: 'firework',
       earned: !!accountCreatedAt,
     },
     {
@@ -76,6 +80,7 @@ export function computeBadges(input: BadgeInput, now: number = Date.now()): Badg
       label: 'Veteran',
       description: 'Six months in the multiverse',
       icon: 'ribbon',
+      art: 'laurel',
       earned: days >= 180,
       progress: { current: days, target: 180 },
     },
@@ -84,6 +89,7 @@ export function computeBadges(input: BadgeInput, now: number = Date.now()): Badg
       label: 'Curator',
       description: 'Favourited 10 characters',
       icon: 'heart',
+      art: 'treasure',
       earned: favourites >= 10,
       progress: { current: favourites, target: 10 },
     },
@@ -92,6 +98,7 @@ export function computeBadges(input: BadgeInput, now: number = Date.now()): Badg
       label: 'Archivist',
       description: 'Favourited 50 characters',
       icon: 'library',
+      art: 'spellbook',
       earned: favourites >= 50,
       progress: { current: favourites, target: 50 },
     },
@@ -100,6 +107,7 @@ export function computeBadges(input: BadgeInput, now: number = Date.now()): Badg
       label: 'Oracle',
       description: 'Called 10 daily battles',
       icon: 'flash',
+      art: 'crystal-ball',
       earned: votes >= 10,
       progress: { current: votes, target: 10 },
     },
@@ -108,6 +116,7 @@ export function computeBadges(input: BadgeInput, now: number = Date.now()): Badg
       label: 'On Fire',
       description: 'A 3-day voting streak',
       icon: 'flame',
+      art: 'fire',
       earned: streak >= 3,
       progress: { current: streak, target: 3 },
     },
@@ -116,6 +125,7 @@ export function computeBadges(input: BadgeInput, now: number = Date.now()): Badg
       label: loyaltyLabel(topPublisher),
       description: 'Your taste has a clear allegiance',
       icon: 'shield',
+      art: 'shield',
       earned: !!topPublisher && favourites >= 5,
       progress: { current: favourites, target: 5 },
     },

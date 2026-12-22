@@ -105,7 +105,7 @@ const flows = [
     name: 'daily game loads',
     run: async (page) => {
       await page.goto(`${BASE}/play`, { waitUntil: 'domcontentloaded' });
-      await seeText(page, 'guess', 20_000);
+      await seeText(page, 'peel a sticker', 20_000);
     },
   },
   {

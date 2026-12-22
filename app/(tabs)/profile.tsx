@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { queryClient } from '../../src/lib/query/queryClient';
-import { loginHref } from '../../src/lib/loginRedirect';
 import { exploreKeys } from '../../src/lib/query/keys';
 import {
   View,
@@ -16,9 +15,7 @@ import {
 } from 'react-native';
 import { Text } from '../../src/components/ui/Text';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import Svg, { Defs, Pattern, Circle, Rect, Path } from 'react-native-svg';
 import { DUR } from '../../src/lib/nativeMotion';
-import { LOGO_MASK_PATH as HERO_LOGO_PATH } from '../../src/constants/logo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TAB_BAR_CLEARANCE } from '../../src/constants/layout';
 import { useStableTopInset } from '../../src/hooks/useStableTopInset';
@@ -31,13 +28,16 @@ import { SkeletonProvider } from '../../src/components/ui/SkeletonProvider';
 import { FadeOutSkeleton } from '../../src/components/ui/FadeOutSkeleton';
 import { useSkeletonTransition } from '../../src/hooks/useSkeletonTransition';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter, usePathname } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../src/hooks/useAuth';
 import { useProfile } from '../../src/hooks/useProfile';
 import { useProfileData } from '../../src/hooks/useProfileData';
 import { openKofi } from '../../src/lib/support/kofi';
 import { EditDisplayNameModal } from '../../src/components/ui/EditDisplayNameModal';
 import { BadgeDetailModal } from '../../src/components/ui/BadgeDetailModal';
+import { BadgeStickers } from '../../src/components/profile/BadgeStickers';
+import { GuestSheet } from '../../src/components/profile/GuestSheet';
+import { StickerCover } from '../../src/components/profile/StickerCover';
 import {
   GettingStartedCard,
   type GettingStartedStep,
@@ -77,12 +77,6 @@ function useThumbSize(width: number) {
   const columns = Math.max(3, Math.min(7, Math.round(usable / 110)));
   const size = (usable - 8 * (columns - 1)) / columns;
   return { width: size, height: size * 1.25 };
-}
-// Badge tiles: 4 across inside the same panel (three 10px gaps).
-function useBadgeTile(width: number) {
-  const usable = width - 32 - 48;
-  const columns = Math.max(4, Math.min(8, Math.round(usable / 90)));
-  return { width: (usable - 10 * (columns - 1)) / columns };
 }
 
 function username(email: string) {
@@ -144,33 +138,10 @@ function FavouritesSkeleton() {
   );
 }
 
-const GUEST_BENEFITS = [
-  {
-    icon: 'heart' as const,
-    badge: 'accountIconBadgeOrange' as const,
-    tint: COLORS.orange,
-    title: 'Save your favourites',
-    sub: 'Build a personal collection of characters',
-  },
-  {
-    icon: 'color-palette' as const,
-    badge: 'accountIconBadgeNavy' as const,
-    tint: COLORS.navy,
-    title: 'Customise your profile',
-    sub: 'Add your own avatar and cover photo',
-  },
-  {
-    icon: 'sync' as const,
-    badge: 'accountIconBadgeNavy' as const,
-    tint: COLORS.navy,
-    title: 'Sync across devices',
-    sub: 'Pick up right where you left off',
-  },
-];
+/** How far the avatar climbs over the cover's lower edge. */
+const AVATAR_OVERLAP = 45;
 
 function GuestProfileScreen() {
-  const router = useRouter();
-  const pathname = usePathname();
   const topInset = useStableTopInset();
   const insets = useSafeAreaInsets();
 
@@ -187,122 +158,8 @@ function GuestProfileScreen() {
         automaticallyAdjustContentInsets={false}
         contentInsetAdjustmentBehavior="never"
       >
-        {/* Cover banner */}
-        <View style={[styles.cover, { height: 140 + topInset }]}>
-          <LinearGradient
-            colors={['#293C43', '#3d5a66']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          >
-            <Svg style={StyleSheet.absoluteFill} width="100%" height={280}>
-              <Defs>
-                <Pattern id="dots" x="0" y="0" width="14" height="14" patternUnits="userSpaceOnUse">
-                  <Circle cx="7" cy="7" r="1.5" fill="rgba(231,115,51,0.22)" />
-                </Pattern>
-              </Defs>
-              <Rect width="100%" height={280} fill="url(#dots)" />
-            </Svg>
-            <View style={styles.coverLogo}>
-              <Svg width={72} height={72} viewBox="0 0 1024 1024">
-                <Path fill="#ECECDE" d={HERO_LOGO_PATH} />
-              </Svg>
-            </View>
-          </LinearGradient>
-        </View>
-
-        {/* Everything below the cover is a settings-shaped column — cap and
-            centre it so it doesn't stretch edge to edge on a landscape iPad.
-            The cover itself stays outside, full-bleed. */}
-        <PageColumn>
-          {/* Emblem overlapping the cover */}
-          <View style={styles.avatarZone}>
-            <LinearGradient colors={[COLORS.orange, '#c04a10']} style={styles.avatar}>
-              <Ionicons name="person" size={38} color="white" />
-            </LinearGradient>
-          </View>
-
-          {/* Pitch */}
-          <View style={styles.guestHeader}>
-            <Text style={styles.guestTitle}>Join the Mythique community</Text>
-            <Text style={styles.guestBody}>
-              Create a free account to save heroes and make the app your own.
-            </Text>
-          </View>
-
-          {/* Benefits */}
-          <View style={styles.guestSection}>
-            <View style={styles.accountCard}>
-              {GUEST_BENEFITS.map((b, i) => (
-                <View key={b.title}>
-                  {i > 0 && <View style={styles.divider} />}
-                  <View style={styles.benefitRow}>
-                    <View style={[styles.accountIconBadge, styles[b.badge]]}>
-                      <Ionicons name={b.icon} size={16} color={b.tint} />
-                    </View>
-                    <View style={styles.benefitText}>
-                      <Text style={styles.benefitTitle}>{b.title}</Text>
-                      <Text style={styles.benefitSub}>{b.sub}</Text>
-                    </View>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          {/* Call to action — ONE button. Auth is a single email-first screen
-              now (/(auth)/login routes to sign-in or account-creation from
-              what the database says about the address), so the old pair
-              ("Create Account" / "I already have an account") was asking the
-              user to answer a question the next screen answers for them. */}
-          <View style={styles.guestActions}>
-            <TouchableOpacity
-              onPress={() => router.push(loginHref(pathname))}
-              style={styles.guestSignInBtn}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.guestSignInText}>Sign in or create account</Text>
-            </TouchableOpacity>
-            <Text style={styles.guestActionsHint}>Free. No card, no spam, just a streak.</Text>
-          </View>
-
-          {/* Support + settings.
-              The settings row is not a convenience. It was the ONLY route to the
-              privacy policy and terms for a signed-out reader, and there wasn't
-              one: /settings is linked from the signed-in profile alone and used
-              to redirect a signed-out visitor to Explore. The app is browsable
-              without an account by design, so App Review could arrive, never sign
-              up, and find no policy anywhere — the 5.1.1 rejection the Legal
-              section was added to prevent. */}
-          <View style={[styles.guestSection, styles.linkStack]}>
-            <TouchableOpacity style={styles.supportRow} onPress={openKofi} activeOpacity={0.7}>
-              <View style={[styles.accountIconBadge, styles.accountIconBadgeOrange]}>
-                <Ionicons name="cafe-outline" size={16} color={COLORS.orange} />
-              </View>
-              <Text style={styles.accountLabel}>Support this project</Text>
-              <Text style={styles.accountValue}>Ko-fi</Text>
-              <Ionicons name="chevron-forward" size={16} color="rgba(41,60,67,0.3)" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.supportRow}
-              onPress={() => router.push('/settings')}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Settings, privacy policy and terms"
-            >
-              <View style={[styles.accountIconBadge, styles.accountIconBadgeNavy]}>
-                <Ionicons name="settings-outline" size={16} color={COLORS.navy} />
-              </View>
-              <Text style={styles.accountLabel}>Settings &amp; legal</Text>
-              <Ionicons name="chevron-forward" size={16} color="rgba(41,60,67,0.3)" />
-            </TouchableOpacity>
-          </View>
-
-          <Text style={styles.disclaimer}>
-            Unofficial fan app. Not affiliated with or endorsed by Marvel Entertainment, DC Comics,
-            or any other publisher.
-          </Text>
-        </PageColumn>
+        <StickerCover height={300 + topInset} top={topInset} />
+        <GuestSheet />
       </ScrollView>
     </Animated.View>
   );
@@ -312,8 +169,6 @@ export default function ProfileScreen() {
   const router = useRouter();
   const topInset = useStableTopInset();
   const insets = useSafeAreaInsets();
-  const { width: winW } = useWindowDimensions();
-  const badgeTile = useBadgeTile(winW);
   const { user } = useAuth();
   const {
     profile,
@@ -619,61 +474,27 @@ export default function ProfileScreen() {
           />
         }
       >
-        {/* Cover banner */}
-        <TouchableOpacity
-          activeOpacity={profile?.cover_url ? 0.9 : 1}
-          onPress={pickAndUploadCover}
-          onLongPress={handleCoverLongPress}
-          disabled={coverUploading}
-          style={[styles.cover, { height: 140 + topInset }]}
+        <StickerCover
+          height={300 + topInset}
+          top={topInset}
+          bottom={AVATAR_OVERLAP}
+          photo={profile?.cover_url}
         >
-          {profile?.cover_url ? (
-            <Image
-              source={{ uri: profile.cover_url }}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-            />
-          ) : (
-            <LinearGradient
-              colors={['#293C43', '#3d5a66']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            >
-              <Svg style={StyleSheet.absoluteFill} width="100%" height={280}>
-                <Defs>
-                  <Pattern
-                    id="dots"
-                    x="0"
-                    y="0"
-                    width="14"
-                    height="14"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <Circle cx="7" cy="7" r="1.5" fill="rgba(231,115,51,0.22)" />
-                  </Pattern>
-                </Defs>
-                <Rect width="100%" height={280} fill="url(#dots)" />
-              </Svg>
-              <View style={styles.coverLogo}>
-                <Svg width={72} height={72} viewBox="0 0 1024 1024">
-                  <Path fill="#ECECDE" d={HERO_LOGO_PATH} />
-                </Svg>
-              </View>
-            </LinearGradient>
-          )}
-          {coverUploading && (
-            <View style={styles.coverUploadOverlay}>
-              <ActivityIndicator color="white" />
-            </View>
-          )}
-          <View style={[styles.editCoverPill, { bottom: 16 }]}>
-            <Ionicons name="camera-outline" size={13} color="white" />
-            <Text style={styles.editCoverText}>
-              {profile?.cover_url ? 'Edit cover' : 'Add cover'}
-            </Text>
-          </View>
-        </TouchableOpacity>
+          <TouchableOpacity
+            onPress={pickAndUploadCover}
+            onLongPress={handleCoverLongPress}
+            disabled={coverUploading}
+            activeOpacity={0.8}
+            style={styles.editCoverPill}
+          >
+            {coverUploading ? (
+              <ActivityIndicator size="small" color="white" />
+            ) : (
+              <Ionicons name="camera-outline" size={13} color="white" />
+            )}
+            <Text style={styles.editCoverText}>Cover photo</Text>
+          </TouchableOpacity>
+        </StickerCover>
 
         {/* Everything below the cover is a settings-shaped column — cap and
             centre it so it doesn't stretch edge to edge on a landscape iPad.
@@ -787,9 +608,9 @@ export default function ProfileScreen() {
             >
               <View style={styles.accountRow}>
                 <View style={[styles.accountIconBadge, styles.accountIconBadgeNavy]}>
-                  <Ionicons name="notifications-outline" size={16} color={COLORS.navy} />
+                  <Ionicons name="calendar-outline" size={16} color={COLORS.navy} />
                 </View>
-                <Text style={styles.accountLabel}>Activity</Text>
+                <Text style={styles.accountLabel}>Your week</Text>
                 {inboxUnread > 0 ? (
                   <View style={styles.unreadPill}>
                     <Text style={styles.unreadText}>{inboxUnread}</Text>
@@ -919,62 +740,7 @@ export default function ProfileScreen() {
             count={`${badgesEarned}/${badges.length}`}
             style={styles.shellGutter}
           >
-            <View style={styles.badgeWall}>
-              {badges.map((b) => {
-                const pct = b.progress
-                  ? Math.round(
-                      (Math.min(b.progress.current, b.progress.target) / b.progress.target) * 100,
-                    )
-                  : 0;
-                return (
-                  <PressScale
-                    key={b.id}
-                    onPress={() => setSelectedBadge(b)}
-                    scale={0.92}
-                    style={[styles.badgeTile, badgeTile, !b.earned && styles.badgeTileLocked]}
-                  >
-                    {b.earned ? (
-                      <LinearGradient
-                        colors={['#f2924d', '#d9591f']}
-                        style={[styles.badgeIcon, styles.badgeIconEarned]}
-                      >
-                        <Ionicons
-                          name={b.icon as keyof typeof Ionicons.glyphMap}
-                          size={22}
-                          color="#fff"
-                        />
-                      </LinearGradient>
-                    ) : (
-                      <View style={[styles.badgeIcon, styles.badgeIconLocked]}>
-                        <Ionicons
-                          name={b.icon as keyof typeof Ionicons.glyphMap}
-                          size={22}
-                          color={COLORS.grey}
-                        />
-                      </View>
-                    )}
-                    <Text
-                      style={[styles.badgeLabel, !b.earned && styles.badgeLabelLocked]}
-                      numberOfLines={1}
-                    >
-                      {b.label}
-                    </Text>
-                    <Text style={styles.badgeSub} numberOfLines={1}>
-                      {!b.earned && b.progress
-                        ? `${Math.min(b.progress.current, b.progress.target)}/${b.progress.target}`
-                        : b.earned
-                          ? 'Earned'
-                          : ''}
-                    </Text>
-                    {!b.earned && b.progress && (
-                      <View style={styles.badgeBarTrack}>
-                        <View style={[styles.badgeBarFill, { width: `${pct}%` }]} />
-                      </View>
-                    )}
-                  </PressScale>
-                );
-              })}
-            </View>
+            <BadgeStickers badges={badges} onSelect={setSelectedBadge} />
           </SectionShell>
 
           {/* Contributions */}
@@ -1041,125 +807,11 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
 
-  // Guest state
-  guestHeader: {
-    alignItems: 'center',
-    paddingHorizontal: 32,
-    marginBottom: 20,
-  },
-  guestTitle: {
-    fontFamily: 'Flame-Regular',
-    fontSize: 22,
-    color: COLORS.navy,
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  guestBody: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    color: PAPER_TEXT.faint,
-    textAlign: 'center',
-    lineHeight: 21,
-  },
-  guestSection: {
-    paddingHorizontal: 16,
-    marginBottom: 16,
-  },
-  // Support + Settings are two separate floating cards, each with its own
-  // shadow. A hairline divider between them (what was here) is the device for
-  // rows INSIDE one card — between two cards it read as a seam holding them
-  // together, so they touched. They need air instead.
-  linkStack: {
-    gap: 10,
-  },
-  benefitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 12,
-  },
-  benefitText: {
-    flex: 1,
-  },
-  benefitTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 15,
-    color: COLORS.navy,
-  },
-  benefitSub: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 12.5,
-    color: PAPER_TEXT.faint,
-    marginTop: 1,
-  },
-  guestActions: {
-    paddingHorizontal: 16,
-    marginBottom: 20,
-    gap: 10,
-  },
-  guestSignInBtn: {
-    backgroundColor: COLORS.orange,
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    paddingVertical: 15,
-    alignItems: 'center',
-    width: '100%',
-    shadowColor: COLORS.orange,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 6,
-  },
-  guestSignInText: {
-    fontFamily: 'Nunito_700Bold',
-    color: 'white',
-    fontSize: 16,
-    letterSpacing: 0.3,
-  },
-  guestActionsHint: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 12.5,
-    color: PAPER_TEXT.faint,
-    textAlign: 'center',
-    marginTop: 2,
-  },
-  supportRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    borderCurve: 'continuous',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-
-  // Cover
-  cover: {
-    height: 140,
-    overflow: 'hidden',
-  },
-  coverLogo: {
-    position: 'absolute',
-    bottom: -4,
-    right: 8,
-    opacity: 0.18,
-  },
-  coverUploadOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   editCoverPill: {
     position: 'absolute',
     left: 12,
+    bottom: 12,
+    zIndex: 10000,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -1180,7 +832,7 @@ const styles = StyleSheet.create({
   // Avatar
   avatarZone: {
     alignItems: 'center',
-    marginTop: -45,
+    marginTop: -AVATAR_OVERLAP,
     marginBottom: 12,
   },
   avatar: {
@@ -1381,16 +1033,6 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   ghostText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: ORANGE_INK },
-  badgeWall: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  badgeBarTrack: {
-    width: '100%',
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#e6d8c4',
-    marginTop: 5,
-    overflow: 'hidden',
-  },
-  badgeBarFill: { height: 4, borderRadius: 2, backgroundColor: COLORS.orange },
 
   // Hairline
 
@@ -1415,55 +1057,11 @@ const styles = StyleSheet.create({
   // Badges
   // My Contributions
 
-  badgeTile: { alignItems: 'center', gap: 6 },
-  badgeTileLocked: { opacity: 0.6 },
-  badgeIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeIconEarned: {
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.4)',
-    shadowColor: COLORS.orange,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  badgeIconLocked: {
-    backgroundColor: '#efe6d8',
-    borderWidth: 1.5,
-    borderColor: '#d9cbb6',
-  },
-  badgeLabel: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 11,
-    color: COLORS.navy,
-    textAlign: 'center',
-  },
-  badgeLabelLocked: { color: PAPER_TEXT.faint },
-  badgeSub: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 9,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: PAPER_TEXT.faint,
-  },
-
-  // Favourites
-  center: {
-    paddingVertical: 32,
-    alignItems: 'center',
-  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  thumb: {},
   thumbName: {
     position: 'absolute',
     bottom: 12,
@@ -1568,10 +1166,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: PAPER_TEXT.faint,
     maxWidth: '40%',
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: '#ede5d8',
-    marginHorizontal: 16,
   },
 });

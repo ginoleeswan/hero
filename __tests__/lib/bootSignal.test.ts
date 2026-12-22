@@ -19,8 +19,8 @@ describe('boot signal', () => {
     expect(todayKey(new Date('2026-08-11T22:30:00-05:00'))).toBe('2026-08-12');
   });
 
-  it('reads the key useDailyHero actually writes', () => {
-    expect(dailyRecordKey('2026-08-11')).toBe('dh_v3_2026-08-11');
+  it('reads the key useDailyPacket actually writes', () => {
+    expect(dailyRecordKey('2026-08-11')).toBe('dh_packet_v1_2026-08-11');
   });
 
   describe('the day’s lamp', () => {

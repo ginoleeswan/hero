@@ -1,39 +1,40 @@
-// src/components/notifications/NotificationsScreen.tsx — the inbox: what
-// happened while you were away.
+// The Activity page: your week on a sticker chart, and anything that happened
+// to you while you were away. Shared by app/notifications.tsx and
+// app/notifications.web.tsx.
 //
-// Nothing here is platform specific — the list is a list — but expo-router
-// needs both halves of a route pair to exist, so BOTH app/notifications.tsx and
-// app/notifications.web.tsx re-export this module.
-//
-// It lives outside app/ for a reason that cost a day of hot reload. The web half
-// used to be `export { default } from './notifications'`, which reads as
-// "re-export the native file". It is not: Metro resolves a bare specifier by
-// platform extension FIRST, so on web './notifications' resolves to
-// notifications.web.tsx — the file doing the re-exporting. The module's own
-// `default` getter returned its own `default`, and any evaluation of it
-// recursed until the stack died.
-//
-// It never showed up in the client bundle, which only bundles the route and
-// never evaluates it until you navigate there. Static rendering DOES evaluate
-// every route to build the tree, so `expo start --web` died on
-// "Maximum call stack size exceeded" for every page in the app while
-// `expo export` still worked. A shared module under src/ has no platform twin
-// and therefore cannot resolve to itself.
+// It lives outside app/ on purpose, and neither route file may re-export the
+// other: on web './notifications' resolves to notifications.web.tsx, so the
+// module's `default` getter returned itself and static rendering of the whole
+// app recursed until the stack died.
 import { useEffect } from 'react';
-import { View, Platform, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
-import { Text } from '../ui/Text';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, PAPER_TEXT } from '../../constants/colors';
-import { DISPLAY, LABEL, RADIUS, SPACE } from '../../design';
-import { EmptyState } from '../ui/EmptyState';
+import { COLORS, INK_TEXT, SURFACE } from '../../constants/colors';
 import { useNotificationInbox } from '../../hooks/useNotificationInbox';
+import { useScreenChrome } from '../../hooks/useScreenChrome';
+import { useWeek } from '../../hooks/useWeek';
 import type { InboxItem, InboxKind } from '../../lib/notifications/inbox';
-import { READING_MAX_WIDTH } from '../ui/PageColumn';
+import { weekLine } from '../../lib/week/week';
+import { BALANCED, Rise } from '../game/packet/Rise';
+import { Text } from '../ui/Text';
+import { PageEndCap } from '../web/PageEndCap';
+import { WeekChart } from '../week/WeekChart';
 
-/** The web TopBar floats over the page (64pt, plus a little air). Native has none. */
-const TOP_BAR_CLEARANCE = Platform.OS === 'web' ? 72 : 0;
+const isWeb = Platform.OS === 'web';
+/** The site header floats over the page. Native has its own above it. */
+const TOP = isWeb ? 64 : 0;
+/** Seven columns need this much. Below it the days run down the page. */
+const WIDE_FROM = 900;
+const MAX_NEWS = 4;
 
 const ICON: Record<InboxKind, keyof typeof Ionicons.glyphMap> = {
   'take-agreed': 'chatbubble-ellipses',
@@ -43,32 +44,20 @@ const ICON: Record<InboxKind, keyof typeof Ionicons.glyphMap> = {
   'favourite-appearance': 'film-outline',
 };
 
-/** Relative, because "2 hours ago" is what the reader is actually asking. */
-function ago(at: number, now: number): string {
-  const mins = Math.max(0, Math.round((now - at) / 60000));
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
-}
-
-function Row({ item, onPress, now }: { item: InboxItem; onPress: () => void; now: number }) {
+function News({ item, onPress }: { item: InboxItem; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      role="link"
       accessibilityLabel={`${item.title}. ${item.body}`}
-      style={({ pressed }: { pressed: boolean }) => [s.row, pressed && s.rowPressed] as object}
+      style={({ pressed }) => [styles.news, pressed && styles.pressed]}
     >
-      <View style={s.badge}>
-        <Ionicons name={ICON[item.kind]} size={17} color={COLORS.orange} />
+      <Ionicons name={ICON[item.kind]} size={20} color={COLORS.orange} />
+      <View style={styles.newsWords}>
+        <Text style={styles.newsTitle}>{item.title}</Text>
+        <Text style={styles.newsBody}>{item.body}</Text>
       </View>
-      <View style={s.rowBody}>
-        <Text style={s.rowTitle}>{item.title}</Text>
-        <Text style={s.rowSub}>{item.body}</Text>
-      </View>
-      <Text style={s.time}>{ago(item.at, now)}</Text>
+      <Ionicons name="chevron-forward" size={16} color={INK_TEXT.faint} />
     </Pressable>
   );
 }
@@ -76,103 +65,144 @@ function Row({ item, onPress, now }: { item: InboxItem; onPress: () => void; now
 export default function NotificationsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { items, loading, builtAt, acknowledge } = useNotificationInbox();
+  const { width, height } = useWindowDimensions();
+  const { items, loading, acknowledge } = useNotificationInbox();
+  const { week, fresh } = useWeek();
+  useScreenChrome({ top: SURFACE.ink, canvas: SURFACE.ink });
 
   // Acknowledged on VIEW, not on fetch: a badge that clears because something
-  // prefetched in the background is a badge nobody trusts. Once the list has
-  // rendered, it has genuinely been seen.
+  // prefetched in the background is a badge nobody trusts.
   useEffect(() => {
     if (!loading) void acknowledge();
   }, [loading, acknowledge]);
 
-  return (
-    <View style={[s.root, { paddingTop: insets.top + TOP_BAR_CLEARANCE }]}>
-      <Stack.Screen options={{ headerShown: false }} />
-      <View style={s.titleRow}>
-        <Pressable
-          onPress={() => router.back()}
-          style={({ pressed }: { pressed: boolean }) => [s.back, pressed && s.rowPressed] as object}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="chevron-back" size={22} color={COLORS.navy} />
-        </Pressable>
-        <Text style={s.title}>Activity</Text>
-      </View>
+  const wide = width >= WIDE_FROM;
+  // On a wide screen the whole chart fits under its title, down to a laptop.
+  const slotHeight = wide
+    ? Math.round(Math.min(132, Math.max(92, (height - TOP - 372) / 3)))
+    : Math.round(Math.min(118, Math.max(82, (width - 100) / 3.35)));
+  const news = items.slice(0, MAX_NEWS);
 
-      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: insets.bottom + 32 }]}>
-        {loading ? (
-          <ActivityIndicator color={COLORS.orange} style={s.loader} />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon="notifications-outline"
-            title="Nothing new"
-            body="Agreement on your takes, yesterday’s result and streak news show up here."
-            tone="light"
-          />
-        ) : (
-          <View style={s.card}>
-            {items.map((item, i) => (
-              <View key={item.id}>
-                {i > 0 ? <View style={s.divider} /> : null}
-                <Row
-                  item={item}
-                  now={builtAt}
-                  onPress={() => router.push(item.url as Parameters<typeof router.push>[0])}
-                />
-              </View>
-            ))}
-          </View>
-        )}
-      </ScrollView>
+  const page = (
+    <View style={[styles.page, isWeb && styles.pageWeb]}>
+      <View style={styles.head}>
+        <Text role="heading" aria-level={1} style={[styles.title, wide && styles.titleWide]}>
+          Your week
+        </Text>
+        <Text style={[styles.line, wide && styles.lineWide]}>{week ? weekLine(week) : ' '}</Text>
+      </View>
+      {news.length > 0 ? (
+        <Rise style={styles.newsList}>
+          {news.map((item) => (
+            <News
+              key={item.id}
+              item={item}
+              onPress={() => router.push(item.url as Parameters<typeof router.push>[0])}
+            />
+          ))}
+        </Rise>
+      ) : null}
+      {week ? (
+        <Rise style={styles.chart}>
+          <WeekChart week={week} fresh={fresh} wide={wide} slotHeight={slotHeight} />
+        </Rise>
+      ) : null}
+      {week ? (
+        <Pressable onPress={() => router.push('/album')} role="link" style={styles.album}>
+          <Text style={styles.albumText}>Open your sticker album</Text>
+        </Pressable>
+      ) : null}
     </View>
+  );
+
+  if (isWeb) {
+    return (
+      <View style={styles.root}>
+        <Stack.Screen options={{ headerShown: false }} />
+        {page}
+        <PageEndCap sheetFoot={false} />
+      </View>
+    );
+  }
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: '',
+          headerShown: true,
+          headerTransparent: false,
+          headerShadowVisible: false,
+          headerStyle: styles.header,
+          headerTintColor: INK_TEXT.primary,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+      <ScrollView
+        style={styles.scroller}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      >
+        {page}
+      </ScrollView>
+    </>
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.beige },
-  titleRow: {
+const styles = StyleSheet.create({
+  root: { backgroundColor: SURFACE.ink },
+  header: { backgroundColor: SURFACE.ink },
+  scroller: { flex: 1, backgroundColor: SURFACE.ink },
+  page: {
+    width: '100%',
+    maxWidth: 1160,
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+    paddingBottom: 28,
+    alignItems: 'center',
+  },
+  pageWeb: { paddingTop: TOP + 26, minHeight: '100lvh' } as object,
+  head: { alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingBottom: 22 },
+  title: {
+    fontFamily: 'Flame-Regular',
+    fontSize: 38,
+    lineHeight: 48,
+    color: INK_TEXT.primary,
+    textAlign: 'center',
+  },
+  titleWide: { fontSize: 46, lineHeight: 58 },
+  line: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 15,
+    lineHeight: 22,
+    color: INK_TEXT.muted,
+    textAlign: 'center',
+    ...BALANCED,
+  },
+  lineWide: { fontSize: 18, lineHeight: 26 },
+  chart: { width: '100%' },
+  newsList: { width: '100%', maxWidth: 560, paddingBottom: 20 },
+  news: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: SPACE.md,
-    paddingTop: 6,
-    paddingBottom: 10,
-    width: '100%',
-    maxWidth: READING_MAX_WIDTH,
-    alignSelf: 'center',
+    gap: 14,
+    minHeight: 60,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  back: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  title: { ...DISPLAY.md, color: COLORS.black },
-  scroll: {
-    paddingHorizontal: SPACE.md,
-    width: '100%',
-    maxWidth: READING_MAX_WIDTH,
-    alignSelf: 'center',
+  pressed: { opacity: 0.7 },
+  newsWords: { flex: 1 },
+  newsTitle: {
+    fontFamily: 'Nunito_800ExtraBold',
+    fontSize: 15,
+    lineHeight: 21,
+    color: INK_TEXT.primary,
   },
-  loader: { marginTop: 40 },
-  card: {
-    backgroundColor: '#fffaf0',
-    borderRadius: RADIUS.xl,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    borderColor: '#eadfcb',
-    overflow: 'hidden',
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  rowPressed: { opacity: 0.7 },
-  badge: {
-    width: 34,
-    height: 34,
-    borderRadius: RADIUS.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(231,115,51,0.13)',
-  },
-  rowBody: { flex: 1, gap: 2 },
-  rowTitle: { ...LABEL.lg, color: COLORS.navy },
-  rowSub: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: PAPER_TEXT.muted },
-  time: { ...LABEL.xs, color: PAPER_TEXT.muted },
-  divider: { height: 1, backgroundColor: '#eadfcb', marginLeft: 60 },
+  newsBody: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 19, color: INK_TEXT.muted },
+  album: { marginTop: 18, height: 44, justifyContent: 'center', paddingHorizontal: 16 },
+  albumText: {
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 15,
+    color: INK_TEXT.primary,
+    textDecorationLine: 'underline',
+    textUnderlineOffset: 3,
+  } as object,
 });

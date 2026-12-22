@@ -15,13 +15,12 @@ import { ChallengerIntro } from '../../src/components/versus/ChallengerIntro';
 import { CuratedRow } from '../../src/components/versus/CuratedRow';
 import { useBattleBuilder } from '../../src/hooks/useBattleBuilder';
 import { useCuratedRows } from '../../src/hooks/useCuratedRows';
-import { usePresetTeams } from '../../src/hooks/usePresetTeams';
 import { FACTION_A, FACTION_B } from '../../src/components/versus/factionColors';
 import { COLORS, SURFACE, SURFACE_GRADIENT, INK_TEXT } from '../../src/constants/colors';
 import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { useScreenChrome } from '../../src/hooks/useScreenChrome';
 import { withViewTransition } from '../../src/lib/viewTransition';
-import { getTeamRoster } from '../../src/lib/db/teams';
+import { getDraftRoster } from '../../src/lib/db/teams';
 import { MAX_SIDE, type PickedHero } from '../../src/lib/battleBuilderState';
 import type { PublisherFilter, AlignmentFilter } from '../../src/lib/db/heroes/types';
 
@@ -53,7 +52,6 @@ export default function BattleBuilderWeb() {
   const gridGap = 12;
 
   const b = useBattleBuilder();
-  const { teams } = usePresetTeams();
   const [query, setQuery] = useState('');
   const [publisher, setPublisher] = useState<PublisherFilter>('All');
   const [alignment, setAlignment] = useState<AlignmentFilter>('All');
@@ -89,10 +87,7 @@ export default function BattleBuilderWeb() {
   const add = (hero: PickedHero) => b.addToActive(hero);
   // One tap toggles: an un-picked hero joins the active side; a picked one leaves.
   const toggle = (hero: PickedHero) => (b.isPlaced(hero.id) ? b.removeHero(hero.id) : add(hero));
-  const pickPreset = async (teamId: string) => {
-    const roster = (await getTeamRoster(teamId, 5)) as PickedHero[];
-    b.fillActive(roster);
-  };
+  const pickPreset = async (ids: string[]) => b.fillActive(await getDraftRoster(ids));
   const randomFill = (side: 'A' | 'B') => {
     b.setActive(side);
     b.fillActive(pickRandom(heroes, 3));
@@ -128,7 +123,6 @@ export default function BattleBuilderWeb() {
   }, [act, query, curated.rivals, curated.teammates]);
   const poolHeroes = useMemo(() => heroes.filter((h) => !hiddenIds.has(h.id)), [heroes, hiddenIds]);
 
-  const activeTint = b.active === 'A' ? FACTION_A : FACTION_B;
   const cardW = isWide ? 104 : (width - contentPad * 2 - 2 * gridGap) / 3;
 
   // ── Desktop flanks ──
@@ -137,7 +131,6 @@ export default function BattleBuilderWeb() {
       label="Side A"
       tint={FACTION_A}
       roster={b.aHeroes}
-      synergy={b.synergyA}
       publisher={b.publisherA}
       active={b.active === 'A'}
       onActivate={() => b.setActive('A')}
@@ -151,7 +144,6 @@ export default function BattleBuilderWeb() {
       label="Side B"
       tint={FACTION_B}
       roster={b.bHeroes}
-      synergy={b.synergyB}
       publisher={b.publisherB}
       active={b.active === 'B'}
       flip
@@ -255,7 +247,11 @@ export default function BattleBuilderWeb() {
     </View>
   );
 
-  // Progressive disclosure: filters + quick-teams revealed only on demand.
+  const squads = query ? null : (
+    <PresetRail inset={isWide ? 0 : contentPad} onPick={pickPreset} tone="dark" />
+  );
+
+  // Progressive disclosure: filters revealed only on demand.
   const filterPanel = filtersOpen ? (
     <View style={mh.panel}>
       <FilterChips
@@ -263,13 +259,6 @@ export default function BattleBuilderWeb() {
         alignment={alignment}
         onPublisher={setPublisher}
         onAlignment={setAlignment}
-        tone="dark"
-      />
-      <PresetRail
-        teams={teams}
-        label={`→ ${b.active === 'A' ? 'Side A' : 'Side B'}`}
-        tint={activeTint}
-        onPick={pickPreset}
         tone="dark"
       />
     </View>
@@ -329,6 +318,7 @@ export default function BattleBuilderWeb() {
               <View style={s.poolCol}>
                 <View style={s.poolTool}>{toolBar}</View>
                 {filterPanel}
+                <View style={s.squads}>{squads}</View>
                 {grid}
               </View>
               <View style={s.flankCol}>{flankB}</View>
@@ -370,6 +360,7 @@ export default function BattleBuilderWeb() {
                 ) : null}
               </View>
             )}
+            <View style={s.squads}>{squads}</View>
             {grid}
           </>
         )}
@@ -391,13 +382,12 @@ export default function BattleBuilderWeb() {
 }
 
 /** Desktop edge: the side's latest pick as a big render facing centre, the squad
- *  as removable chips, synergy + dice/clear. Active = faction glow + Now Picking;
+ *  as removable chips, dice/clear. Active = faction glow + Now Picking;
  *  inactive recedes. */
 function Flank({
   label,
   tint,
   roster,
-  synergy,
   publisher,
   active,
   flip = false,
@@ -409,7 +399,6 @@ function Flank({
   label: string;
   tint: string;
   roster: PickedHero[];
-  synergy: number;
   publisher: 'marvel' | 'dc' | null;
   active: boolean;
   flip?: boolean;
@@ -503,9 +492,6 @@ function Flank({
         {publisher ? (
           <Text style={fs.pub}>{publisher === 'dc' ? 'all-DC' : 'all-Marvel'}</Text>
         ) : null}
-        {roster.length >= 2 ? (
-          <Text style={[fs.syn, { color: tint }]}>SYNERGY +{synergy}%</Text>
-        ) : null}
       </View>
 
       <View style={fs.actions}>
@@ -524,6 +510,7 @@ function Flank({
 }
 
 const s = StyleSheet.create({
+  squads: { marginBottom: 14 },
   root: { flex: 1, backgroundColor: COLORS.deepNavy },
   scroll: { flex: 1 },
   // Document-flow content: it must size to its content height (NOT be capped at
@@ -728,7 +715,6 @@ const fs = StyleSheet.create({
     paddingHorizontal: 5,
     paddingVertical: 1,
   },
-  syn: { fontFamily: 'Nunito_700Bold', fontSize: 10, letterSpacing: 0.3 },
 
   actions: { flexDirection: 'row', gap: 8 },
   dice: {

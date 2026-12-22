@@ -1,0 +1,1045 @@
+{
+  "pairs": [
+    ["avengers", "justice-league"],
+    ["jedi", "dark-side"],
+    ["earthrealm", "outworld"],
+    ["teen-titans", "x-men"],
+    ["bat-family", "gotham-rogues"],
+    ["mushroom-kingdom", "kanto"],
+    ["web-warriors", "sinister-six"],
+    ["z-fighters", "asgard"],
+    ["team-avatar", "westeros"],
+    ["fantastic-four", "marvel-villains"],
+    ["legion-of-doom", "brotherhood"],
+    ["rebel-alliance", "suicide-squad"],
+    ["straw-hats", "avengers"],
+    ["birds-of-prey", "marvel-knights"],
+    ["guardians-of-the-galaxy", "x-force"],
+    ["justice-society", "fantastic-four"],
+    ["world-warriors", "team-avatar"],
+    ["defenders", "justice-league"],
+    ["dark-side", "marvel-villains"],
+    ["x-men", "avengers"],
+    ["kanto", "straw-hats"],
+    ["gotham-rogues", "rebel-alliance"],
+    ["teen-titans", "legion-of-doom"],
+    ["asgard", "outworld"],
+    ["mushroom-kingdom", "westeros"],
+    ["x-force", "brotherhood"],
+    ["z-fighters", "straw-hats"],
+    ["web-warriors", "fantastic-four"],
+    ["jedi", "teen-titans"],
+    ["marvel-knights", "suicide-squad"],
+    ["earthrealm", "defenders"],
+    ["sinister-six", "guardians-of-the-galaxy"],
+    ["marvel-villains", "avengers"],
+    ["kanto", "team-avatar"],
+    ["world-warriors", "birds-of-prey"],
+    ["justice-society", "dark-side"],
+    ["z-fighters", "avengers"],
+    ["bat-family", "westeros"],
+    ["justice-league", "asgard"],
+    ["x-men", "x-force"],
+    ["gotham-rogues", "marvel-knights"],
+    ["jedi", "web-warriors"]
+  ],
+  "squads": [
+    { "id": "avengers", "name": "Avengers", "fighters": ["149", "346", "659", "332", "cv-3200"] },
+    {
+      "id": "x-men",
+      "name": "X-Men",
+      "fighters": ["196", "638", "cv-3552", "490", "185"],
+      "skip": "skill"
+    },
+    {
+      "id": "fantastic-four",
+      "name": "Fantastic Four",
+      "fighters": ["cv-2151", "344", "333", "658", "589"]
+    },
+    {
+      "id": "guardians-of-the-galaxy",
+      "name": "Guardians of the Galaxy",
+      "fighters": ["630", "275", "234", "566", "h_39f78998-cf7e-411c-a5a9-810f483a3675"],
+      "skip": "brains"
+    },
+    {
+      "id": "sinister-six",
+      "name": "Sinister Six",
+      "fighters": ["225", "cv-3228", "cv-4333", "cv-3544", "cv-4459"]
+    },
+    {
+      "id": "brotherhood",
+      "name": "Brotherhood of Mutants",
+      "fighters": ["423", "480", "cv-4563", "cv-3554", "670"],
+      "skip": "strength"
+    },
+    { "id": "x-force", "name": "X-Force", "fighters": ["213", "145", "227", "529", "24"] },
+    {
+      "id": "marvel-knights",
+      "name": "Marvel Knights",
+      "fighters": ["201", "530", "416", "470", "587"]
+    },
+    {
+      "id": "asgard",
+      "name": "Asgard",
+      "fighters": ["659", "cv-3507", "594", "cv-3508", "h_9aee3642-3b54-4f7a-b123-3d13b55d8457"]
+    },
+    {
+      "id": "defenders",
+      "name": "Defenders",
+      "fighters": ["226", "332", "598", "481", "h_9aee3642-3b54-4f7a-b123-3d13b55d8457"]
+    },
+    {
+      "id": "web-warriors",
+      "name": "Web-Warriors",
+      "fighters": ["620", "619", "577", "623", "687"]
+    },
+    {
+      "id": "marvel-villains",
+      "name": "Marvel Villains",
+      "fighters": ["655", "222", "680", "379", "550"]
+    },
+    {
+      "id": "justice-league",
+      "name": "Justice League",
+      "fighters": ["644", "69", "720", "38", "432"],
+      "skip": "brains"
+    },
+    {
+      "id": "teen-titans",
+      "name": "Teen Titans",
+      "fighters": ["561", "632", "cv-3584", "cv-3586", "194"]
+    },
+    {
+      "id": "suicide-squad",
+      "name": "Suicide Squad",
+      "fighters": ["309", "214", "cv-29992", "390", "cv-14371"]
+    },
+    {
+      "id": "gotham-rogues",
+      "name": "Gotham Rogues",
+      "fighters": ["370", "cv-4885", "cv-3718", "cv-6129", "678"]
+    },
+    {
+      "id": "bat-family",
+      "name": "Bat-Family",
+      "fighters": ["69", "cv-1691", "63", "cv-6849", "h_9832db98-3374-4106-b528-cfb02c5d83d1"],
+      "skip": "brains"
+    },
+    {
+      "id": "legion-of-doom",
+      "name": "Legion of Doom",
+      "fighters": ["405", "601", "105", "294", "172"],
+      "skip": "strength"
+    },
+    {
+      "id": "justice-society",
+      "name": "Justice Society",
+      "fighters": [
+        "h_efed1d20-5b5c-412e-9f76-860af06b75dd",
+        "cv-2395",
+        "h_b915d391-b54d-45fe-bd3d-b3ee003c37e7",
+        "h_84c3729b-7aba-441c-917f-af4cde12f34c",
+        "cv-4897"
+      ],
+      "skip": "skill"
+    },
+    {
+      "id": "birds-of-prey",
+      "name": "Birds of Prey",
+      "fighters": ["97", "cv-1690", "63", "309", "cv-3716"]
+    },
+    {
+      "id": "z-fighters",
+      "name": "Z Fighters",
+      "fighters": ["289", "cv-40722", "cv-40727", "cv-40743", "cv-45683"],
+      "skip": "speed"
+    },
+    {
+      "id": "straw-hats",
+      "name": "Straw Hat Pirates",
+      "fighters": ["cv-47924", "cv-47925", "cv-49784", "cv-47926", "cv-49899"]
+    },
+    {
+      "id": "jedi",
+      "name": "Jedi",
+      "fighters": ["418", "cv-2206", "729", "cv-5395", "cv-55028"],
+      "skip": "strength"
+    },
+    {
+      "id": "dark-side",
+      "name": "The Dark Side",
+      "fighters": ["208", "207", "cv-5392", "398", "cv-46932"]
+    },
+    {
+      "id": "rebel-alliance",
+      "name": "Rebel Alliance",
+      "fighters": ["cv-2608", "cv-33545", "cv-6334", "cv-6355", "cv-2594"]
+    },
+    {
+      "id": "earthrealm",
+      "name": "Earthrealm",
+      "fighters": [
+        "h_c06bcb3e-1edb-40dc-95f5-f0d0b9334752",
+        "h_fa079695-6bc5-4381-b6ea-176701ae109a",
+        "h_6c0eb9f9-3992-4f46-a531-d72f8674c144",
+        "h_6b13748f-ca60-4f97-ac51-80918d1eb13f",
+        "h_0c93105a-38c1-49b8-8c04-d377c65df056"
+      ]
+    },
+    {
+      "id": "outworld",
+      "name": "Outworld",
+      "fighters": [
+        "h_251c36d0-d94d-4330-b44d-ad14e81aaf6f",
+        "h_fe6bec48-21b4-4b32-9dd0-95dc8431fd7e",
+        "h_5951d1aa-d9ac-4ea2-b9cc-382f471bae60",
+        "h_87c22342-ea9c-4cac-83ed-91d5440f18ba",
+        "h_5a3ab3ee-8329-40ce-8924-44545c8a54e6"
+      ]
+    },
+    {
+      "id": "world-warriors",
+      "name": "World Warriors",
+      "fighters": [
+        "cv-42683",
+        "h_22573597-b3be-4056-b01a-27b1a5bec8b3",
+        "h_e2c382fa-590e-4dbd-a9d0-d6a41a1ae50a",
+        "h_da7472bf-225d-4ae0-92d4-3e1c9c2112ea",
+        "h_21656a62-f704-4f73-a009-8eae852b4389"
+      ],
+      "skip": "speed"
+    },
+    {
+      "id": "mushroom-kingdom",
+      "name": "Mushroom Kingdom",
+      "fighters": [
+        "h_850dd0ee-0b63-44bd-8936-da706517d07a",
+        "cv-55484",
+        "h_8d776c67-da5c-4d2c-b762-ad363aa20b9f",
+        "h_f8f41dfd-2369-4312-b105-d903dffb4155",
+        "h_006553ce-4b0b-4df2-880b-50ada770898d"
+      ]
+    },
+    {
+      "id": "team-avatar",
+      "name": "Team Avatar",
+      "fighters": [
+        "h_5e553b4b-619c-48d0-b884-12d516f1aed8",
+        "h_9de1fe11-91fe-4a9b-a241-bd41c171354f",
+        "h_bc08ba19-3ecd-48f9-9fdd-4c1ae37217a6",
+        "h_516a1ff0-f3c6-4a0c-b5e2-561b65d28bb4",
+        "h_1752c1fd-8dd1-4b19-bd08-2fd4a1a61df2"
+      ]
+    },
+    {
+      "id": "westeros",
+      "name": "Westeros",
+      "fighters": [
+        "cv-80161",
+        "h_9e48f245-2485-45d5-a455-7d1a3f0576b7",
+        "cv-80612",
+        "h_ee0fb5f3-8a20-453f-a383-608991d333ae",
+        "cv-80202"
+      ]
+    },
+    {
+      "id": "kanto",
+      "name": "Kanto",
+      "fighters": [
+        "cv-52213",
+        "cv-52626",
+        "h_05622174-a3ed-4a7e-adc3-8d6fbcfb02d5",
+        "h_3de84e06-c260-40e3-9325-04a77420a9b0",
+        "h_1955e1bf-8d71-4e3e-a623-3bdabfbe0664"
+      ],
+      "skip": "power"
+    }
+  ],
+  "fighters": {
+    "24": { "name": "Angel", "stats": [13, 46, 63, 64, 28, 42], "tint": "#2b4574", "ar": 0.623 },
+    "38": { "name": "Aquaman", "stats": [85, 79, 81, 80, 100, 80], "tint": "#2e5d5d", "ar": 0.654 },
+    "63": { "name": "Batgirl", "stats": [11, 33, 88, 40, 34, 90], "tint": "#360a7f", "ar": 0.636 },
+    "69": { "name": "Batman", "stats": [40, 29, 81, 55, 63, 90], "tint": "#9d8701", "ar": 0.676 },
+    "97": {
+      "name": "Black Canary",
+      "stats": [8, 33, 63, 20, 52, 80],
+      "tint": "#13798b",
+      "ar": 0.665
+    },
+    "105": {
+      "name": "Black Manta",
+      "stats": [28, 50, 75, 60, 76, 85],
+      "tint": "#9d3001",
+      "ar": 0.803
+    },
+    "145": { "name": "Cable", "stats": [48, 23, 88, 56, 100, 80], "tint": "#561d81", "ar": 0.672 },
+    "149": {
+      "name": "Captain America",
+      "stats": [19, 38, 69, 55, 60, 100],
+      "tint": "#7f2020",
+      "ar": 0.69
+    },
+    "172": { "name": "Cheetah", "stats": [8, 42, 38, 20, 32, 70], "tint": "#9d7801", "ar": 0.686 },
+    "185": {
+      "name": "Colossus",
+      "stats": [83, 33, 63, 100, 45, 80],
+      "tint": "#012b9d",
+      "ar": 0.688
+    },
+    "194": { "name": "Cyborg", "stats": [53, 42, 75, 85, 71, 64], "tint": "#029c98", "ar": 0.718 },
+    "196": { "name": "Cyclops", "stats": [10, 23, 75, 42, 76, 80], "tint": "#91310d", "ar": 0.774 },
+    "201": {
+      "name": "Daredevil",
+      "stats": [13, 25, 75, 35, 61, 100],
+      "tint": "#224b7c",
+      "ar": 0.661
+    },
+    "207": {
+      "name": "Darth Maul",
+      "stats": [48, 50, 56, 30, 100, 100],
+      "tint": "#1d4a81",
+      "ar": 0.633
+    },
+    "208": {
+      "name": "Darth Vader",
+      "stats": [48, 33, 69, 35, 100, 100],
+      "tint": "#90240e",
+      "ar": 0.72
+    },
+    "213": {
+      "name": "Deadpool",
+      "stats": [32, 50, 69, 100, 100, 100],
+      "tint": "#244e7a",
+      "ar": 0.652
+    },
+    "214": {
+      "name": "Deadshot",
+      "stats": [10, 23, 50, 28, 55, 80],
+      "tint": "#029c99",
+      "ar": 0.732
+    },
+    "222": {
+      "name": "Doctor Doom",
+      "stats": [32, 20, 100, 100, 100, 84],
+      "tint": "#872117",
+      "ar": 0.692
+    },
+    "225": {
+      "name": "Doctor Octopus",
+      "stats": [48, 33, 94, 40, 53, 65],
+      "tint": "#01389d",
+      "ar": 0.699
+    },
+    "226": {
+      "name": "Doctor Strange",
+      "stats": [10, 12, 100, 84, 100, 60],
+      "tint": "#842e1b",
+      "ar": 0.658
+    },
+    "227": { "name": "Domino", "stats": [10, 27, 63, 28, 49, 74], "tint": "#638717", "ar": 0.611 },
+    "234": { "name": "Drax", "stats": [80, 25, 56, 85, 46, 65], "tint": "#04999a", "ar": 0.715 },
+    "275": { "name": "Gamora", "stats": [85, 42, 75, 85, 53, 100], "tint": "#811e1d", "ar": 0.716 },
+    "289": { "name": "Goku", "stats": [100, 75, 56, 90, 100, 100], "tint": "#01169d", "ar": 0.686 },
+    "294": {
+      "name": "Gorilla Grodd",
+      "stats": [53, 33, 81, 70, 100, 65],
+      "tint": "#012c9d",
+      "ar": 0.65
+    },
+    "309": {
+      "name": "Harley Quinn",
+      "stats": [12, 33, 88, 65, 55, 80],
+      "tint": "#57039b",
+      "ar": 0.677
+    },
+    "332": { "name": "Hulk", "stats": [100, 63, 88, 100, 98, 85], "tint": "#872017", "ar": 0.678 },
+    "333": {
+      "name": "Human Torch",
+      "stats": [11, 63, 63, 70, 87, 42],
+      "tint": "#1e5280",
+      "ar": 0.652
+    },
+    "344": {
+      "name": "Invisible Woman",
+      "stats": [10, 27, 88, 85, 93, 56],
+      "tint": "#896515",
+      "ar": 0.724
+    },
+    "346": {
+      "name": "Iron Man",
+      "stats": [85, 58, 100, 85, 100, 64],
+      "tint": "#214b7d",
+      "ar": 0.661
+    },
+    "370": { "name": "Joker", "stats": [10, 12, 100, 60, 43, 70], "tint": "#41148a", "ar": 0.627 },
+    "379": { "name": "Kang", "stats": [48, 58, 100, 70, 100, 70], "tint": "#8e2710", "ar": 0.665 },
+    "390": {
+      "name": "King Shark",
+      "stats": [88, 50, 50, 90, 86, 40],
+      "tint": "#534c4b",
+      "ar": 0.773
+    },
+    "398": {
+      "name": "Kylo Ren",
+      "stats": [44, 33, 56, 30, 100, 70],
+      "tint": "#155689",
+      "ar": 0.753
+    },
+    "405": {
+      "name": "Lex Luthor",
+      "stats": [53, 25, 100, 65, 68, 70],
+      "tint": "#089a04",
+      "ar": 0.693
+    },
+    "416": {
+      "name": "Luke Cage",
+      "stats": [63, 29, 50, 95, 44, 70],
+      "tint": "#940a2f",
+      "ar": 0.694
+    },
+    "418": { "name": "Luke", "stats": [38, 42, 69, 25, 100, 100], "tint": "#22557d", "ar": 0.671 },
+    "423": { "name": "Magneto", "stats": [80, 27, 88, 84, 91, 80], "tint": "#1b4b83", "ar": 0.703 },
+    "432": {
+      "name": "Martian Manhunter",
+      "stats": [95, 92, 100, 100, 100, 85],
+      "tint": "#022d9c",
+      "ar": 0.654
+    },
+    "470": {
+      "name": "Moon Knight",
+      "stats": [36, 23, 50, 42, 28, 75],
+      "tint": "#0a2870",
+      "ar": 0.714
+    },
+    "480": {
+      "name": "Mystique",
+      "stats": [12, 23, 75, 64, 64, 74],
+      "tint": "#863e18",
+      "ar": 0.684
+    },
+    "481": { "name": "Namor", "stats": [95, 58, 69, 70, 73, 85], "tint": "#772728", "ar": 0.683 },
+    "490": {
+      "name": "Nightcrawler",
+      "stats": [10, 47, 50, 14, 76, 80],
+      "tint": "#53221e",
+      "ar": 0.672
+    },
+    "529": {
+      "name": "Psylocke",
+      "stats": [33, 25, 63, 40, 100, 90],
+      "tint": "#90019d",
+      "ar": 0.662
+    },
+    "530": {
+      "name": "Punisher",
+      "stats": [16, 21, 69, 45, 42, 100],
+      "tint": "#9b0312",
+      "ar": 0.709
+    },
+    "550": {
+      "name": "Red Skull",
+      "stats": [10, 12, 75, 14, 19, 80],
+      "tint": "#1f4b7f",
+      "ar": 0.655
+    },
+    "561": { "name": "Robin", "stats": [11, 27, 88, 28, 32, 85], "tint": "#065e27", "ar": 0.69 },
+    "566": { "name": "Rocket", "stats": [5, 23, 50, 28, 28, 64], "tint": "#882316", "ar": 0.673 },
+    "577": {
+      "name": "Scarlet Spider",
+      "stats": [53, 60, 75, 74, 46, 56],
+      "tint": "#155389",
+      "ar": 0.67
+    },
+    "587": {
+      "name": "Shang-Chi",
+      "stats": [12, 30, 63, 50, 29, 100],
+      "tint": "#97071b",
+      "ar": 0.619
+    },
+    "589": {
+      "name": "She-Hulk",
+      "stats": [100, 42, 81, 100, 40, 70],
+      "tint": "#872518",
+      "ar": 0.676
+    },
+    "594": { "name": "Sif", "stats": [90, 67, 63, 80, 100, 70], "tint": "#184e86", "ar": 0.692 },
+    "598": {
+      "name": "Silver Surfer",
+      "stats": [100, 100, 56, 90, 100, 32],
+      "tint": "#420e8b",
+      "ar": 0.724
+    },
+    "601": {
+      "name": "Sinestro",
+      "stats": [85, 53, 75, 64, 100, 55],
+      "tint": "#60071e",
+      "ar": 0.715
+    },
+    "619": {
+      "name": "Spider-Gwen",
+      "stats": [55, 63, 75, 70, 66, 70],
+      "tint": "#7f1f25",
+      "ar": 0.77
+    },
+    "620": {
+      "name": "Spider-Man",
+      "stats": [55, 67, 90, 75, 74, 85],
+      "tint": "#881a16",
+      "ar": 0.607
+    },
+    "623": {
+      "name": "Spider-Woman",
+      "stats": [42, 42, 56, 60, 68, 70],
+      "tint": "#22497c",
+      "ar": 0.715
+    },
+    "630": {
+      "name": "Star-Lord",
+      "stats": [20, 33, 69, 50, 25, 70],
+      "tint": "#22527c",
+      "ar": 0.685
+    },
+    "632": {
+      "name": "Starfire",
+      "stats": [80, 33, 50, 85, 59, 70],
+      "tint": "#590896",
+      "ar": 0.688
+    },
+    "638": { "name": "Storm", "stats": [10, 47, 75, 30, 88, 75], "tint": "#1b3884", "ar": 0.647 },
+    "644": {
+      "name": "Superman",
+      "stats": [100, 100, 94, 100, 100, 85],
+      "tint": "#013a9d",
+      "ar": 0.676
+    },
+    "655": {
+      "name": "Thanos",
+      "stats": [100, 33, 100, 100, 100, 80],
+      "tint": "#164f88",
+      "ar": 0.679
+    },
+    "658": { "name": "Thing", "stats": [84, 21, 75, 100, 38, 80], "tint": "#1a5985", "ar": 0.69 },
+    "659": {
+      "name": "Thor",
+      "stats": [100, 83, 69, 100, 100, 100],
+      "tint": "#275477",
+      "ar": 0.621
+    },
+    "670": { "name": "Toad", "stats": [34, 58, 50, 56, 70, 28], "tint": "#540789", "ar": 0.756 },
+    "678": { "name": "Two-Face", "stats": [10, 12, 88, 14, 9, 28], "tint": "#8d0622", "ar": 0.676 },
+    "680": {
+      "name": "Ultron",
+      "stats": [83, 42, 88, 100, 100, 64],
+      "tint": "#8b1f13",
+      "ar": 0.661
+    },
+    "687": { "name": "Venom", "stats": [57, 65, 75, 84, 86, 84], "tint": "#8c2213", "ar": 0.732 },
+    "720": {
+      "name": "Wonder Woman",
+      "stats": [100, 79, 88, 100, 100, 100],
+      "tint": "#02339d",
+      "ar": 0.627
+    },
+    "729": { "name": "Yoda", "stats": [52, 33, 88, 25, 100, 90], "tint": "#83321b", "ar": 0.713 },
+    "cv-3200": {
+      "name": "Black Widow",
+      "stats": [25, 35, 80, 30, 10, 80],
+      "tint": "#00439e",
+      "ar": 0.65
+    },
+    "cv-2151": {
+      "name": "Mr. Fantastic",
+      "stats": [10, 18, 100, 70, 33, 64],
+      "tint": "#066987",
+      "ar": 0.678
+    },
+    "cv-3552": {
+      "name": "Jean Grey",
+      "stats": [20, 60, 85, 90, 100, 90],
+      "tint": "#806d1e",
+      "ar": 0.614
+    },
+    "cv-3228": {
+      "name": "Electro",
+      "stats": [25, 50, 60, 55, 85, 80],
+      "tint": "#679a04",
+      "ar": 0.654
+    },
+    "cv-4333": {
+      "name": "Mysterio",
+      "stats": [12, 10, 85, 20, 5, 65],
+      "tint": "#872017",
+      "ar": 0.728
+    },
+    "h_39f78998-cf7e-411c-a5a9-810f483a3675": {
+      "name": "Groot",
+      "stats": [85, 33, 75, 70, 100, 64],
+      "tint": "#80211e",
+      "ar": 0.741
+    },
+    "cv-3544": {
+      "name": "Sandman",
+      "stats": [75, 35, 45, 90, 85, 88],
+      "tint": "#4f4f4f",
+      "ar": 0.715
+    },
+    "cv-3507": {
+      "name": "Odin",
+      "stats": [100, 90, 95, 100, 100, 100],
+      "tint": "#8a0529",
+      "ar": 0.694
+    },
+    "cv-3554": {
+      "name": "Pyro",
+      "stats": [15, 15, 45, 20, 70, 70],
+      "tint": "#03289b",
+      "ar": 0.661
+    },
+    "cv-4563": {
+      "name": "Sabretooth",
+      "stats": [55, 45, 40, 75, 50, 90],
+      "tint": "#990529",
+      "ar": 0.703
+    },
+    "cv-4459": {
+      "name": "Vulture",
+      "stats": [20, 45, 85, 25, 40, 60],
+      "tint": "#34049a",
+      "ar": 0.734
+    },
+    "cv-3508": {
+      "name": "Heimdall",
+      "stats": [85, 65, 75, 85, 70, 90],
+      "tint": "#1f2d7f",
+      "ar": 0.622
+    },
+    "h_9aee3642-3b54-4f7a-b123-3d13b55d8457": {
+      "name": "Valkyrie",
+      "stats": [85, 55, 60, 85, 80, 88],
+      "tint": "#81221d",
+      "ar": 0.625
+    },
+    "cv-3584": {
+      "name": "Raven",
+      "stats": [15, 15, 75, 60, 85, 80],
+      "tint": "#950630",
+      "ar": 0.673
+    },
+    "cv-3586": {
+      "name": "Beast Boy",
+      "stats": [85, 80, 65, 80, 85, 88],
+      "tint": "#470e90",
+      "ar": 0.722
+    },
+    "cv-29992": {
+      "name": "Boomerang",
+      "stats": [12, 15, 40, 22, 20, 45],
+      "tint": "#76051a",
+      "ar": 0.686
+    },
+    "cv-14371": {
+      "name": "Peacemaker",
+      "stats": [16, 20, 55, 30, 30, 65],
+      "tint": "#01129d",
+      "ar": 0.702
+    },
+    "cv-3718": {
+      "name": "Riddler",
+      "stats": [15, 20, 90, 25, 10, 35],
+      "tint": "#301469",
+      "ar": 0.71
+    },
+    "cv-4885": {
+      "name": "Penguin",
+      "stats": [8, 8, 85, 18, 5, 35],
+      "tint": "#5a128c",
+      "ar": 0.593
+    },
+    "cv-6129": {
+      "name": "Bane",
+      "stats": [65, 30, 80, 60, 40, 90],
+      "tint": "#980619",
+      "ar": 0.797
+    },
+    "h_9832db98-3374-4106-b528-cfb02c5d83d1": {
+      "name": "Batwoman",
+      "stats": [16, 25, 75, 35, 12, 85],
+      "tint": "#04269a",
+      "ar": 0.713
+    },
+    "cv-1691": {
+      "name": "Nightwing",
+      "stats": [11, 33, 88, 28, 36, 100],
+      "tint": "#01359d",
+      "ar": 0.654
+    },
+    "cv-2395": {
+      "name": "The Flash",
+      "stats": [40, 88, 75, 65, 85, 92],
+      "tint": "#013b9d",
+      "ar": 0.731
+    },
+    "cv-6849": {
+      "name": "Jason Todd",
+      "stats": [32, 32, 65, 38, 18, 80],
+      "tint": "#01249d",
+      "ar": 0.722
+    },
+    "h_efed1d20-5b5c-412e-9f76-860af06b75dd": {
+      "name": "Doctor Fate",
+      "stats": [16, 25, 81, 80, 100, 50],
+      "tint": "#3d1881",
+      "ar": 0.704
+    },
+    "cv-4897": {
+      "name": "Stargirl",
+      "stats": [65, 75, 55, 65, 80, 75],
+      "tint": "#900b26",
+      "ar": 0.653
+    },
+    "h_84c3729b-7aba-441c-917f-af4cde12f34c": {
+      "name": "Wildcat",
+      "stats": [18, 18, 60, 40, 10, 85],
+      "tint": "#02399c",
+      "ar": 0.764
+    },
+    "h_b915d391-b54d-45fe-bd3d-b3ee003c37e7": {
+      "name": "Hawkman",
+      "stats": [70, 50, 60, 75, 55, 85],
+      "tint": "#8a2414",
+      "ar": 0.635
+    },
+    "cv-3716": {
+      "name": "Renee Montoya",
+      "stats": [25, 30, 75, 30, 5, 80],
+      "tint": "#013d9d",
+      "ar": 0.703
+    },
+    "cv-1690": {
+      "name": "Huntress",
+      "stats": [10, 23, 69, 28, 34, 95],
+      "tint": "#370c2c",
+      "ar": 0.654
+    },
+    "cv-40727": {
+      "name": "Piccolo",
+      "stats": [90, 90, 70, 90, 92, 90],
+      "tint": "#012f9d",
+      "ar": 0.686
+    },
+    "cv-40722": {
+      "name": "Vegeta",
+      "stats": [100, 92, 81, 95, 100, 100],
+      "tint": "#381b83",
+      "ar": 0.582
+    },
+    "cv-40743": {
+      "name": "Gohan",
+      "stats": [98, 98, 65, 95, 98, 92],
+      "tint": "#01339d",
+      "ar": 0.663
+    },
+    "cv-47924": {
+      "name": "Luffy",
+      "stats": [88, 85, 60, 88, 90, 90],
+      "tint": "#6e3c26",
+      "ar": 0.686
+    },
+    "cv-47925": {
+      "name": "Zoro",
+      "stats": [85, 82, 60, 85, 82, 92],
+      "tint": "#76061c",
+      "ar": 0.704
+    },
+    "cv-45683": {
+      "name": "Krillin",
+      "stats": [75, 80, 55, 75, 78, 85],
+      "tint": "#033d9b",
+      "ar": 0.678
+    },
+    "cv-49784": {
+      "name": "Nami",
+      "stats": [20, 30, 70, 35, 55, 55],
+      "tint": "#92470c",
+      "ar": 0.672
+    },
+    "cv-47926": {
+      "name": "Usopp",
+      "stats": [30, 40, 70, 40, 45, 70],
+      "tint": "#05632f",
+      "ar": 0.73
+    },
+    "cv-49899": {
+      "name": "Sanji",
+      "stats": [80, 80, 55, 80, 70, 88],
+      "tint": "#022d9c",
+      "ar": 0.652
+    },
+    "cv-2206": {
+      "name": "Obi-Wan",
+      "stats": [45, 65, 85, 45, 75, 95],
+      "tint": "#6a4a34",
+      "ar": 0.647
+    },
+    "cv-5395": {
+      "name": "Mace Windu",
+      "stats": [25, 55, 70, 40, 80, 85],
+      "tint": "#3d0386",
+      "ar": 0.687
+    },
+    "cv-55028": {
+      "name": "Ahsoka",
+      "stats": [50, 70, 78, 65, 82, 90],
+      "tint": "#0a3794",
+      "ar": 0.632
+    },
+    "cv-46932": {
+      "name": "Ventress",
+      "stats": [25, 50, 60, 40, 65, 82],
+      "tint": "#970321",
+      "ar": 0.681
+    },
+    "cv-2608": {
+      "name": "Han Solo",
+      "stats": [18, 18, 65, 22, 5, 75],
+      "tint": "#91300d",
+      "ar": 0.693
+    },
+    "cv-5392": {
+      "name": "Count Dooku",
+      "stats": [25, 50, 80, 40, 80, 88],
+      "tint": "#850527",
+      "ar": 0.662
+    },
+    "cv-33545": {
+      "name": "Leia",
+      "stats": [12, 20, 70, 25, 40, 55],
+      "tint": "#792725",
+      "ar": 0.69
+    },
+    "cv-2594": { "name": "R2-D2", "stats": [8, 15, 75, 35, 10, 35], "tint": "#933e0b", "ar": 0.87 },
+    "cv-6334": {
+      "name": "Chewbacca",
+      "stats": [60, 25, 50, 45, 10, 60],
+      "tint": "#23517b",
+      "ar": 0.611
+    },
+    "cv-6355": {
+      "name": "Lando",
+      "stats": [14, 14, 65, 22, 5, 45],
+      "tint": "#98062b",
+      "ar": 0.691
+    },
+    "h_c06bcb3e-1edb-40dc-95f5-f0d0b9334752": {
+      "name": "Liu Kang",
+      "stats": [82, 84, 76, 82, 84, 94],
+      "tint": "#03799b",
+      "ar": 0.669
+    },
+    "h_fa079695-6bc5-4381-b6ea-176701ae109a": {
+      "name": "Raiden",
+      "stats": [80, 84, 92, 88, 95, 88],
+      "tint": "#093d95",
+      "ar": 0.732
+    },
+    "h_6b13748f-ca60-4f97-ac51-80918d1eb13f": {
+      "name": "Sonya Blade",
+      "stats": [72, 76, 74, 74, 64, 90],
+      "tint": "#940a2b",
+      "ar": 0.712
+    },
+    "h_6c0eb9f9-3992-4f46-a531-d72f8674c144": {
+      "name": "Johnny Cage",
+      "stats": [78, 80, 68, 76, 72, 90],
+      "tint": "#029c87",
+      "ar": 0.688
+    },
+    "h_0c93105a-38c1-49b8-8c04-d377c65df056": {
+      "name": "Jax",
+      "stats": [90, 68, 70, 88, 72, 88],
+      "tint": "#033793",
+      "ar": 0.674
+    },
+    "h_251c36d0-d94d-4330-b44d-ad14e81aaf6f": {
+      "name": "Shao Kahn",
+      "stats": [97, 72, 82, 94, 92, 92],
+      "tint": "#96082b",
+      "ar": 0.607
+    },
+    "h_87c22342-ea9c-4cac-83ed-91d5440f18ba": {
+      "name": "Baraka",
+      "stats": [82, 78, 48, 76, 66, 86],
+      "tint": "#7e0320",
+      "ar": 0.799
+    },
+    "h_fe6bec48-21b4-4b32-9dd0-95dc8431fd7e": {
+      "name": "Goro",
+      "stats": [96, 58, 52, 92, 74, 86],
+      "tint": "#5c0b22",
+      "ar": 0.668
+    },
+    "h_5951d1aa-d9ac-4ea2-b9cc-382f471bae60": {
+      "name": "Mileena",
+      "stats": [76, 84, 60, 72, 70, 90],
+      "tint": "#03199b",
+      "ar": 0.654
+    },
+    "h_5a3ab3ee-8329-40ce-8924-44545c8a54e6": {
+      "name": "Reptile",
+      "stats": [74, 82, 62, 72, 70, 86],
+      "tint": "#4f0c84",
+      "ar": 0.697
+    },
+    "cv-42683": {
+      "name": "Ryu",
+      "stats": [70, 72, 65, 75, 78, 95],
+      "tint": "#98062a",
+      "ar": 0.732
+    },
+    "h_22573597-b3be-4056-b01a-27b1a5bec8b3": {
+      "name": "Chun-Li",
+      "stats": [18, 28, 56, 36, 26, 64],
+      "tint": "#8b0512",
+      "ar": 0.651
+    },
+    "h_da7472bf-225d-4ae0-92d4-3e1c9c2112ea": {
+      "name": "Blanka",
+      "stats": [96, 52, 54, 58, 72, 79],
+      "tint": "#021f9c",
+      "ar": 0.654
+    },
+    "h_e2c382fa-590e-4dbd-a9d0-d6a41a1ae50a": {
+      "name": "Guile",
+      "stats": [32, 28, 56, 36, 26, 72],
+      "tint": "#283876",
+      "ar": 0.721
+    },
+    "h_21656a62-f704-4f73-a009-8eae852b4389": {
+      "name": "Zangief",
+      "stats": [64, 20, 50, 28, 26, 61],
+      "tint": "#930b2f",
+      "ar": 0.774
+    },
+    "h_8d776c67-da5c-4d2c-b762-ad363aa20b9f": {
+      "name": "Peach",
+      "stats": [28, 40, 56, 51, 12, 59],
+      "tint": "#3a0b93",
+      "ar": 0.671
+    },
+    "cv-55484": {
+      "name": "Luigi",
+      "stats": [50, 55, 50, 55, 45, 50],
+      "tint": "#032b9b",
+      "ar": 0.661
+    },
+    "h_850dd0ee-0b63-44bd-8936-da706517d07a": {
+      "name": "Mario",
+      "stats": [70, 60, 60, 70, 75, 70],
+      "tint": "#073d96",
+      "ar": 0.723
+    },
+    "h_006553ce-4b0b-4df2-880b-50ada770898d": {
+      "name": "Donkey Kong",
+      "stats": [94, 60, 36, 48, 30, 69],
+      "tint": "#0f5a1f",
+      "ar": 0.663
+    },
+    "h_5e553b4b-619c-48d0-b884-12d516f1aed8": {
+      "name": "Aang",
+      "stats": [32, 72, 64, 52, 88, 72],
+      "tint": "#02309c",
+      "ar": 0.7
+    },
+    "h_f8f41dfd-2369-4312-b105-d903dffb4155": {
+      "name": "Yoshi",
+      "stats": [40, 100, 30, 48, 54, 66],
+      "tint": "#062c98",
+      "ar": 0.805
+    },
+    "h_9de1fe11-91fe-4a9b-a241-bd41c171354f": {
+      "name": "Katara",
+      "stats": [18, 28, 76, 43, 54, 49],
+      "tint": "#003c9e",
+      "ar": 0.66
+    },
+    "h_1752c1fd-8dd1-4b19-bd08-2fd4a1a61df2": {
+      "name": "Iroh",
+      "stats": [42, 42, 74, 56, 82, 64],
+      "tint": "#3b1488",
+      "ar": 0.681
+    },
+    "h_bc08ba19-3ecd-48f9-9fdd-4c1ae37217a6": {
+      "name": "Sokka",
+      "stats": [18, 20, 76, 28, 12, 58],
+      "tint": "#152989",
+      "ar": 0.684
+    },
+    "cv-80161": {
+      "name": "Jon Snow",
+      "stats": [72, 65, 68, 75, 30, 88],
+      "tint": "#910423",
+      "ar": 0.695
+    },
+    "h_516a1ff0-f3c6-4a0c-b5e2-561b65d28bb4": {
+      "name": "Zuko",
+      "stats": [18, 28, 76, 36, 40, 64],
+      "tint": "#9b0327",
+      "ar": 0.64
+    },
+    "h_9e48f245-2485-45d5-a455-7d1a3f0576b7": {
+      "name": "Daenerys",
+      "stats": [35, 40, 72, 60, 70, 45],
+      "tint": "#930b23",
+      "ar": 0.702
+    },
+    "h_ee0fb5f3-8a20-453f-a383-608991d333ae": {
+      "name": "Arya Stark",
+      "stats": [40, 72, 72, 55, 25, 85],
+      "tint": "#9b032b",
+      "ar": 0.679
+    },
+    "cv-80612": {
+      "name": "Tyrion",
+      "stats": [25, 35, 92, 40, 25, 40],
+      "tint": "#750b0f",
+      "ar": 0.693
+    },
+    "cv-80202": {
+      "name": "Cersei",
+      "stats": [25, 35, 82, 45, 30, 40],
+      "tint": "#940a1a",
+      "ar": 0.708
+    },
+    "h_05622174-a3ed-4a7e-adc3-8d6fbcfb02d5": {
+      "name": "Blastoise",
+      "stats": [80, 52, 30, 78, 58, 48],
+      "tint": "#8e0423",
+      "ar": 0.752
+    },
+    "cv-52213": {
+      "name": "Pikachu",
+      "stats": [35, 75, 40, 45, 75, 60],
+      "tint": "#022f9d",
+      "ar": 0.702
+    },
+    "cv-52626": {
+      "name": "Charizard",
+      "stats": [70, 75, 45, 70, 82, 75],
+      "tint": "#02319c",
+      "ar": 0.698
+    },
+    "h_3de84e06-c260-40e3-9325-04a77420a9b0": {
+      "name": "Venusaur",
+      "stats": [72, 52, 30, 55, 68, 40],
+      "tint": "#861840",
+      "ar": 0.674
+    },
+    "h_1955e1bf-8d71-4e3e-a623-3bdabfbe0664": {
+      "name": "Mewtwo",
+      "stats": [40, 74, 58, 48, 70, 40],
+      "tint": "#3f029c",
+      "ar": 0.706
+    }
+  }
+}

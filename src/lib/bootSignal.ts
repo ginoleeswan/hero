@@ -12,7 +12,7 @@
 //     the way you learn that a room is occupied from the light under the door.
 //
 // Both are derived, not fetched: the date is the date, and the daily's result
-// is already stored locally by useDailyHero. So this works on a plane, on the
+// is already stored locally by useDailyPacket. So this works on a plane, on the
 // first frame, with no request and no backend — which is the only reason it
 // can be allowed to gate a splash screen at all.
 //
@@ -24,9 +24,9 @@ export function todayKey(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
 
-/** Where useDailyHero stores a day's progress. Must stay in step with it. */
+/** Where useDailyPacket stores a day's progress. Must stay in step with it. */
 export function dailyRecordKey(dateKey: string): string {
-  return `dh_v3_${dateKey}`;
+  return `dh_packet_v1_${dateKey}`;
 }
 
 // The day's light. Eight lamps, one per world the catalogue covers — an ember,

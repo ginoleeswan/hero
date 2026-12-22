@@ -115,23 +115,57 @@ after midnight UTC — that frozen row powers the hub's yesterday strip.
 
 ## Team battles and the builder
 
-Featured team battles (`useTeamBattle`) resolve two rosters
-(`get_team_roster`), score them (`get_team_synergy` +
-`resolveTeamBattle` in `src/lib/teamBattle.ts`), and vote through
-`cast_team_battle_vote` / `get_team_battle_tally` over `team_battle_votes`.
-The AI write-up is cached in `team_verdicts` (`src/lib/db/teamVerdicts.ts`).
-The deep link `/versus/team/[battleId]` uses an `a-vs-b` slug split on the
-**first** `-vs-`; team slugs never contain that literal, and a bad slug
-degrades to "not found" rather than mis-resolving.
+A team battle is a game, not a poll: `/versus/team/[battleId]`, the same screen
+on web and native (`src/components/clash/ClashGame.tsx` over
+`src/hooks/useClash.ts`). Pick a side, and five rounds follow, each decided on
+one stat ("Who's faster?"). The other squad's fighter turns up, you send one of
+yours, and each of yours fights once — so the decision is what to spend whom on.
+All five tests are on screen from the start; opponents are shown one at a time.
 
-Drafted battles (`/versus/team/draft?a=&b=`, `useDraftBattle`) are ad-hoc
-rosters from the builder — reload-safe and shareable because the ids live in
-the URL, and **non-votable** (no stable battle identity to tally against).
+| Piece                                     | What it does                                                                                             |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/lib/clash/squads.json`               | 32 squads of five, 42 pairings in running order, and each fighter's stats, tint and sticker shape        |
+| `src/lib/clash/clash.ts`                  | The rules, all pure: today's pairing, `planClash` (tests and order of opponents), `lineups`, the score   |
+| `src/lib/clash/clashLayout.ts`            | One function that places everything for a window size; its test checks ten sizes for overlap and balance |
+| `src/components/clash/FighterSticker.tsx` | One element per fighter for the whole battle, moved by CSS transitions. Nobody is ever unmounted         |
+| `src/lib/clash/draft.ts`                  | Turns two rosters from the builder into squads                                                           |
+
+**Nothing is read from the database.** The `teams` table's rosters are ranked by
+fame, which put Lois Lane in the Justice League and the Human Torch in the
+X-Men, so the line-ups are a hand-checked local file. That also means no
+loading, no login and the same battle for everybody on a UTC day. `/versus/team/today`
+(or any slug that no longer exists) opens today's pairing; old team slugs are
+mapped in `RENAMED`.
+
+**`planClash` is what makes it a game.** Drawn at random, most battles are either
+hopeless or won by matching each fighter's badge to its test. It draws 110 plans
+from a seed (the slug), and keeps the one that can be won, that an unplanned
+line-up wins about two rounds of, and that following the badges does not solve.
+"Can be won" is a hard rule for the 42 pairings and is tested for both sides.
+
+To add a squad, put it in `squads.json` with its five fighters: `stats` is
+strength, speed, intelligence, durability, power, combat, copied from `heroes`;
+`tint` is the painting's background, darkened; `ar` is the sticker's width over
+height. Each needs a sticker at `game-stickers/hero/<id>`
+(`docs/features/dailies-and-streaks.md` says how those are made). `skip` names a
+stat whose stored numbers would crown the wrong member. Then add its pairings to
+`pairs` and run `yarn test __tests__/lib/clash`, which fails if one cannot be won.
+
+Drafted battles (`/versus/team/draft?a=&b=`, `DraftClash`) are the same game
+with rosters from the builder. They are reload-safe and shareable because the
+ids live in the URL. Sides can be uneven: a short side goes round again, and
+with three or fewer on each side the battle is three rounds. Anybody without a
+die-cut sticker is shown as a framed picture. Only today's battle is saved and
+counts towards the streak.
+
+`cast_team_battle_vote`, `get_team_battle_tally`, `team_battle_votes`,
+`get_team_roster`, `get_team_synergy` and `team_verdicts` are still in the
+database from the version this replaced. No client calls them.
 
 The builder itself is `/compare/pick` — `useBattleBuilder` over the pure
 reducer helpers in `src/lib/battleBuilderState.ts` (`MAX_SIDE = 5`, N-vs-N,
-sides need not match). It surfaces live synergy per side, the active captain's
-teammates as suggestions, and preset rosters via `usePresetTeams`.
+sides need not match). It surfaces the active captain's teammates as
+suggestions, and the 32 squads above as one-tap line-ups (`PresetRail`).
 
 **`OpponentCard`'s scrim is a gradient on both platforms.** It exists to darken
 a strip behind the hero's name; on web it always was a bottom-to-top gradient,
@@ -234,8 +268,7 @@ restructure and shipped both actions twice on one screen.
 
 **Both toggle modes open `/compare/pick`.** `/versus/team/draft` is the _result_
 screen for a drafted clash and needs two rosters in its query string, so the
-team-battle slots briefly pushed it bare and landed on "We couldn't build that
-battle." The builder is already the same screen for both scales — each side
+team-battle slots briefly pushed it bare and landed on an error page. The builder is already the same screen for both scales — each side
 holds up to `MAX_SIDE`, and `resolveBattleRoute` sends a one-a-side result to
 `/compare/[hero]/[opponent]` and anything larger to the team draft. Team mode
 passes `?mode=team`, which only changes what the screen _says_ (its title, and a
@@ -290,7 +323,7 @@ the CTA above it.
 **The mode control's track is a CHILD of the section inset, never merged with
 it.** As `[styles.inset, styles.modes]` the two padding rules collided: the
 longhand `paddingHorizontal: 16` beats the shorthand `padding: 3` on the
-horizontal axis, so the control ended up with 16pt of *internal* padding
+horizontal axis, so the control ended up with 16pt of _internal_ padding
 left/right against 3pt top/bottom — and, because that inset was being spent
 inside the track, no outer margin at all, leaving it flush to the screen edge
 while the title and the fighter cards aligned at 16. Both halves of "not

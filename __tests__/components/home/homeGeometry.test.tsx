@@ -50,6 +50,9 @@ jest.mock('react-native-reanimated-carousel', () => ({
 // The banner's streak number comes from a hook that hits AsyncStorage +
 // Supabase — irrelevant to a gutter test, so it's stubbed to a fixed value.
 jest.mock('../../../src/hooks/useDailyStreak', () => ({ useDailyStreak: () => 0 }));
+jest.mock('../../../src/hooks/useTodaysPacket', () => ({
+  useTodaysPacket: () => ({ hero: null, entry: null }),
+}));
 
 // react-native's own useWindowDimensions returns whatever the test host's
 // fixed default is, which is fine for the pure-function tests above but not

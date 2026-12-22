@@ -3,6 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from './Text';
 import { Ionicons } from '@expo/vector-icons';
 import { Sheet } from './Sheet';
+import { BadgeSticker } from '../profile/BadgeStickers';
 import { COLORS, PAPER_TEXT, ACCENT_INK } from '../../constants/colors';
 import type { Badge } from '../../lib/profile/badges';
 
@@ -26,13 +27,11 @@ export function BadgeDetailModal({ badge, onClose }: Props) {
 
   return (
     <Sheet visible={visible} onClose={onClose} label="Badge detail" style={styles.body}>
-      <View style={[styles.iconWrap, b?.earned ? styles.iconEarned : styles.iconLocked]}>
-        <Ionicons
-          name={(b?.icon ?? 'sparkles') as keyof typeof Ionicons.glyphMap}
-          size={40}
-          color={b?.earned ? '#fff' : COLORS.grey}
-        />
-      </View>
+      {b ? (
+        <View style={styles.art}>
+          <BadgeSticker badge={b} size={132} />
+        </View>
+      ) : null}
 
       <Text style={styles.label}>{b?.label}</Text>
       <Text style={styles.description}>{b?.description}</Text>
@@ -70,23 +69,7 @@ export function BadgeDetailModal({ badge, onClose }: Props) {
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 24, alignItems: 'center' },
-  iconWrap: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 18,
-  },
-  iconEarned: {
-    backgroundColor: COLORS.orange,
-    shadowColor: COLORS.orange,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  iconLocked: { backgroundColor: '#e8ddd0' },
+  art: { marginTop: 4, marginBottom: 14 },
   label: {
     fontFamily: 'Flame-Regular',
     fontSize: 24,

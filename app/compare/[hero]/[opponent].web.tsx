@@ -210,7 +210,7 @@ export default function WebCompareScreen() {
   // The two-scorecard layout is built from fixed 380px cards that don't shrink,
   // so it needs 932px to lay out. At the old 768 threshold an iPad in portrait —
   // which is exactly 768 — got the desktop layout and overflowed by 164px.
-  // 960 matches WIDE_BREAKPOINT in DailyGame.
+  // 960 is where the two-column stage has room.
   const isDesktop = width >= 960;
 
   // Document scroll so the mobile arena bleeds edge-to-edge under the iOS Safari

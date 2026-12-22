@@ -1,13 +1,14 @@
-import { Stack } from 'expo-router';
-import { DailyGame } from '../src/components/game/DailyGame';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { PacketGame } from '../src/components/game/PacketGame';
 
-// Daily "Guess the Hero" game. The screen carries its own top bar, so the
-// native header is hidden.
+// The daily packet. `?date=` opens an older one from the album. The screen
+// carries its own controls, so the native header is hidden.
 export default function PlayScreen() {
+  const { date } = useLocalSearchParams<{ date?: string }>();
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <DailyGame />
+      <PacketGame key={date ?? 'today'} date={date} />
     </>
   );
 }

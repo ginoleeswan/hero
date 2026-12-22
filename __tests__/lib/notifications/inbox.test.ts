@@ -85,9 +85,9 @@ describe('yesterday’s debate', () => {
     expect(items[0].kind).toBe('take-crowned');
   });
 
-  it('survives a debate nobody voted on', () => {
-    const items = buildInbox({ ...base, yesterday: { ...yesterday, votesA: 0, votesB: 0 } });
-    expect(items[0].body).toBe('The votes are in.');
+  it('says nothing about a debate nobody voted on', () => {
+    const silent = { ...yesterday, votesA: 0, votesB: 0 };
+    expect(buildInbox({ ...base, yesterday: silent })).toHaveLength(0);
   });
 });
 

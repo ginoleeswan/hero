@@ -13,23 +13,26 @@ export interface GettingStartedStep {
   onPress: () => void;
 }
 
-interface Props {
-  steps: GettingStartedStep[];
-}
-
 /**
  * Onboarding checklist shown to signed-in users until every step is complete.
  * Renders nothing once all steps are done, so it quietly disappears for
  * established users. Drives cold-start engagement (save a hero, vote, etc.).
  */
-export function GettingStartedCard({ steps }: Props) {
+export function GettingStartedCard({
+  steps,
+  flush = false,
+}: {
+  steps: GettingStartedStep[];
+  /** No gutter of its own, for a column that already has one. */
+  flush?: boolean;
+}) {
   const doneCount = steps.filter((s) => s.done).length;
   if (doneCount === steps.length) return null;
 
   const pct = Math.round((doneCount / steps.length) * 100);
 
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, flush && styles.flush]}>
       <View style={styles.card}>
         <View style={styles.header}>
           <View style={styles.headerText}>
@@ -76,6 +79,7 @@ export function GettingStartedCard({ steps }: Props) {
 
 const styles = StyleSheet.create({
   section: { paddingHorizontal: 16, marginBottom: 24 },
+  flush: { paddingHorizontal: 0 },
   card: {
     backgroundColor: '#fff',
     borderRadius: 16,

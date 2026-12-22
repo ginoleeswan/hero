@@ -1,18 +1,19 @@
-import { Stack } from 'expo-router';
-import { DailyGame } from '../src/components/game/DailyGame';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { PacketGame } from '../src/components/game/PacketGame';
 import { SeoHead } from '../src/components/web/SeoHead';
 
-// Web variant of the daily game route — same shared screen (RNW), header hidden.
+// Web variant of the daily packet: the same shared screen, header hidden.
 export default function PlayScreen() {
+  const { date } = useLocalSearchParams<{ date?: string }>();
   return (
     <>
       <SeoHead
-        title="Guess the Hero — Daily Challenge | Mythique"
-        description="A new mystery hero every day. Reveal the blurred portrait, read the clues, and name them in six guesses. Play today's Guess the Hero."
+        title="Guess the Hero: Who's Inside Today's Packet? | Mythique"
+        description="A sealed foil packet with a hero inside, new every day. Peel a sticker for a clue, or name them with all five still on. Play today's Guess the Hero."
         path="/play"
       />
       <Stack.Screen options={{ headerShown: false }} />
-      <DailyGame />
+      <PacketGame key={date ?? 'today'} date={date} />
     </>
   );
 }
