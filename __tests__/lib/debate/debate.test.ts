@@ -6,7 +6,7 @@ import {
   contender,
   judge,
   leader,
-  shareAfter,
+  leadAfter,
   winsFor,
   type Round,
 } from '../../../src/lib/debate/debate';
@@ -88,11 +88,11 @@ describe('what it says back', () => {
   });
 
   it('pushes the edge away from whoever is ahead, and never far', () => {
-    expect(shareAfter(rounds, 0)).toBe(0.5);
-    expect(shareAfter(rounds, 1)).toBeLessThan(0.5);
-    expect(shareAfter(rounds, 2)).toBe(0.5);
-    expect(shareAfter([], 0)).toBe(0.5);
-    for (let i = 0; i <= 6; i++) expect(Math.abs(shareAfter(rounds, i) - 0.5)).toBeLessThan(0.08);
+    expect(leadAfter(rounds, 0)).toBe(0);
+    expect(leadAfter(rounds, 1)).toBeLessThan(0);
+    expect(leadAfter(rounds, 2)).toBeCloseTo(0);
+    expect(leadAfter([], 0)).toBe(0);
+    for (let i = 0; i <= 6; i++) expect(Math.abs(leadAfter(rounds, i))).toBeLessThanOrEqual(1);
   });
 });
 

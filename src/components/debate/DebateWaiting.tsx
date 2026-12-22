@@ -12,6 +12,7 @@ export function DebateWaiting({
   top,
   measured,
   failed,
+  level = 1,
 }: {
   width: number;
   height: number;
@@ -20,11 +21,13 @@ export function DebateWaiting({
   measured: boolean;
   /** There is no debate to wait for. */
   failed: boolean;
+  /** Which heading it is. */
+  level?: 1 | 2;
 }) {
   if (!measured) {
     return (
       <View style={styles.unmeasured}>
-        <Text role="heading" aria-level={1} style={[styles.title, styles.fluid]}>
+        <Text role="heading" aria-level={level} style={[styles.title, styles.fluid]}>
           Who wins?
         </Text>
       </View>
@@ -35,7 +38,7 @@ export function DebateWaiting({
     <View style={{ height: failed ? l.title.y + l.title.h + 40 : l.height }}>
       <Text
         role="heading"
-        aria-level={1}
+        aria-level={level}
         style={[
           styles.title,
           styles.placed,
@@ -46,15 +49,6 @@ export function DebateWaiting({
       >
         {failed ? 'The Arena' : 'Who wins?'}
       </Text>
-      {failed ? null : (
-        <View
-          style={[
-            styles.panel,
-            boxStyle({ ...l.panel, h: l.panel.h + l.bar.h }),
-            { borderRadius: l.panel.radius },
-          ]}
-        />
-      )}
     </View>
   );
 }
@@ -62,7 +56,6 @@ export function DebateWaiting({
 const styles = StyleSheet.create({
   title: { fontFamily: 'Flame-Regular', color: INK_TEXT.primary, textAlign: 'center' },
   placed: { position: 'absolute' },
-  panel: { position: 'absolute', backgroundColor: 'rgba(245,235,220,0.05)' },
   unmeasured: Platform.select({
     web: { minHeight: '92vh', paddingTop: 74 } as object,
     default: {},

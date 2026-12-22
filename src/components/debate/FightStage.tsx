@@ -1,38 +1,26 @@
 // Any two people, one question, and a tap to answer it.
 //
-// Each has their name on their own side of the bar under the paintings, which is
-// the button that picks them. Picking starts the fight: the six tests come up to
-// the edge between them one at a time, each with its two scores, and the edge is
-// pushed towards whoever loses it. Whoever has taken most of them then takes the
-// picture. A tap skips to that. Only ever one of those things is on show, and
-// everything else has left by the time it is. Votes and the crowd come from
-// useMatchupVote, which the page holds; who wins what from lib/debate; where it
-// all goes from debateLayout. The Arena's daily debate (DebateStage) and every
-// fight page are this, on the web and in the app.
+// They are face to face on a dark stage with the VS between them, and the light comes from
+// there: each side of it is the colour that one was painted on. Tapping either picks them,
+// and starts the fight. The VS breaks, and the six tests come up where it was one at a
+// time, each with its two scores, while the line between the two of them gives way to
+// whoever is ahead. Then all the light is the winner's. A tap skips to that. Only ever one
+// of those things is on show, and everything else has left by the time it is. Votes and the
+// crowd come from useMatchupVote, which the page holds; who wins what from lib/debate;
+// where it all goes from debateLayout. The Arena's daily debate (DebateStage), every fight
+// page and the landing page are this, on the web and in the app.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { COLORS, INK_TEXT, SURFACE } from '../../constants/colors';
 import { useGameSound } from '../../hooks/useGameSound';
 import type { MatchupVoteState } from '../../hooks/useMatchupVote';
-import {
-  debateWords,
-  fighterOf,
-  judge,
-  leader,
-  shareAfter,
-  winsFor,
-} from '../../lib/debate/debate';
-import { debateLayout } from '../../lib/debate/debateLayout';
+import { debateWords, fighterOf, judge, leader, leadAfter, winsFor } from '../../lib/debate/debate';
+import { PUSH, debateLayout } from '../../lib/debate/debateLayout';
+import { lightsFor } from '../../lib/debate/light';
+import { crownOf, stand } from '../../lib/debate/stand';
 import type { Test } from '../../lib/clash/clash';
 import type { Box } from '../../lib/game/packetLayout';
 import { crowdSplit, type MatchupSide } from '../../lib/home/matchupVote';
@@ -43,14 +31,15 @@ import { TEST_ART, testSticker } from '../clash/clashArt';
 import { boxStyle } from '../game/packet/GuessField';
 import { BALANCED, Rise } from '../game/packet/Rise';
 import { playSound } from '../game/packet/sound';
-import { RadialBloom } from '../ui/RadialBloom';
 import { Text } from '../ui/Text';
-import { VS_TILT, leanOf, tipOf } from '../../lib/debate/painting';
-import { deepOf, groundOf, wordsOn } from '../../lib/profile/star';
+import { VS_TILT, boltOf, tipOf } from '../../lib/debate/painting';
+import { groundOf } from '../../lib/profile/star';
 import { VsClash } from '../vs/VsClash';
 import { useVsKind } from '../vs/useVsKind';
-import { VS_WHITE } from '../vs/vsLooks';
-import { FRAME_RADIUS, FacingPair, JOLT, SETTLE, SLAM_MS, WON, rimOf } from './FacingPair';
+import { JOLT, SETTLE, SLAM_MS } from './FacingPair';
+import { StageFighter, type Stance } from './StageFighter';
+import { StageLight } from './StageLight';
+import { StageShade } from './StageShade';
 
 const isWeb = Platform.OS === 'web';
 const SIDES: MatchupSide[] = ['a', 'b'];
@@ -67,10 +56,10 @@ const FLY_MS = 340;
 /** How long to wait to hear whether this device has voted before showing it anyway. */
 const PATIENCE_MS = 900;
 
-const FLASH = {
-  from: { opacity: 0.8, transform: [{ scale: 0.4 }] },
-  to: { opacity: 0, transform: [{ scale: 1.3 }] },
-};
+/** A painting, in heads, and where in one most people's eyes and noses are. */
+const PAINTING = { w: 2.42, h: 3.56, eyes: 0.381, nose: 0.877 };
+/** It goes off bigger than it stays. */
+const BANG = { x: 0, y: 0, scale: 1.5 };
 /** The same angle the cut between them was worked out for. */
 const TILTED = { transform: [{ rotate: `${VS_TILT}deg` }] };
 const LAND = cubicBezier(0.3, 1.32, 0.5, 1);
@@ -191,6 +180,7 @@ function Score({
         <Text
           style={[
             styles.nameText,
+            styles.scoreText,
             {
               color: colour,
               fontSize: size,
@@ -204,36 +194,6 @@ function Score({
         </Text>
       </Animated.View>
     </Animated.View>
-  );
-}
-
-type Lit = 'even' | 'keen' | 'won' | 'lost';
-const LIT: Record<Lit, { ground: number; dark: number }> = {
-  even: { ground: 0.12, dark: 0 },
-  keen: { ground: 0.28, dark: 0 },
-  won: { ground: 1, dark: 0 },
-  lost: { ground: 0, dark: 0.62 },
-};
-/** One side of the bar: the colour they are painted on, lit up when they win. */
-function Half({ id, state, still }: { id: string; state: Lit; still: boolean }) {
-  const ground = groundOf(id);
-  const fade = {
-    transitionProperty: 'opacity',
-    transitionDuration: still ? 0 : 320,
-  } as object;
-  return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: deepOf(ground) }]}>
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: ground, opacity: LIT[state].ground },
-          fade,
-        ]}
-      />
-      <Animated.View
-        style={[StyleSheet.absoluteFill, styles.dark, { opacity: LIT[state].dark }, fade]}
-      />
-    </View>
   );
 }
 
@@ -281,11 +241,15 @@ export interface FightStageProps {
   top: number;
   /** What to do next, once a side has been picked. */
   foot: ReactNode;
+  /** In the same place until then, if there is anything. */
+  before?: ReactNode;
   /** Tapping either of them once it is settled, and what that does. */
   onOpen: (side: MatchupSide) => void;
   opens: string;
   /** Just voted, here and now, and the tests have all gone over. */
   onVoted?: () => void;
+  /** Which heading the question is: not the first, further down a page. */
+  level?: 1 | 2;
 }
 
 export function FightStage({
@@ -297,9 +261,11 @@ export function FightStage({
   height,
   top,
   foot,
+  before,
   onOpen,
   opens,
   onVoted,
+  level = 1,
 }: FightStageProps) {
   const reduced = useReducedMotion();
   const { sound } = useGameSound();
@@ -331,8 +297,8 @@ export function FightStage({
         width,
         height,
         top,
-        ids: [heroA.id, heroB.id],
         names: [heroA.name, heroB.name],
+        crown: Math.max(crownOf(heroA.id), crownOf(heroB.id)),
         tests: rounds.length,
       }),
     [width, height, top, rounds.length, heroA.id, heroB.id, heroA.name, heroB.name],
@@ -344,17 +310,28 @@ export function FightStage({
     [rounds, fight],
   );
   const kind = useVsKind(order, fight);
-  const { panel, vs, bar } = layout;
-  const seat = useMemo(() => ({ ...vs, x: vs.x - panel.x, y: vs.y - panel.y }), [vs, panel]);
-  /** It goes off in the middle of the picture and comes to rest below. */
-  const from = useMemo(
+  const { vs, head, eyes, noses, light } = layout;
+  const spots = useMemo(
     () => ({
-      x: panel.x + panel.w / 2 - vs.x - vs.w / 2,
-      y: panel.y + panel.h * 0.46 - vs.y - vs.h / 2,
-      scale: 1.75,
+      a: stand(heroA.id, { x: noses[0], y: eyes, size: head, looks: 'right' }),
+      b: stand(heroB.id, { x: noses[1], y: eyes, size: head, looks: 'left' }),
     }),
-    [panel, vs],
+    [heroA.id, heroB.id, noses, eyes, head],
   );
+  /** For anybody still in their painting: where most people's faces are in theirs. */
+  const places = useMemo(() => {
+    const [w, h] = [head * PAINTING.w, head * PAINTING.h];
+    const y = eyes - h * PAINTING.eyes;
+    return {
+      a: { x: noses[0] - w * PAINTING.nose, y, w, h },
+      b: { x: noses[1] - w * (1 - PAINTING.nose), y, w, h },
+    };
+  }, [noses, eyes, head]);
+  const colours = useMemo(
+    () => lightsFor(groundOf(heroA.id), groundOf(heroB.id)),
+    [heroA.id, heroB.id],
+  );
+  const bolt = useMemo(() => boltOf(vs), [vs]);
 
   // Moving from one fight to the next, the last one's pick is there for a moment.
   const picked: MatchupSide | null =
@@ -367,8 +344,7 @@ export function FightStage({
   const winner = leader(rounds) ?? picked;
   const won = done ? winner : null;
   const played = done ? n : at.played;
-  const share = won ? (won === 'a' ? WON : 1 - WON) : shareAfter(rounds, played);
-  const push = (share - 0.5) * panel.w;
+  const push = won ? 0 : leadAfter(rounds, played) * PUSH * head;
 
   const finish = useCallback(() => {
     timers.current.forEach(clearTimeout);
@@ -407,10 +383,17 @@ export function FightStage({
   );
 
   const onStrike = useCallback(() => setStruck(true), []);
-  const hang = useCallback(() => {
-    setHung(true);
-    if (sound && !reduced) timers.current.push(setTimeout(() => playSound('slap', 0.5), SLAM_MS));
-  }, [sound, reduced]);
+  const inYet = useRef(new Set<MatchupSide>());
+  const arrived = useCallback(
+    (side: MatchupSide) => {
+      if (inYet.current.has(side)) return;
+      inYet.current.add(side);
+      if (inYet.current.size < 2) return;
+      setHung(true);
+      if (sound && !reduced) timers.current.push(setTimeout(() => playSound('slap', 0.5), SLAM_MS));
+    },
+    [sound, reduced],
+  );
 
   const words =
     picked &&
@@ -420,6 +403,8 @@ export function FightStage({
       rounds,
       crowdSplit(tally, winsFor(rounds, 'a'), winsFor(rounds, 'b')),
     );
+  /** From under the question down. */
+  const reachFrom = layout.line.y + layout.line.h;
   /** The round everybody is looking at: it stays up until the next has been settled. */
   const last = fighting && at.played > 0 ? rounds[at.played - 1] : null;
   const title =
@@ -439,24 +424,18 @@ export function FightStage({
         ? // What the two numbers under it are.
           `${TEST_ART[(last ?? rounds[0]).test].label}, out of 100`
         : ask;
+  /** With no button at the bottom until there is a pick, what to do about it is there. */
+  const low = picked === null && !before;
   const ready = loaded || waited;
   const still = reduced || (picked !== null && !live);
 
   const round = fighting ? (rounds[at.round] ?? last) : null;
   const hit = at.played > at.round;
-  const stateOf = (side: MatchupSide): Lit =>
-    won
-      ? won === side
-        ? 'won'
-        : 'lost'
-      : (fighting ? hit && round?.to === side : hover === side && picked === null)
-        ? 'keen'
-        : 'even';
-
-  const lean = leanOf(panel.w, panel.h);
-  const slant = `-${(Math.atan(lean / panel.h) * 180) / Math.PI}deg`;
-  const rim = layout.pop > 0 ? rimOf(seat) : 0;
-  const white = tipOf(seat).white;
+  /** Whoever has the light just now: being pointed at, or taking this round. */
+  const ahead = picked === null ? hover : hit ? (round?.to ?? null) : null;
+  const stanceOf = (side: MatchupSide): Stance =>
+    won ? (won === side ? 'won' : 'lost') : !ahead ? 'even' : ahead === side ? 'keen' : 'behind';
+  const there = struck || still;
   const pushed = {
     transitionProperty: 'transform',
     transitionDuration: still ? 0 : 620,
@@ -465,33 +444,63 @@ export function FightStage({
 
   return (
     <View style={{ height: layout.height }}>
-      {/* The colours of both, thrown on the wall behind. */}
-      {SIDES.map((side) => {
-        const size = panel.w * 0.95;
-        const out = won !== null && won !== side;
-        return (
-          <View
-            key={side}
-            pointerEvents="none"
-            style={[
-              styles.bloom,
-              isWeb && styles.bloomMove,
-              {
-                left: panel.x + panel.w * (side === 'a' ? 0.2 : 0.8) - size / 2,
-                top: panel.y + panel.h / 2 - size / 2,
-                opacity: out ? 0.2 : 0.8,
-              },
-            ]}
-          >
-            <RadialBloom color={fighters[side].tint} size={size} opacity={0.55} />
-          </View>
-        );
-      })}
+      <StageLight
+        width={width}
+        height={layout.height}
+        spot={light}
+        colours={colours}
+        bolt={bolt}
+        reach={[
+          Math.max(0, bolt.top.y - layout.line.y - layout.line.h - 8),
+          Math.max(0, layout.foot.y - 10 - bolt.bottom.y),
+        ]}
+        thick={tipOf(vs).white}
+        words={{ from: layout.title.y + layout.title.h * 0.5, to: reachFrom + head * 0.55 }}
+        push={push}
+        won={won}
+        keen={ahead}
+        struck={there}
+        joined={picked !== null}
+        still={still}
+      />
+      {ready ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, struck && !reduced && JOLT]}
+        >
+          {/* Whoever has it is in front. */}
+          {(won === 'a' ? (['b', 'a'] as const) : SIDES).map((side) => (
+            <StageFighter
+              key={side}
+              who={fighters[side]}
+              side={side}
+              head={head}
+              spot={spots[side]}
+              place={places[side]}
+              stance={stanceOf(side)}
+              win={layout.win.by}
+              apart={!hung}
+              arriving={!struck}
+              still={still}
+              onReady={arrived}
+            />
+          ))}
+        </Animated.View>
+      ) : null}
+      <StageShade
+        width={width}
+        from={eyes + head * 0.92}
+        to={layout.floor}
+        end={layout.height}
+        left={spots.a ? spots.a.x : 0}
+        right={spots.b ? width - spots.b.x - spots.b.w : 0}
+        soft={head * 0.95}
+      />
 
       <Rise key={title} still={!live && !judged} style={[boxStyle(layout.title), styles.centre]}>
         <Text
           role="heading"
-          aria-level={1}
+          aria-level={level}
           // Not a round at a time, which is quicker than it can be read out.
           aria-live={fighting ? 'off' : 'polite'}
           style={[
@@ -510,113 +519,15 @@ export function FightStage({
         key={fighting ? 'rounds' : line}
         still={!live && !judged}
         delay={90}
-        style={[boxStyle(layout.line), styles.under]}
+        style={[boxStyle(low ? layout.foot : layout.line), low ? styles.centre : styles.under]}
       >
         <Text style={[styles.line, layout.wide && styles.lineWide]} numberOfLines={2}>
           {line}
         </Text>
       </Rise>
 
-      <Animated.View
-        style={[
-          styles.panel,
-          boxStyle(panel),
-          { borderRadius: panel.radius },
-          ready && styles.panelFull,
-          struck && !reduced && JOLT,
-        ]}
-      >
-        {ready ? (
-          <FacingPair
-            a={fighters.a}
-            b={fighters.b}
-            width={panel.w}
-            height={panel.h}
-            won={won}
-            share={share}
-            keen={picked === null ? hover : null}
-            apart={!hung}
-            still={still}
-            footed
-            melt={layout.pop === 0}
-            pop={layout.pop}
-            air={layout.air}
-            seat={seat}
-            cut={struck || still ? kind : null}
-            onReady={hang}
-          />
-        ) : null}
-        {won && live && !reduced ? (
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.bloom,
-              {
-                left: panel.w * (won === 'a' ? 0.28 : 0.72) - panel.h * 0.7,
-                top: panel.h * 0.4 - panel.h * 0.7,
-              },
-              {
-                animationName: FLASH,
-                animationDuration: 460,
-                animationTimingFunction: 'ease-out',
-                animationFillMode: 'both',
-              } as object as StyleProp<ViewStyle>,
-            ]}
-          >
-            <RadialBloom color={COLORS.beige} size={panel.h * 1.4} opacity={0.85} />
-          </Animated.View>
-        ) : null}
-      </Animated.View>
-
-      {/* The picture carries on down into this, and so does the edge. */}
-      <View
-        style={[
-          boxStyle(bar),
-          styles.bar,
-          {
-            borderBottomLeftRadius: panel.radius && FRAME_RADIUS,
-            borderBottomRightRadius: panel.radius && FRAME_RADIUS,
-            backgroundColor: SURFACE.ink,
-          },
-        ]}
-        pointerEvents="none"
-      >
-        <Half id={fighters.b.id} state={stateOf('b')} still={still} />
-        <Animated.View
-          style={[
-            styles.barLeft,
-            { left: layout.seam - bar.w, width: bar.w },
-            { transform: [{ translateX: push }, { skewX: slant }] },
-            pushed,
-          ]}
-        >
-          <Half id={fighters.a.id} state={stateOf('a')} still={still} />
-        </Animated.View>
-        <Animated.View
-          style={[
-            styles.barSeam,
-            {
-              left: layout.seam - white / 2,
-              width: white,
-              opacity: struck || still ? 1 : 0,
-              transform: [{ translateX: push }, { skewX: slant }],
-            },
-            pushed,
-          ]}
-        />
-        {rim > 0 ? (
-          <View
-            style={[
-              styles.barRim,
-              { borderWidth: rim, borderTopWidth: 0, opacity: struck || still ? 1 : 0 },
-            ]}
-          />
-        ) : null}
-      </View>
-
       {SIDES.map((side, i) => {
         const name = layout.names[i];
-        const ink = won === side ? wordsOn(groundOf(fighters[side].id)) : COLORS.beige;
         const mine = picked === side;
         return (
           <Pressable
@@ -636,60 +547,61 @@ export function FightStage({
             style={[
               styles.touch,
               {
-                top: panel.y,
-                height: panel.h + bar.h,
-                width: panel.w / 2,
-                left: side === 'a' ? panel.x : panel.x + panel.w / 2,
+                top: reachFrom,
+                height: layout.foot.y - reachFrom,
+                width: width / 2,
+                left: side === 'a' ? 0 : width / 2,
               },
             ]}
           >
-            <View
+            <Animated.View
               style={[
                 styles.name,
-                { top: name.y - panel.y, width: name.w, height: name.h },
-                side === 'a'
-                  ? { left: name.x - panel.x }
-                  : { right: panel.x + panel.w - name.x - name.w },
-                won !== null && won !== side && styles.nameLost,
+                {
+                  top: name.y - reachFrom,
+                  width: name.w,
+                  height: name.h,
+                  left: name.x - (side === 'a' ? 0 : width / 2),
+                },
+                {
+                  opacity: won !== null && won !== side ? 0.55 : 1,
+                  transform: [
+                    {
+                      translateX: won === side ? layout.win.names[i] * (side === 'a' ? 1 : -1) : 0,
+                    },
+                  ],
+                  transitionProperty: ['transform', 'opacity'],
+                  transitionDuration: still ? 0 : 620,
+                  transitionTimingFunction: SETTLE,
+                } as object,
               ]}
             >
               <Text
                 style={[
+                  styles.nameText,
+                  styles.nameCentred,
+                  {
+                    lineHeight: Math.floor((name.h - layout.labelH) / layout.nameLines[i]),
+                    fontSize: layout.nameSize,
+                  },
+                ]}
+                numberOfLines={layout.nameLines[i]}
+              >
+                {names[side]}
+              </Text>
+              {/* Under it, so that neither name has to move. */}
+              <Text
+                style={[
                   styles.label,
                   layout.wide && styles.labelWide,
-                  { height: layout.labelH, color: ink, textAlign: side === 'a' ? 'left' : 'right' },
+                  { height: layout.labelH },
                   (!mine || done) && styles.labelGone,
                 ]}
                 numberOfLines={1}
               >
                 Your pick
               </Text>
-              <Animated.View
-                style={
-                  {
-                    // With nothing over it, it is the name that has to be in the middle.
-                    transform: [{ translateY: mine && !done ? 0 : -layout.labelH / 2 }],
-                    transitionProperty: 'transform',
-                    transitionDuration: still ? 0 : 320,
-                  } as object
-                }
-              >
-                <Text
-                  style={[
-                    styles.nameText,
-                    {
-                      color: ink,
-                      lineHeight: Math.floor((name.h - layout.labelH) / layout.nameLines[i]),
-                      fontSize: layout.nameSize,
-                      textAlign: side === 'a' ? 'left' : 'right',
-                    },
-                  ]}
-                  numberOfLines={layout.nameLines[i]}
-                >
-                  {names[side]}
-                </Text>
-              </Animated.View>
-            </View>
+            </Animated.View>
           </Pressable>
         );
       })}
@@ -726,7 +638,7 @@ export function FightStage({
             order={order}
             kind={kind}
             width={vs.w}
-            from={from}
+            from={BANG}
             picked={picked}
             keen={hover}
             delay={SLAM_MS - 60}
@@ -764,6 +676,11 @@ export function FightStage({
           ]}
         />
       ))}
+      {before && picked === null && struck ? (
+        <Rise still={still} delay={500} style={[boxStyle(layout.foot), styles.foot]}>
+          {before}
+        </Rise>
+      ) : null}
       {done ? (
         <Rise still={!live} delay={160} style={[boxStyle(layout.foot), styles.foot]}>
           {foot}
@@ -785,8 +702,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  bloom: { position: 'absolute' },
-  bloomMove: { transitionProperty: 'opacity', transitionDuration: '420ms' } as object,
   title: { fontFamily: 'Flame-Regular', color: INK_TEXT.primary, textAlign: 'center' },
   line: {
     fontFamily: 'Nunito_700Bold',
@@ -797,28 +712,28 @@ const styles = StyleSheet.create({
     ...BALANCED,
   },
   lineWide: { fontSize: 18, lineHeight: 26 },
-  panel: { position: 'absolute', overflow: 'hidden', backgroundColor: 'rgba(245,235,220,0.05)' },
-  panelFull: { backgroundColor: 'transparent', overflow: 'visible' },
-  /** Over the paintings and the row under them both. */
+  /** Over both of them. */
   vs: { position: 'absolute', zIndex: 5 },
   touch: { position: 'absolute', zIndex: 3 },
-  bar: { position: 'absolute', overflow: 'hidden' },
-  barLeft: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
-  barSeam: { position: 'absolute', top: -1, bottom: -1, backgroundColor: VS_WHITE },
-  barRim: {
-    ...StyleSheet.absoluteFill,
-    borderColor: VS_WHITE,
-    borderBottomLeftRadius: FRAME_RADIUS,
-    borderBottomRightRadius: FRAME_RADIUS,
-  },
-  dark: { backgroundColor: SURFACE.ink },
   name: { position: 'absolute' },
   nameText: { fontFamily: 'Flame-Regular' },
-  nameLost: { opacity: 0.6 },
-  label: { fontFamily: 'Nunito_800ExtraBold', fontSize: 12, lineHeight: 16 },
+  nameCentred: { color: COLORS.beige, textAlign: 'center' },
+  label: {
+    fontFamily: 'Nunito_800ExtraBold',
+    fontSize: 12,
+    lineHeight: 16,
+    color: COLORS.beige,
+    textAlign: 'center',
+  },
   labelWide: { fontSize: 13.5, lineHeight: 18 },
   labelGone: { opacity: 0 },
   beside: { position: 'absolute' },
+  /** They can land on armour. */
+  scoreText: {
+    textShadowColor: 'rgba(11,24,32,0.75)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 10,
+  },
   scores: { ...StyleSheet.absoluteFill, zIndex: 4 },
   test: { position: 'absolute', zIndex: 7 },
   testShadow: { filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.38))' } as object,

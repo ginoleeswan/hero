@@ -1,9 +1,9 @@
-import cutouts from '../../../src/lib/debate/cutouts.json';
 import faces from '../../../src/lib/debate/faces.json';
 import {
   TRIM,
   framePair,
   leanOf,
+  boltOf,
   seamShift,
   tipOf,
   vsBox,
@@ -84,38 +84,6 @@ describe.each(PANELS)('two paintings on a %s', (_name, width, height, w) => {
   });
 });
 
-// On a phone the picture is taller than the paintings, so that nobody's head fills it.
-describe('with room over their heads', () => {
-  const [width, height, air] = [390, 445, 89];
-  const seat = vsBox(width, 122, height + 16);
-  const clear = tipOf(seat).y / height;
-  const shift = seamShift(width, height, seat);
-  const framed = PAIRS.map((pair) => ({
-    pair,
-    near: framePair(pair, width, height, shift, clear) as [Frame, Frame],
-    far: framePair(pair, width, height, shift, clear, 0, air) as [Frame, Frame],
-  }));
-
-  it('still stands everybody on the bottom, and never starts lower than the room it was given', () => {
-    for (const f of framed.flatMap(({ far }) => far)) {
-      expect(f.top).toBeLessThanOrEqual(air + 0.5);
-      expect(f.top + f.height).toBeGreaterThanOrEqual(height - 0.5);
-    }
-  });
-
-  it('makes nobody bigger, and nearly everybody a good deal smaller', () => {
-    const sizes = framed.flatMap(({ near, far }) => far.map((f, i) => f.height / near[i].height));
-    expect(Math.max(...sizes)).toBeLessThanOrEqual(1.001);
-    expect(sizes.filter((s) => s < 0.86).length / sizes.length).toBeGreaterThan(0.85);
-  });
-
-  it('has the figure to lay over the colour above, for everybody there is one of', () => {
-    for (const { pair, far } of framed) {
-      far.forEach((f, i) => expect(f.figure !== null).toBe(pair[i] in cutouts));
-    }
-  });
-});
-
 describe('framing', () => {
   it('leaves somebody it has never seen to fill the space', () => {
     const [a, b] = framePair([ids[0], 'nobody'], 390, 445, 20, 0.8);
@@ -137,57 +105,14 @@ describe('framing', () => {
   });
 });
 
-describe.each([
-  ['desktop', 756, 456, 164, 50],
-  ['small laptop', 552, 332, 120, 34],
-  ['tablet', 764, 740, 190, 54],
-])('two heads coming out of a frame on a %s', (_name, width, height, w, pop) => {
-  const seat = vsBox(width, w, height + 20);
-  const clear = tipOf(seat).y / height;
-  const shift = seamShift(width, height, seat);
-  const framed = PAIRS.map((pair) => ({
-    pair,
-    frames: framePair(pair, width, height, shift, clear, pop) as [Frame, Frame],
-  }));
-  const all = framed.flatMap(({ pair, frames }) => frames.map((f, i) => ({ id: pair[i], f })));
-  const full = (f: Frame) => f.height / (1 - f.trim.y * 2);
-
-  it('lifts out everybody there is a figure of, and nobody else', () => {
-    for (const { id, f } of all) expect(f.figure !== null).toBe(id in cutouts);
-  });
-
-  it('lays each figure back exactly where it was painted', () => {
-    for (const { id, f } of all) {
-      if (!f.figure) continue;
-      const [, top, , tall] = (cutouts as unknown as Record<string, number[]>)[id];
-      const start = f.top - f.trim.y * full(f);
-      expect(f.figure.top).toBeCloseTo(start + (top / 1000) * full(f), 3);
-      expect(f.figure.height).toBeCloseTo((tall / 1000) * full(f), 3);
-    }
-  });
-
-  it('still leaves no painting short of the height', () => {
-    for (const { f } of all) {
-      expect(f.top).toBeLessThanOrEqual(0.5);
-      expect(f.top + f.height).toBeGreaterThanOrEqual(height - 0.5);
-    }
-  });
-
-  // Unless one of them is already as small as covers the height: some were painted
-  // with their face low, and the other one's head has to match it. Nor can anybody go
-  // up who is already standing on the bottom of the frame.
-  it('keeps nearly every chin above the VS', () => {
-    const room = framed.filter(({ frames }) => frames.every((f) => f.height > height * 1.02));
-    expect(room.length).toBeGreaterThan(0);
-    const hidden = room.filter(({ pair, frames }) =>
-      frames.some((f, i) => {
-        const [, eyes, size] = FACES[pair[i]].map((v) => Number(v) / 1000);
-        const chin = f.top + (eyes - f.trim.y + size) * full(f);
-        return chin > height * (clear + 0.09) && f.top + f.height > height + 0.5;
-      }),
-    );
-    expect(hidden.length / room.length).toBeLessThan(0.05);
-  });
+// The line on the stage runs out of both ends of the bolt, so it has to know where they are.
+it.each([60, 122, 240])('has the two ends of a %s wide bolt straight across its middle', (w) => {
+  const seat = vsBox(390, w, 300);
+  const { top, bottom } = boltOf(seat);
+  expect((top.x + bottom.x) / 2).toBeCloseTo(seat.x + seat.w / 2, 5);
+  expect((top.y + bottom.y) / 2).toBeCloseTo(seat.y + seat.h / 2, 5);
+  expect(top.x).toBeGreaterThan(bottom.x);
+  expect(Math.hypot(top.x - tipOf(seat).x, top.y - tipOf(seat).y)).toBeLessThan(w * 0.03);
 });
 
 describe('somebody painted facing the other way', () => {

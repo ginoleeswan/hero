@@ -1,7 +1,7 @@
-import { PUSH, debateLayout, type DebateLayout } from '../../../src/lib/debate/debateLayout';
+import { debateLayout, type DebateLayout } from '../../../src/lib/debate/debateLayout';
 import { flameWidth } from '../../../src/lib/game/fit';
-import faces from '../../../src/lib/debate/faces.json';
-import { cutShowing } from '../../../src/lib/debate/painting';
+import crowns from '../../../src/lib/debate/crowns.json';
+import { boltOf } from '../../../src/lib/debate/painting';
 import type { Box } from '../../../src/lib/game/packetLayout';
 
 const SCREENS: [string, number, number, number][] = [
@@ -42,57 +42,64 @@ describe.each(SCREENS)('the debate on a %s', (_name, width, height, top) => {
   it('keeps everything on the stage', () => {
     for (const l of all) {
       const stage = { x: 0, y: top, w: width, h: l.height - top };
-      const boxes = [l.title, l.line, l.panel, l.bar, l.vs, l.duel, ...l.dots, l.foot];
+      const boxes = [l.title, l.line, ...l.names, l.vs, l.duel, ...l.scores, ...l.dots, l.foot];
       expect(boxes.filter((b) => !within(b, stage))).toEqual([]);
     }
   });
 
-  it('carries the picture straight on into the bar, with the names and scores in it', () => {
-    for (const l of all) {
-      expect(l.bar).toMatchObject({ x: l.panel.x, y: l.panel.y + l.panel.h, w: l.panel.w });
-      expect([...l.names, ...l.scores].filter((b) => !within(b, l.bar))).toEqual([]);
-    }
-  });
-
-  it('fights each round over the edge, below the eyes and clear of the names', () => {
-    for (const { duel, panel, bar } of all) {
-      expect(middle(duel)).toBeCloseTo(width / 2, 5);
-      expect(duel.y).toBeGreaterThan(panel.y + panel.h * 0.6);
-      expect(duel.y + duel.h).toBeLessThan(bar.y + bar.h * 0.2);
-    }
-  });
-
-  it('keeps a score clear of both names, however far the edge is pushed', () => {
-    for (const { names, scores, panel } of all) {
-      const push = panel.w * PUSH;
-      expect(scores[0].x - push).toBeGreaterThanOrEqual(names[0].x + names[0].w - 0.5);
-      expect(scores[1].x + scores[1].w + push).toBeLessThanOrEqual(names[1].x + 0.5);
-    }
-  });
-
-  it('centres the paintings, the dots and the button, with the buttons where the dots were', () => {
-    for (const { panel, dots, foot } of all) {
-      expect(middle(panel)).toBeCloseTo(width / 2, 5);
+  it('has both of them as far from the middle as each other, with the VS in it', () => {
+    for (const { noses, names, vs, duel, dots, foot, light } of all) {
+      expect(width / 2 - noses[0]).toBeCloseTo(noses[1] - width / 2, 5);
+      expect(width / 2 - middle(names[0])).toBeCloseTo(middle(names[1]) - width / 2, 5);
+      for (const b of [vs, duel, foot]) expect(middle(b)).toBeCloseTo(width / 2, 5);
       expect((dots[0].x + dots[5].x + dots[5].w) / 2).toBeCloseTo(width / 2, 5);
+      expect(light.x).toBeCloseTo(width / 2, 5);
       expect(dots.filter((d) => !within(d, foot))).toEqual([]);
-      expect(middle(foot)).toBeCloseTo(width / 2, 5);
+    }
+  });
+
+  // Where a face goes in, between the brow and the end of the nose. The most it can ever
+  // be over is the tip of a nose, and never an eye or a mouth.
+  it('puts the VS at the height of their eyes, in the space between them', () => {
+    for (const { vs, eyes, head, noses } of all) {
+      expect(Math.abs(vs.y + vs.h / 2 - eyes)).toBeLessThan(head * 0.1);
+      expect(vs.x).toBeGreaterThan(noses[0] - head * 0.06);
+      expect(vs.x + vs.w).toBeLessThan(noses[1] + head * 0.06);
     }
   });
 
   it('never puts one thing on top of another', () => {
     for (const l of all) {
-      const stage = [l.title, l.line, l.panel, l.bar, l.foot];
-      for (const set of [stage, l.names, l.dots]) {
+      for (const set of [
+        [l.title, l.line, l.vs, l.foot],
+        [l.duel, ...l.scores],
+        l.dots,
+        [...l.names, l.foot],
+      ]) {
         set.forEach((a, i) => set.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true)));
       }
+      for (const score of l.scores) expect(score.y + score.h).toBeLessThan(l.names[0].y + 1);
     }
   });
 
-  it('keeps the VS clear of both names and of what is under it', () => {
-    for (const l of all) {
-      expect(middle(l.vs)).toBeCloseTo(width / 2, 5);
-      for (const b of [...l.names, l.foot]) expect(apart(l.vs, b)).toBe(true);
+  it('keeps a score on its own side of the line, which leans', () => {
+    for (const { vs, scores } of all) {
+      const { top: from, bottom: to } = boltOf(vs);
+      const line = (y: number) => from.x + ((y - from.y) * (to.x - from.x)) / (to.y - from.y);
+      const [left, right] = scores;
+      expect(left.x + left.w).toBeLessThan(line(left.y + left.h));
+      expect(right.x).toBeGreaterThan(line(right.y));
     }
+  });
+
+  it('never brings the winner’s name into the other one’s', () => {
+    all.forEach((l, i) => {
+      const half = (side: 0 | 1) =>
+        (l.nameLines[side] > 1 ? l.names[side].w : flameWidth(NAMES[i][side]) * l.nameSize) / 2;
+      const gap = middle(l.names[1]) - middle(l.names[0]) - half(0) - half(1);
+      expect(l.win.names[0]).toBeGreaterThanOrEqual(0);
+      expect(l.win.names[0]).toBeLessThanOrEqual(Math.max(0, gap));
+    });
   });
 
   it('gives a name enough room for its size', () => {
@@ -105,34 +112,28 @@ describe.each(SCREENS)('the debate on a %s', (_name, width, height, top) => {
     });
   });
 
-  it('is the same height whoever is on it', () => {
-    expect(new Set(all.map((l) => l.height)).size).toBe(1);
+  it('has the names and buttons in the same place whoever is on it', () => {
+    const tall = debateLayout({ names: NAMES[0], crown: 2.4, width, height, top, tests: 6 });
+    for (const l of [...all, tall]) {
+      expect(l.height).toBe(all[0].height);
+      expect(l.names[0].y).toBe(all[0].names[0].y);
+      expect(l.foot).toEqual(all[0].foot);
+    }
   });
 
-  it('keeps the paintings big enough to be the point', () => {
-    for (const { panel } of all) expect(panel.h).toBeGreaterThan(225);
+  it('keeps the faces big enough to be the point', () => {
+    for (const { head } of all) expect(head).toBeGreaterThan(80);
+  });
+
+  it('stands them far enough down for the tallest hair to be clear of the words', () => {
+    for (const crown of new Set(Object.values(crowns))) {
+      const l = debateLayout({ names: NAMES[0], crown, width, height, top, tests: 6 });
+      expect(l.eyes - l.head * crown).toBeGreaterThanOrEqual(l.line.y + l.line.h);
+    }
+  });
+
+  it('shows it all without scrolling, unless it is a very short window', () => {
+    if (height < 600) return;
+    for (const l of all) expect(l.height).toBeLessThanOrEqual(height);
   });
 });
-
-// Four in five were painted with the back of the head cut off, a straight line down
-// through the hair. That has to be behind the frame, whoever they are up against.
-it.each(SCREENS.filter(([, width]) => width >= 600))(
-  'never shows where a head was cut off, on a %s',
-  (_name, width, height, top) => {
-    const ids = Object.keys(faces);
-    const showing = ids.filter((id, i) => {
-      const pair = [id, ids[(i * 7 + 3) % ids.length]] as [string, string];
-      const { panel, vs, pop } = debateLayout({
-        ids: pair,
-        names: ['Bane', 'Storm'],
-        width,
-        height,
-        top,
-        tests: 6,
-      });
-      const seat = { ...vs, x: vs.x - panel.x, y: vs.y - panel.y };
-      return cutShowing(pair, panel.w, panel.h, seat, pop) > 4;
-    });
-    expect(showing.length / ids.length).toBeLessThan(0.01);
-  },
-);

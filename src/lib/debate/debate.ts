@@ -1,7 +1,6 @@
 // The daily debate, worked out: who each number favours, and what to say back to
 // somebody who has just picked a side.
 import { PLAIN_TINT, SQUADS, TESTS, type Fighter, type Test } from '../clash/clash';
-import { PUSH } from './debateLayout';
 import { figureOf } from '../game/figures';
 import type { CrowdSplit, MatchupSide } from '../home/matchupVote';
 import type { MatchupHero } from '../matchup';
@@ -89,12 +88,10 @@ export function leader(rounds: Round[]): MatchupSide | null {
   return a > b ? 'a' : b > a ? 'b' : null;
 }
 
-/** How much of the picture the left one has, this many rounds in. */
-export function shareAfter(rounds: Round[], played: number): number {
-  if (rounds.length === 0) return 0.5;
+/** How far ahead the left one is, this many rounds in: 1 is as far as it goes, and -1. */
+export function leadAfter(rounds: Round[], played: number): number {
   const so = rounds.slice(0, played);
-  const lead = winsFor(so, 'a') - winsFor(so, 'b');
-  return 0.5 + (Math.max(-3, Math.min(3, lead)) / 3) * PUSH;
+  return Math.max(-3, Math.min(3, winsFor(so, 'a') - winsFor(so, 'b'))) / 3;
 }
 
 /** Who won, and how that leaves whoever picked. */

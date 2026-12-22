@@ -10,9 +10,7 @@ import { Image, type ImageStyle } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { cubicBezier } from 'react-native-reanimated';
 import type { VsKind } from '../../lib/debate/vs';
-import { figureUrl } from '../../lib/game/figures';
 import { VsSeam } from '../vs/VsSeam';
-import { VS_WHITE } from '../vs/vsLooks';
 import { SURFACE } from '../../constants/colors';
 import type { Fighter } from '../../lib/clash/clash';
 import {
@@ -33,7 +31,7 @@ import { HeroMonogram } from '../HeroImage';
 const isWeb = Platform.OS === 'web';
 
 /** How much of the width each of them has once it is settled. */
-export const WON = 0.58;
+const WON = 0.58;
 const KEEN = 0.53;
 
 /** In fast, and hard stop: they have run into each other. */
@@ -54,20 +52,10 @@ export const JOLT = {
   animationTimingFunction: 'linear',
 } as object;
 
-/** Into whatever ground it is on, on the web, which can be a gradient itself. */
-const MELT = {
-  maskImage: 'linear-gradient(to bottom, transparent, rgba(0,0,0,0.55) 7%, #000 17%)',
-} as object;
 /** How far into a painting the plain colour beside it comes: further for more of it. */
 const fadeFor = (spare: number, width: number) => Math.min(96, width * 0.12, 14 + spare * 1.6);
-/** The tip of a hat with no room left above it. */
-const TIPS = { maskImage: 'linear-gradient(to bottom, transparent, #000 26px)' } as object;
-/** In the app there is only one ground: STAGE_INK, about a quarter of the way down. */
-const GROUND = '#122933';
-
 /** Where one goes: from the edge they share, which is on the other side for each. */
-type Spot = Pick<Frame, 'top' | 'width' | 'height'>;
-const place = (side: MatchupSide, { top, width, height }: Spot, inset: number) =>
+const place = (side: MatchupSide, { top, width, height }: Frame, inset: number) =>
   ({
     position: 'absolute',
     overflow: 'hidden',
@@ -95,15 +83,10 @@ export const FacingPair = memo(function FacingPair({
   width,
   height,
   won = null,
-  share: given = null,
-  footed = false,
   keen = null,
   apart = false,
   enter = false,
   still = false,
-  melt = false,
-  pop = 0,
-  air = 0,
   seat = null,
   cut = null,
   lazy = false,
@@ -114,10 +97,6 @@ export const FacingPair = memo(function FacingPair({
   width: number;
   height: number;
   won?: MatchupSide | null;
-  /** How much of the width the left one has, while it is still being fought over. */
-  share?: number | null;
-  /** Something carries straight on underneath, so a frame is open along the bottom. */
-  footed?: boolean;
   /** Being pointed at. */
   keen?: MatchupSide | null;
   /** Doors open: on the way out. */
@@ -125,15 +104,6 @@ export const FacingPair = memo(function FacingPair({
   /** Close them on arrival. */
   enter?: boolean;
   still?: boolean;
-  /** Fade into what it is on along the top: for one that goes to the edges of the screen. */
-  melt?: boolean;
-  /**
-   * A frame of its own, and this far above it for both heads to come out over the
-   * top. Room for them has to be left by whatever it is in.
-   */
-  pop?: number;
-  /** Room over their heads, in the colour each of them was painted on. */
-  air?: number;
   /** Where the VS sits, from this picture's own corner: the cut runs into it. */
   seat?: Box | null;
   /** What has cut them apart, once something has. */
@@ -153,13 +123,13 @@ export const FacingPair = memo(function FacingPair({
   const span = paintingSpan(width, height, base);
   const clear = seat ? tipOf(seat).y / height : 0.8;
   const frames = useMemo(
-    () => framePair([a.id, b.id], width, height, base, clear, pop, air),
-    [a.id, b.id, width, height, base, clear, pop, air],
+    () => framePair([a.id, b.id], width, height, base, clear),
+    [a.id, b.id, width, height, base, clear],
   );
-  const waiting = useRef(2 + frames.filter((f) => f?.figure).length);
+  const waiting = useRef(2);
   const side = won ?? keen;
   const held = won ? WON : keen ? KEEN : 0.5;
-  const at = given ?? (side === 'b' ? 1 - held : held);
+  const at = side === 'b' ? 1 - held : held;
   const shift = (at - 0.5) * width + base;
 
   const loaded = useCallback(() => {
@@ -200,7 +170,7 @@ export const FacingPair = memo(function FacingPair({
   };
 
   /** The space one of them has, which grows from the edge they share. */
-  const space = (side: MatchupSide, right = -lean / 2): StyleProp<ViewStyle> => {
+  const space = (side: MatchupSide): StyleProp<ViewStyle> => {
     // Whoever gets more room fills it.
     const grow = Math.max(1, (side === 'a' ? at : 1 - at) / 0.5);
     return [
@@ -210,7 +180,7 @@ export const FacingPair = memo(function FacingPair({
         transformOrigin: side === 'a' ? 'right 30%' : 'left 30%',
         transform: [{ scale: grow }],
       },
-      side === 'a' ? { right } : { left: width / 2 - lean / 2 },
+      side === 'a' ? { right: -lean / 2 } : { left: width / 2 - lean / 2 },
       moving(620, ['transform', 'filter']),
     ];
   };
@@ -255,34 +225,6 @@ export const FacingPair = memo(function FacingPair({
                 onError={loaded}
               />
             </View>
-            {/* The top of the painting goes into the colour above it. */}
-            {frame.top > 0.5 ? (
-              <LinearGradient
-                colors={[ground, ground, `${ground}00`]}
-                locations={[0, frame.top / (frame.top + air), 1]}
-                style={[styles.above, { height: frame.top + air }]}
-              />
-            ) : null}
-            {/* But not over an ear or a head of hair: that is laid back on top. */}
-            {air > 0 && frame.figure ? (
-              <View
-                style={[
-                  place(side, frame.figure, frame.figure.inset),
-                  // Hair the painting ran out of room for: not in a straight line.
-                  isWeb && frame.figure.top < frame.top + 1 && TIPS,
-                ]}
-              >
-                <Image
-                  source={{ uri: figureUrl(who.id, frame.figure.width) }}
-                  style={[StyleSheet.absoluteFill, turned && styles.turned]}
-                  contentFit="fill"
-                  accessible={false}
-                  loading={lazy ? 'lazy' : 'eager'}
-                  onLoad={loaded}
-                  onError={loaded}
-                />
-              </View>
-            ) : null}
             {/* Two smaller heads can leave the outside bare: into plain colour there. */}
             {spare > 0.5 ? (
               <LinearGradient
@@ -327,65 +269,6 @@ export const FacingPair = memo(function FacingPair({
   };
 
   const reach = width + lean;
-  // Where the edge between them would be, half way down a box that starts higher.
-  const seam = width / 2 + (lean * pop) / (2 * height);
-  /** Whoever it is, lifted off their own painting and laid back in the same place. */
-  const figure = (side: MatchupSide) => {
-    const frame = frames[side === 'a' ? 0 : 1];
-    const spot = frame?.figure;
-    if (!spot) return null;
-    const out = won !== null && won !== side;
-    const dim = out ? 0.4 : won === null && keen !== null && keen !== side ? 0.74 : 1;
-    const from = side === 'a' ? seam - reach : seam;
-    return (
-      <Animated.View style={door(side)}>
-        <Animated.View
-          style={[StyleSheet.absoluteFill, { transform: [{ translateX: shift }] }, moving(620)]}
-        >
-          {/* Kept to its own side of the line, and of the line carried on up. */}
-          <View
-            style={[
-              styles.half,
-              { top: -pop, left: from, width: reach, transform: [{ skewX: `-${slant}` }] },
-            ]}
-          >
-            <View style={[StyleSheet.absoluteFill, { transform: [{ skewX: slant }] }]}>
-              <View style={{ position: 'absolute', top: pop, left: -from, width, height }}>
-                <Animated.View
-                  style={[
-                    space(side, width / 2 - lean / 2),
-                    styles.loose,
-                    {
-                      filter: `brightness(${dim})${isWeb ? ` saturate(${out ? 0.35 : 1})` : ''}`,
-                    } as object,
-                  ]}
-                >
-                  <View style={place(side, spot, spot.inset)}>
-                    <Image
-                      source={{
-                        uri: figureUrl((side === 'a' ? a : b).id, spot.width),
-                      }}
-                      style={[
-                        StyleSheet.absoluteFill,
-                        (side === 'b') !== frame.leftward && styles.turned,
-                      ]}
-                      contentFit="fill"
-                      accessible={false}
-                      loading={lazy ? 'lazy' : 'eager'}
-                      onLoad={loaded}
-                      onError={loaded}
-                    />
-                  </View>
-                </Animated.View>
-              </View>
-            </View>
-          </View>
-        </Animated.View>
-      </Animated.View>
-    );
-  };
-
-  const rim = pop > 0 ? rimOf(seat) : 0;
   const line = cut ? (
     <Animated.View
       style={[
@@ -406,16 +289,8 @@ export const FacingPair = memo(function FacingPair({
     </Animated.View>
   ) : null;
   // The left one is on top, inside a box that ends on the slant.
-  const picture = (
-    <View
-      style={[
-        { width, height, overflow: 'hidden' },
-        pop > 0 && styles.framed,
-        footed && styles.open,
-        isWeb && melt && MELT,
-      ]}
-      pointerEvents="none"
-    >
+  return (
+    <View style={{ width, height, overflow: 'hidden' }} pointerEvents="none">
       <Animated.View style={door('b')}>
         <Animated.View
           style={[StyleSheet.absoluteFill, { transform: [{ translateX: shift }] }, moving(620)]}
@@ -440,81 +315,14 @@ export const FacingPair = memo(function FacingPair({
           </View>
         </Animated.View>
       </Animated.View>
-      {pop === 0 ? line : null}
-      {melt && !isWeb ? (
-        <LinearGradient colors={[GROUND, `${GROUND}00`]} style={styles.melt} />
-      ) : null}
-    </View>
-  );
-  if (pop === 0) return picture;
-  return (
-    <View style={{ width, height }} pointerEvents="none">
-      {picture}
-      {cut ? (
-        <Animated.View
-          style={[
-            styles.rim,
-            { borderWidth: rim },
-            footed && [styles.open, styles.openRim],
-            still ? null : DRAWN,
-          ]}
-        />
-      ) : null}
-      {/* Inside the frame everywhere but the top, where they come out over it. */}
-      <View
-        style={[
-          styles.figures,
-          isWeb && TIPS,
-          { top: -pop, left: rim, right: rim, bottom: footed ? 0 : rim },
-          footed && styles.open,
-          // Hair that runs off the side comes round to meet the corner of the frame.
-          { borderTopLeftRadius: pop + FRAME_RADIUS, borderTopRightRadius: pop + FRAME_RADIUS },
-        ]}
-      >
-        <View style={{ position: 'absolute', top: pop, left: -rim, width, height }}>
-          {figure('b')}
-          {figure('a')}
-          {line}
-        </View>
-      </View>
+      {line}
     </View>
   );
 });
 
-/** The frame, a moment after the line that runs up to it. */
-const DRAWN = {
-  animationName: { from: { opacity: 0 }, to: { opacity: 1 } },
-  animationDuration: 160,
-  animationDelay: 120,
-  animationTimingFunction: 'ease-out',
-  animationFillMode: 'both',
-} as object;
-
-/** How thick the frame is: finer than the edge between them. */
-export const rimOf = (seat: Box | null): number =>
-  Math.max(3, Math.round((seat ? tipOf(seat).white : 8) * 0.6));
-
-export const FRAME_RADIUS = 24;
 const styles = StyleSheet.create({
   painting: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
   spare: { position: 'absolute', top: 0, bottom: 0 },
-  above: { position: 'absolute', top: 0, left: 0, right: 0 },
-  half: { position: 'absolute', bottom: 0, overflow: 'hidden' },
-  loose: { overflow: 'visible' },
-  framed: { borderRadius: FRAME_RADIUS },
-  open: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  openRim: { borderBottomWidth: 0 },
-  rim: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: FRAME_RADIUS,
-    borderColor: VS_WHITE,
-  },
-  figures: {
-    position: 'absolute',
-    overflow: 'hidden',
-    borderBottomLeftRadius: FRAME_RADIUS - 5,
-    borderBottomRightRadius: FRAME_RADIUS - 5,
-  },
   drained: { filter: 'saturate(0.35)' } as object,
   turned: { transform: [{ scaleX: -1 }] },
   dark: { backgroundColor: SURFACE.ink },
@@ -525,5 +333,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRightColor: SURFACE.ink,
   },
-  melt: { position: 'absolute', left: 0, right: 0, top: 0, height: '18%' },
 });

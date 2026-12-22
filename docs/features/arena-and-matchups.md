@@ -97,9 +97,9 @@ PostgREST can't embed display names — `getTakes` does a second `in()` query.
 `matchup_takes`' RLS gained `AND NOT EXISTS (… blocked_users …)`
 (`20260814120000_blocked_users.sql`) so a blocker never gets a blocked user's
 take back from Postgres, on any read path. That matters because takes are read
-straight from the table over PostgREST by seven different modules
+straight from the table over PostgREST by six different modules
 (`TakesSection`, `page/Takes`, `useMatchupTakes`, `useProfileData`,
-`useVersusHub`, `useNotificationInbox`, `LandingPage.dom`) and there is no read
+`useVersusHub`, `useNotificationInbox`) and there is no read
 RPC — a client-side filter would have missed most of them and shipped the
 blocked text to the device regardless. Anon is unaffected (`auth.uid()` is
 null, so the `NOT EXISTS` is trivially true). **Do not add a client-side
@@ -248,15 +248,18 @@ is over 50 hours old, or more than 40 are asked for.
 ### The debate stage
 
 `FightStage` (`src/components/debate/FightStage.tsx`) is one component for web
-and native, on the Arena (through `DebateStage`) and on every fight page. Two
-paintings meet nose to nose under one question, over a bar with a name on each side
-of the same slanted edge. The names are the buttons.
+and native, on the Arena (through `DebateStage`), on every fight page and on the landing
+page. Two people are face to face on a dark stage with nothing round them. The VS is in
+the space between, at the height of their eyes, and the light comes from there: each side
+of it is the colour that one was painted on. Their names are under their heads, and half
+the stage each is the button.
 
-Picking votes, through `useMatchupVote`, and starts the fight. The six tests come up to
-the edge one at a time, with what each of them scored on either side of it, and the edge
-is pushed towards whoever loses the round (`shareAfter`). After the last one whoever took
-the most takes the picture. It lasts about six seconds, and a tap anywhere on the picture
-goes straight to the result.
+Picking votes, through `useMatchupVote`, and starts the fight. The VS breaks in two and
+the six tests come up where it was, one at a time, with what each of them scored on either
+side of the line. The line gives way to whoever is ahead (`leadAfter`), and whoever loses
+a round is in the dark for it. After the last one the winner comes in to the middle and
+all of the light is theirs. It lasts about six seconds, and a tap anywhere goes straight to
+the result.
 
 **One thing at a time.** Before the pick there are two faces, two names and a question.
 During a round there is one sticker, its two scores, what they measure ("Speed, out of
@@ -266,10 +269,14 @@ and to pin each sticker in a corner as it was won. Nothing belongs on the stage 
 about the moment it is in; the detail is in `OnPaper`, under it.
 
 - **Where everything goes** is `debateLayout` (`src/lib/debate/debateLayout.ts`),
-  plain arithmetic tested on ten screen sizes: nothing overlaps, the pair is
-  equally far from the centre line on one floor, and the stage is the same
-  height whoever is on it. `DebateWaiting` uses the same numbers, so nothing
-  moves when the debate arrives.
+  plain arithmetic tested on ten screen sizes. All of it is measured in heads (`head`, in
+  points, from eyes to chin and back), so it is one composition at any size: heads the same
+  size, eyes on one line, noses the same way back from the middle, the VS never over an eye
+  or a mouth. `DebateWaiting` uses the same numbers, so nothing moves when the debate
+  arrives.
+- **The names and buttons are in the same place whoever is on it.** Somebody with hair that
+  would go up into the words (`crownOf`, from `crowns.json`) has them both stand a little
+  further back instead. `scripts/game/measure-crowns.mjs` writes that file.
 - **What it says afterwards** is `debateWords` (`src/lib/debate/debate.ts`): who won,
   by how many rounds, whether you called it, and the crowd's share once there is a crowd
   (`CROWD_FLOOR`, below). A dead heat goes to whoever you picked, and says so. The score under it is
@@ -279,28 +286,41 @@ about the moment it is in; the detail is in `OnPaper`, under it.
 - **Coming back** after voting shows the result as it is, without acting it out.
 - **`useStageArea`** gives it the window's size and ignores a phone browser's
   toolbars, which would otherwise resize the stage as you scroll.
-- **On a phone the picture runs to the edges and fades out at the top.** The top fifth of
-  it (`air`) is only the colour each of them was painted on, so that their heads do not
-  fill it. The painting is faded into that colour, and the figure is laid back on top so
-  that the fade is never over an ear or a head of hair. On anything wider it has a solid white frame and both heads come out over the top
-  of it (`pop` in the layout).
-- **The framed picture is as wide as the pair allows.** Four in five portraits were
-  painted with the back of the head cut off. `cutShowing` measures how much of that would
-  show, and the layout narrows the frame until none does. Give `debateLayout` the `ids`.
+- **Before a pick there is something at the bottom too**: the button in `before` if the page
+  gives one ("Another fight"), or the question's second line, moved down there.
+
+What it is made of, back to front:
+
+| Piece                                   | What it does                                                                                                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `StageLight`                            | A lamp each side, the line between them, and the winner's light over all of it. The line runs out of both ends of the bolt (`boltOf`), as thick as its white border                  |
+| `StageFighter`                          | One of them: placed by `stand`, and in the light or out of it (`Stance`)                                                                                                             |
+| `StageShade`                            | Ink along the bottom and down the sides. The page behind has to be `SURFACE.ink`, or its edge shows                                                                                  |
+| `stand` (`src/lib/debate/stand.ts`)     | Where to put a cut-out for its nose and eyes to be exactly here with a head exactly this big. The landing page uses it too                                                           |
+| `lightsFor` (`src/lib/debate/light.ts`) | The colours. Yellow becomes lamplight, a pure blue gets some sky in it, and two people painted on the same colour are lit differently, or they would look like they were on one side |
+
+- **The backs of heads have to be in the dark.** Four in five portraits were painted with the
+  back of the head cut off in a straight line. `StageFighter` melts that edge and `StageShade`
+  covers it, so do not brighten either without looking at a wide screen.
+- **Nobody is made see-through.** Losing takes the light off somebody (`brightness`), because
+  a face with a bright light showing through it looks like a mistake.
+- **Somebody with no cut-out** (about 60 of the painted ones, and everybody without a portrait)
+  keeps their painting, with its edges melted into the dark.
 
 ### Faces, and the VS between them
 
-`FacingPair` draws the two paintings and `framePair`
-(`src/lib/debate/painting.ts`) decides where they go. It works from the faces, not
-from the middle of the pictures: the heads are the same size, the eyes are level,
-both noses are the same way back from the line, and nobody's chin is under the VS.
+On a card there is no room for a stage, so two paintings meet nose to nose along a slanted
+edge instead. `FacingPair` draws them and `framePair` (`src/lib/debate/painting.ts`) decides
+where they go. It works from the faces, not from the middle of the pictures: the heads are
+the same size, the eyes are level, both noses are the same way back from the line, and
+nobody's chin is under the VS. The stage and the cards read the same files:
 
 - `src/lib/debate/faces.json` is where each face is, any white border painted
   into the picture, and the colour behind them. `scripts/game/list-faces.mjs`
   writes it. A face it gets wrong goes in `BY_HAND` at the top of that script.
-- `src/lib/debate/cutouts.json` is where each figure was cut from, so that it can
-  be laid back over its own painting. `scripts/game/cut-figures.mjs` writes it.
-- Somebody in neither file fills their half and stays inside the frame.
+- `src/lib/debate/cutouts.json` is where each figure was cut from, which is how `stand`
+  knows where the nose is on the cut-out. `scripts/game/cut-figures.mjs` writes it.
+- Somebody in neither file fills their half of a card.
 
 **Portraits are framed to one standard**: a head about 28% of the picture's height
 from eyes to chin, eyes about 38% of the way down, nose about 88% across. 52 that
@@ -317,8 +337,8 @@ The figures were not cut again, so a cut-out can be bigger than its painting. Ru
 
 `VsClash` is the VS: five painted designs, each torn into three pieces, with its
 own arrival, sound and exit. `vsOrder` picks one that suits the two people and
-`nextVs` never gives the same one twice running. The line between the paintings
-runs out of the point of its bolt (`VsSeam`), in the same white as its outline.
+`nextVs` never gives the same one twice running. On a card the line between the
+paintings runs out of the point of its bolt (`VsSeam`), in the same white as its outline.
 `VsMark` is the flat version, for places too small for paint.
 
 **A card about a fight uses `FaceOff`**, which is all of the above at the size of a
