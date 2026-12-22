@@ -16,6 +16,7 @@ import { PACKET_ASPECT } from '../../lib/game/packetLayout';
 import { heroStickerUrl } from '../../lib/game/packets';
 import type { Face, Slot } from '../../lib/week/week';
 import { MiniPacket } from '../game/packet/MiniPacket';
+import { PRINTED } from '../game/packet/printed';
 import { Sheen } from '../game/packet/Sheen';
 import { slapStyle } from '../game/packet/slap';
 import { Text } from '../ui/Text';
@@ -92,7 +93,7 @@ export function WeekSlot({
               { scale: over ? 1.07 : 1 },
             ],
           },
-          !slot.done && styles.printed,
+          !slot.done && PRINTED,
           !slot.done && today && !slot.away && styles.printedToday,
           open && over && styles.lifted,
           slot.done && isWeb && styles.shadow,
@@ -149,14 +150,6 @@ const styles = StyleSheet.create({
     transitionDuration: '360ms',
     transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
   } as object,
-  // One faint ink, the way an album prints the picture you have yet to find.
-  printed: isWeb
-    ? ({
-        opacity: 0.34,
-        filter: 'grayscale(1) sepia(0.55) hue-rotate(150deg) saturate(1.1)',
-        mixBlendMode: 'multiply',
-      } as object)
-    : { opacity: 0.26 },
   printedToday: isWeb ? ({ opacity: 0.55 } as object) : { opacity: 0.5 },
   lifted: isWeb
     ? ({

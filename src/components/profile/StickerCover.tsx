@@ -2,7 +2,7 @@
    Reanimated shared value is written, and the only way to drive a worklet. */
 // The top of a profile: the heroes you have named, as stickers you can drag
 // about. Until there are any, today's packet sits there waiting to be opened.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Platform,
   Pressable,
@@ -24,10 +24,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { COLORS, INK_TEXT } from '../../constants/colors';
-import { LOGO_MASK_PATH } from '../../constants/logo';
 import { useCoverStickers, type CoverSticker } from '../../hooks/useCoverStickers';
 import { PACKET_ASPECT } from '../../lib/game/packetLayout';
 import { heroStickerUrl } from '../../lib/game/packets';
@@ -77,7 +75,7 @@ function Sticker({
   const [held, setHeld] = useState(false);
   const [over, setOver] = useState(false);
   /** A drag ends in a click on the web, and that click is not a tap. */
-  const dragged = useRef(false);
+  const dragged = useSharedValue(false);
 
   useEffect(() => {
     x.value = reduced ? spot.x : withTiming(spot.x, { duration: 420 });
@@ -86,7 +84,6 @@ function Sticker({
   }, [spot.x, spot.y, spot.tilt, reduced, x, y, tilt]);
 
   const pickUp = () => {
-    dragged.current = true;
     setHeld(true);
     if (!isWeb) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
@@ -94,17 +91,27 @@ function Sticker({
     setHeld(false);
     onMove(sticker.id, { x: atX / box.w, y: atY / box.h });
     if (!isWeb) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // After the click that ends the drag, and before the next real tap.
+    setTimeout(() => {
+      dragged.value = false;
+    }, 60);
   };
 
   const pan = Gesture.Pan()
     .minDistance(4)
     .onStart(() => {
+      dragged.value = true;
       from.value = { x: x.value, y: y.value };
       lift.value = reduced ? 1 : withSpring(1, PRESS_ON);
       scheduleOnRN(pickUp);
     })
     .onUpdate((e) => {
-      const to = holdInside(from.value.x + e.translationX, from.value.y + e.translationY, size, box);
+      const to = holdInside(
+        from.value.x + e.translationX,
+        from.value.y + e.translationY,
+        size,
+        box,
+      );
       x.value = to.x;
       y.value = to.y;
       // It swings behind the hand carrying it.
@@ -140,11 +147,8 @@ function Sticker({
       >
         <Animated.View style={[styles.fill, reduced ? null : slapStyle(delay)]}>
           <Pressable
-            onPressIn={() => {
-              dragged.current = false;
-            }}
             onPress={() => {
-              if (!dragged.current) onOpen(sticker.id);
+              if (!dragged.value) onOpen(sticker.id);
             }}
             onHoverIn={() => setOver(true)}
             onHoverOut={() => setOver(false)}
@@ -212,13 +216,7 @@ export function StickerCover({
       {photo ? (
         <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
-        <LinearGradient colors={['#16272f', '#294450']} style={StyleSheet.absoluteFill}>
-          <View style={styles.mark}>
-            <Svg width={height * 1.5} height={height * 1.5} viewBox="0 0 1024 1024">
-              <Path fill={COLORS.beige} d={LOGO_MASK_PATH} />
-            </Svg>
-          </View>
-        </LinearGradient>
+        <LinearGradient colors={['#16272f', '#294450']} style={StyleSheet.absoluteFill} />
       )}
 
       {shown.map((sticker, i) => {
@@ -268,12 +266,7 @@ export function StickerCover({
       {children}
 
       {cover && Object.keys(cover.placed).length > 0 && shown.length > 0 ? (
-        <Pressable
-          onPress={tidy}
-          role="button"
-          hitSlop={8}
-          style={[styles.tidy, { bottom: 12 }]}
-        >
+        <Pressable onPress={tidy} role="button" hitSlop={8} style={[styles.tidy, { bottom: 12 }]}>
           <Text style={styles.tidyText}>Tidy up</Text>
         </Pressable>
       ) : null}
@@ -283,12 +276,6 @@ export function StickerCover({
 
 const styles = StyleSheet.create({
   cover: { width: '100%', overflow: 'hidden', backgroundColor: '#16272f' },
-  mark: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    opacity: 0.05,
-  },
   at: { position: 'absolute', left: 0, top: 0 },
   fill: { width: '100%', height: '100%' },
   sticker: {
@@ -301,8 +288,7 @@ const styles = StyleSheet.create({
   over: { transform: [{ translateY: -3 }, { scale: 1.03 }] },
   held: {
     cursor: 'grabbing',
-    filter:
-      'drop-shadow(0 2px 2px rgba(4,12,16,0.35)) drop-shadow(0 22px 22px rgba(4,12,16,0.45))',
+    filter: 'drop-shadow(0 2px 2px rgba(4,12,16,0.35)) drop-shadow(0 22px 22px rgba(4,12,16,0.45))',
   } as object,
   empty: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   packetLink: { alignItems: 'center', gap: 16 },

@@ -9,7 +9,8 @@ import { COLORS, PAPER_TEXT } from '../../constants/colors';
 import { clueStickerUrl } from '../../lib/game/packets';
 import { GAMES, type Game, type WeekDay } from '../../lib/week/week';
 import { Text } from '../ui/Text';
-import { SLAP_MS, WeekSlot } from './WeekSlot';
+import { SLAP_MS } from '../game/packet/slap';
+import { WeekSlot } from './WeekSlot';
 
 const GAME_NAME: Record<Game, string> = {
   packet: 'Guess the Hero',

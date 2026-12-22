@@ -182,6 +182,26 @@ whose local history predates the server calendar never sees their number drop
 on signing in. It refreshes on focus, as does `useDailies`
 (`src/hooks/useDailies.ts`), which adds today's per-surface checkmarks.
 
+## Stickers on your profile
+
+A profile's cover is a place to put the heroes you have named. `StickerCover`
+(`src/components/profile/StickerCover.tsx`) lines up the newest album stickers
+(9 on a phone, up to 17 on a desktop), and each can be dragged anywhere on it.
+A tap opens the character. With an empty album it shows today's sealed packet.
+
+- `src/lib/profile/cover.ts` is the pure part: the line-up, how far a sticker
+  can be dragged, and what is saved. Positions are shares of the cover, so an
+  arrangement holds on any screen.
+- `cover_v1` on the device holds what has been moved. Like the album, it is not
+  tied to an account and does not sync.
+- In the app a sticker is held for a moment before it lifts, because the page
+  scrolls under the same finger. On the web it lifts at once.
+- An uploaded cover photo stays, with the stickers on top.
+
+Badges are stickers from the same set (`art` in `src/lib/profile/badges.ts`),
+printed in faint ink until they are earned (`printed.ts`, shared with the week
+chart).
+
 ## Where the dailies surface
 
 - `DailyChallengeBanner` (`src/components/game/DailyChallengeBanner.tsx`) —

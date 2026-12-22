@@ -85,9 +85,10 @@ export function coverLayout(n: number, box: CoverBox): CoverLayout {
 /** Never let one be dragged somewhere it cannot be picked up again. */
 export function holdInside(x: number, y: number, size: number, box: CoverBox) {
   const edge = size * 0.3;
+  const highest = box.top + size * 0.4;
   return {
     x: Math.min(box.w - edge, Math.max(edge, x)),
-    y: Math.min(box.h - edge, Math.max(Math.min(box.top, box.h / 2) + edge * 0.5, y)),
+    y: Math.max(highest, Math.min(box.h - edge, y)),
   };
 }
 
