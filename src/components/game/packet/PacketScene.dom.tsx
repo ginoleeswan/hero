@@ -130,13 +130,13 @@ export default function PacketScene(props: PacketSceneProps) {
     if (!ready || !open || !made) return;
     let alive = true;
     const run = async () => {
-      const { prize, finish, prizeBox: box } = latest.current;
+      const { prize, finish } = latest.current;
       const art = loadImage(prize);
       if (!finished) await made.burst();
       if (!alive) return;
       void latest.current.onOpened();
       const sticker = toCanvas(await art, 1024);
-      if (alive) await made.award(sticker, finish, box, finished);
+      if (alive) await made.award(sticker, finish, finished);
     };
     run().catch(() => {
       if (alive) void latest.current.onOpened();
