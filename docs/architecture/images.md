@@ -55,7 +55,7 @@ list, and nothing is asked for until the real picture has failed.
 
 | What                                     | What is shown instead                         |
 | ---------------------------------------- | --------------------------------------------- |
-| Figures, stickers, stat icons and the VS | A small copy in `public/backup`               |
+| Figures, stickers and stat icons         | A small copy in `public/backup`               |
 | Painted portraits of about 500 heroes    | The same                                      |
 | Every other painted portrait             | The hero's ordinary picture, from ComicVine   |
 | Avatars and social cards                 | Nothing: whatever that screen has for neither |

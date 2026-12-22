@@ -15,7 +15,7 @@ import { join, parse } from 'node:path';
 import sharp from 'sharp';
 
 /** How wide each is kept: big enough to look right on a phone, and no bigger. */
-const WIDTH = { figure: 440, sticker: 340, clue: 260, icon: 200, versus: 360, painting: 560 };
+const WIDTH = { figure: 440, sticker: 340, clue: 260, icon: 200, painting: 560 };
 const OUT = 'public/backup';
 const LIST = 'api/_lib/backupPaintings.ts';
 const AT_ONCE = 6;

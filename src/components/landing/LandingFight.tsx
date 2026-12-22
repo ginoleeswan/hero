@@ -22,6 +22,7 @@ function Fight({
   width: number;
   height: number;
   top: number;
+  hushed: boolean;
   onNext: () => void;
   onMeet: (who: MatchupHero) => void;
   onArena: () => void;
@@ -72,7 +73,12 @@ export function LandingFight({
   const [first, setFirst] = useState({ id: own?.[0].id, seen: false });
   if (first.id !== own?.[0].id) setFirst({ id: own?.[0].id, seen: false });
   const pair = own && !first.seen ? own : LANDING_FIGHTS[n % LANDING_FIGHTS.length];
-  const next = () => (own && !first.seen ? setFirst({ ...first, seen: true }) : setN((i) => i + 1));
+  const [asked, setAsked] = useState(false);
+  const next = () => {
+    setAsked(true);
+    if (own && !first.seen) setFirst({ ...first, seen: true });
+    else setN((i) => i + 1);
+  };
   const top = width >= 900 ? 48 : 36;
   return (
     <View ref={ref} style={styles.scene}>
@@ -83,6 +89,7 @@ export function LandingFight({
           width={width}
           height={height}
           top={top}
+          hushed={!asked}
           onNext={next}
           onMeet={onMeet}
           onArena={onArena}

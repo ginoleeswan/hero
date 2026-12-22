@@ -121,7 +121,7 @@ export const FacingPair = memo(function FacingPair({
   const slant = `${(Math.atan(lean / height) * 180) / Math.PI}deg`;
   const base = seamShift(width, height, seat);
   const span = paintingSpan(width, height, base);
-  const clear = seat ? tipOf(seat).y / height : 0.8;
+  const clear = seat ? seat.y / height : 0.8;
   const frames = useMemo(
     () => framePair([a.id, b.id], width, height, base, clear),
     [a.id, b.id, width, height, base, clear],
@@ -283,7 +283,7 @@ export const FacingPair = memo(function FacingPair({
         width={width}
         height={height}
         lean={lean}
-        tip={seat ? tipOf(seat) : { y: height, white: height / 80 }}
+        tip={seat ? tipOf(seat, lean / height) : { y: height, white: height / 80 }}
         still={still}
       />
     </Animated.View>

@@ -1,5 +1,6 @@
 // How two paintings are framed so that they share a picture: heads the same size,
 // eyes level, and both noses the same way back from the edge between them.
+import { VS_ASPECT, VS_LEAN, VS_LINE, VS_W } from '../../constants/vsMark';
 import { hasRealArt, withCloudinaryTransform } from '../../constants/heroImages';
 import type { Fighter } from '../clash/clash';
 import type { Box } from '../game/packetLayout';
@@ -11,15 +12,8 @@ const LEAN = 0.15;
 export const leanOf = (width: number, height: number): number =>
   Math.min(height * LEAN, width * 0.14);
 
-/** A painted VS's width for its height: every one was cut to the same frame. */
-export const VS_SHAPE = 678 / 720;
-/** Slapped on at an angle, in degrees, which also brings its bolt nearer upright. */
-export const VS_TILT = -7;
-/** Where the bolt comes to a point, and the width of the white there, on all five. */
-const TIP = { x: 0.69, y: 0.035, white: 0.056 };
-
-/** The same end, right at the point. The other one is straight across the middle from it. */
-const BOLT = { x: 0.677, y: 0.045 };
+/** The VS's width for its height, and how far its line leans (constants/vsMark). */
+export const VS_SHAPE = VS_ASPECT;
 
 /** The VS, `w` wide on the centre line, with its lowest point on `floor`. */
 export function vsBox(width: number, w: number, floor: number): Box {
@@ -27,34 +21,25 @@ export function vsBox(width: number, w: number, floor: number): Box {
   return { x: (width - w) / 2, y: floor - h, w, h };
 }
 
-/** The top of the bolt of a VS sitting in this box, and how thick its border is there. */
-export function tipOf({ x, y, w, h }: Box) {
-  const turn = (VS_TILT * Math.PI) / 180;
-  const [dx, dy] = [(TIP.x - 0.5) * w, (TIP.y - 0.5) * h];
-  return {
-    x: x + w / 2 + dx * Math.cos(turn) - dy * Math.sin(turn),
-    y: y + h / 2 + dx * Math.sin(turn) + dy * Math.cos(turn),
-    white: TIP.white * w,
-  };
-}
+/** The top of the line in a VS sitting in this box, and how thick it is. */
+export const tipOf = ({ x, y, w, h }: Box, lean = VS_LEAN) => ({
+  x: x + w / 2 + (h / 2) * lean,
+  y,
+  white: (VS_LINE / VS_W) * w,
+});
 
-/** Both ends of the bolt of a VS in this box: the line between them carries on past it. */
-export function boltOf({ x, y, w, h }: Box) {
-  const turn = (VS_TILT * Math.PI) / 180;
-  const [dx, dy] = [(BOLT.x - 0.5) * w, (BOLT.y - 0.5) * h];
-  const [ox, oy] = [
-    dx * Math.cos(turn) - dy * Math.sin(turn),
-    dx * Math.sin(turn) + dy * Math.cos(turn),
-  ];
-  const [cx, cy] = [x + w / 2, y + h / 2];
-  return { top: { x: cx + ox, y: cy + oy }, bottom: { x: cx - ox, y: cy - oy } };
-}
+/** Both ends of the line in a VS in this box. It can carry on out of either. */
+export const boltOf = ({ x, y, w, h }: Box, lean = VS_LEAN) => ({
+  top: { x: x + w / 2 + (h / 2) * lean, y },
+  bottom: { x: x + w / 2 - (h / 2) * lean, y: y + h },
+});
 
-/** How far to move the edge so that it runs straight into the point of the bolt. */
+/** How far to move the edge so that it is the same line as the one in the VS. */
 export function seamShift(width: number, height: number, seat: Box | null): number {
   if (!seat) return 0;
-  const tip = tipOf(seat);
-  return tip.x - width / 2 - leanOf(width, height) * (0.5 - tip.y / height);
+  const lean = leanOf(width, height);
+  const tip = tipOf(seat, lean / height);
+  return tip.x - width / 2 - lean * (0.5 - tip.y / height);
 }
 
 /** How wide the space for each painting is. */

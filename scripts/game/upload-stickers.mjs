@@ -5,7 +5,7 @@
  *
  * <dir> holds any of `hero/<heroId>.webp` (a character die-cut from its own
  * portrait, from `cut-stickers.mjs`), `clue/<name>.webp` (every other sticker, from
- * `cut-sheets.mjs`), `vs/<kind>-<piece>.webp` (from `cut-vs.mjs`), `icon/<name>.webp`
+ * `cut-sheets.mjs`), `icon/<name>.webp`
  * (a sticker with no white border, for use as a small label, from `cut-sheets.mjs`
  * too) and `figure/<heroId>.webp` (a character with no border). They land in the
  * folders below, where the app builds its URLs from.
@@ -39,7 +39,6 @@ if (!dir || !cloud || !key || !secret) {
 const FOLDER = {
   hero: 'game-stickers/sharp/hero',
   clue: 'game-stickers/sharp/clue',
-  vs: 'game-stickers/versus',
   icon: 'game-icons/sharp',
   figure: 'game-figures/hero',
 };

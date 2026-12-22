@@ -20,7 +20,7 @@ import type { MatchupVoteState } from '../../hooks/useMatchupVote';
 import { debateWords, fighterOf, judge, leader, leadAfter, winsFor } from '../../lib/debate/debate';
 import { PUSH, debateLayout } from '../../lib/debate/debateLayout';
 import { lightsFor } from '../../lib/debate/light';
-import { crownOf, stand } from '../../lib/debate/stand';
+import { crownOf, frontOf, stand } from '../../lib/debate/stand';
 import type { Test } from '../../lib/clash/clash';
 import type { Box } from '../../lib/game/packetLayout';
 import { crowdSplit, type MatchupSide } from '../../lib/home/matchupVote';
@@ -32,9 +32,10 @@ import { boxStyle } from '../game/packet/GuessField';
 import { BALANCED, Rise } from '../game/packet/Rise';
 import { playSound } from '../game/packet/sound';
 import { Text } from '../ui/Text';
-import { VS_TILT, boltOf, tipOf } from '../../lib/debate/painting';
+import { boltOf, tipOf } from '../../lib/debate/painting';
 import { groundOf } from '../../lib/profile/star';
 import { VsClash } from '../vs/VsClash';
+import { vsTint } from '../vs/vsLooks';
 import { useVsKind } from '../vs/useVsKind';
 import { JOLT, SETTLE, SLAM_MS } from './FacingPair';
 import { StageFighter, type Stance } from './StageFighter';
@@ -59,9 +60,8 @@ const PATIENCE_MS = 900;
 /** A painting, in heads, and where in one most people's eyes and noses are. */
 const PAINTING = { w: 2.42, h: 3.56, eyes: 0.381, nose: 0.877 };
 /** It goes off bigger than it stays. */
-const BANG = { x: 0, y: 0, scale: 1.5 };
+const BANG = { x: 0, y: 0, scale: 1.35 };
 /** The same angle the cut between them was worked out for. */
-const TILTED = { transform: [{ rotate: `${VS_TILT}deg` }] };
 const LAND = cubicBezier(0.3, 1.32, 0.5, 1);
 const LEAVE = cubicBezier(0.4, 0, 0.7, 0.2);
 /** In at a run, and stopped dead. */
@@ -248,6 +248,8 @@ export interface FightStageProps {
   opens: string;
   /** Just voted, here and now, and the tests have all gone over. */
   onVoted?: () => void;
+  /** They only scrolled to it: nobody makes a sound until they have picked. */
+  hushed?: boolean;
   /** Which heading the question is: not the first, further down a page. */
   level?: 1 | 2;
 }
@@ -265,6 +267,7 @@ export function FightStage({
   onOpen,
   opens,
   onVoted,
+  hushed = false,
   level = 1,
 }: FightStageProps) {
   const reduced = useReducedMotion();
@@ -313,8 +316,19 @@ export function FightStage({
   const { vs, head, eyes, noses, light } = layout;
   const spots = useMemo(
     () => ({
-      a: stand(heroA.id, { x: noses[0], y: eyes, size: head, looks: 'right' }),
-      b: stand(heroB.id, { x: noses[1], y: eyes, size: head, looks: 'left' }),
+      // It is the front of them that is the same way back, and that is not always a nose.
+      a: stand(heroA.id, {
+        x: noses[0] - head * frontOf(heroA.id),
+        y: eyes,
+        size: head,
+        looks: 'right',
+      }),
+      b: stand(heroB.id, {
+        x: noses[1] + head * frontOf(heroB.id),
+        y: eyes,
+        size: head,
+        looks: 'left',
+      }),
     }),
     [heroA.id, heroB.id, noses, eyes, head],
   );
@@ -332,6 +346,7 @@ export function FightStage({
     [heroA.id, heroB.id],
   );
   const bolt = useMemo(() => boltOf(vs), [vs]);
+  const lit = useMemo(() => [vsTint(colours[0][0]), vsTint(colours[1][0])] as const, [colours]);
 
   // Moving from one fight to the next, the last one's pick is there for a moment.
   const picked: MatchupSide | null =
@@ -390,9 +405,10 @@ export function FightStage({
       inYet.current.add(side);
       if (inYet.current.size < 2) return;
       setHung(true);
-      if (sound && !reduced) timers.current.push(setTimeout(() => playSound('slap', 0.5), SLAM_MS));
+      if (sound && !hushed && !reduced)
+        timers.current.push(setTimeout(() => playSound('slap', 0.5), SLAM_MS));
     },
-    [sound, reduced],
+    [sound, hushed, reduced],
   );
 
   const words =
@@ -463,10 +479,27 @@ export function FightStage({
         joined={picked !== null}
         still={still}
       />
+      {/* Behind their heads, so that whoever it is, it is never over a face. */}
+      {ready && hung && (picked === null || live) ? (
+        <View key={fight} pointerEvents="none" style={[styles.vs, { left: vs.x, top: vs.y }]}>
+          <VsClash
+            order={order}
+            kind={kind}
+            width={vs.w}
+            from={BANG}
+            picked={picked}
+            keen={hover}
+            delay={SLAM_MS - 60}
+            loud={!hushed}
+            lit={lit}
+            onStrike={onStrike}
+          />
+        </View>
+      ) : null}
       {ready ? (
         <Animated.View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, struck && !reduced && JOLT]}
+          style={[StyleSheet.absoluteFill, styles.pair, struck && !reduced && JOLT]}
         >
           {/* Whoever has it is in front. */}
           {(won === 'a' ? (['b', 'a'] as const) : SIDES).map((side) => (
@@ -628,26 +661,6 @@ export function FightStage({
           ))}
         </Animated.View>
       ) : null}
-      {ready && hung && (picked === null || live) ? (
-        <View
-          key={fight}
-          pointerEvents="none"
-          style={[styles.vs, { left: vs.x, top: vs.y }, TILTED]}
-        >
-          <VsClash
-            order={order}
-            kind={kind}
-            width={vs.w}
-            from={BANG}
-            picked={picked}
-            keen={hover}
-            delay={SLAM_MS - 60}
-            loud
-            onStrike={onStrike}
-          />
-        </View>
-      ) : null}
-
       {rounds.map(({ test }, i) => (
         <TestSticker
           key={test}
@@ -713,7 +726,9 @@ const styles = StyleSheet.create({
   },
   lineWide: { fontSize: 18, lineHeight: 26 },
   /** Over both of them. */
-  vs: { position: 'absolute', zIndex: 5 },
+  vs: { position: 'absolute' },
+  // Some of them go down further than the stage does, and there may be something under it.
+  pair: (isWeb ? { clipPath: 'inset(-600px -600px 0 -600px)' } : {}) as object,
   touch: { position: 'absolute', zIndex: 3 },
   name: { position: 'absolute' },
   nameText: { fontFamily: 'Flame-Regular' },

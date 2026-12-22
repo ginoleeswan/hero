@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { COLORS, SURFACE } from '../../constants/colors';
 import { fighterOf, type Drawable } from '../../lib/debate/debate';
-import { VS_TILT, vsBox } from '../../lib/debate/painting';
+import { leanOf, vsBox } from '../../lib/debate/painting';
 import { vsOrder } from '../../lib/debate/vs';
 import type { MatchupSide } from '../../lib/home/matchupVote';
 import { Text } from '../ui/Text';
@@ -72,12 +72,16 @@ export const FaceOff = memo(function FaceOff({
         <View
           key={`vs${pair}`}
           pointerEvents="none"
-          style={[
-            styles.vs,
-            { left: seat.x, top: seat.y, transform: [{ rotate: `${VS_TILT}deg` }] },
-          ]}
+          style={[styles.vs, { left: seat.x, top: seat.y }]}
         >
-          <VsClash order={order} kind={kind} width={seat.w} keen={keen} onStrike={onStrike} />
+          <VsClash
+            order={order}
+            kind={kind}
+            width={seat.w}
+            lean={leanOf(width, height) / height}
+            keen={keen}
+            onStrike={onStrike}
+          />
         </View>
       ) : null}
       {picked ? (

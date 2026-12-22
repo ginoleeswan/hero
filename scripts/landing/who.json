@@ -1,26 +1,4 @@
 {
-  "Everything": [
-    ["620", "Spider-Man"],
-    ["720", "Wonder Woman"],
-    ["208", "Darth Vader"],
-    ["cv-52213", "Pikachu"],
-    ["106", "Black Panther"],
-    ["638", "Storm"],
-    ["289", "Goku"],
-    ["h_850dd0ee-0b63-44bd-8936-da706517d07a", "Mario"],
-    ["cv-33545", "Princess Leia"],
-    ["69", "Batman"],
-    ["165", "Catwoman"],
-    ["cv-42244", "Sub-Zero"],
-    ["729", "Yoda"],
-    ["346", "Iron Man"],
-    ["309", "Harley Quinn"],
-    ["485", "Naruto Uzumaki"],
-    ["h_74c34420-461e-4f2c-8a0d-12e4a533e324", "Maleficent"],
-    ["cv-49020", "Geralt of Rivia"],
-    ["38", "Aquaman"],
-    ["cv-40491", "Lara Croft"]
-  ],
   "Marvel": [
     ["106", "Black Panther"],
     ["620", "Spider-Man"],

@@ -5,6 +5,7 @@ import type { Box } from '../game/packetLayout';
 import crowns from './crowns.json';
 import cutouts from './cutouts.json';
 import faces from './faces.json';
+import fronts from './fronts.json';
 
 /** The nose (from the right when it is negative), the eyes and the head, in thousandths. */
 const FACES = faces as unknown as Record<string, [number, number, number, number, string]>;
@@ -15,12 +16,24 @@ const CUTOUTS = cutouts as unknown as Record<string, [number, number, number, nu
 const CROWNS = crowns as Record<string, number>;
 export const crownOf = (id: string): number => CROWNS[id] ?? 1.2;
 
+/** Whose brow, visor or hat goes out past their nose, and how far, in heads. */
+const FRONTS = fronts as Record<string, number>;
+/** A visor with a beam coming out of it is no reason to be on the other side of the stage. */
+const MOST = 0.24;
+export const frontOf = (id: string): number => Math.min(MOST, FRONTS[id] ?? 0);
+
 export interface Standing extends Box {
   /** Turned round, so that they look the right way. */
   flip: boolean;
+  /** Which way the painting has them looking, before any of that. */
+  painted: 'left' | 'right';
   /** The painting stopped in the middle of the back of their head, in a straight line. */
   cut: boolean;
 }
+
+/** Which way they look when nobody has turned them round. */
+export const looksOf = (id: string): 'left' | 'right' =>
+  (FACES[id]?.[0] ?? 1) < 0 ? 'left' : 'right';
 
 /** On the left of the middle they look right, and on the right they look left. */
 export function stand(
@@ -42,6 +55,7 @@ export function stand(
     w,
     h,
     flip: leftward !== (looks === 'left'),
+    painted: leftward ? 'left' : 'right',
     cut: back < 6,
   };
 }

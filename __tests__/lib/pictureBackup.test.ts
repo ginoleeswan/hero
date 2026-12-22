@@ -10,7 +10,6 @@ const CASES: [string, string | null][] = [
   [at('f_webp,q_auto,c_limit,w_480/game-figures/hero/69'), '/backup/figure/69.avif'],
   [at('f_webp,q_auto,w_480/game-stickers/sharp/hero/cv-3507'), '/backup/sticker/cv-3507.avif'],
   [at('f_webp,q_auto,w_240/game-stickers/sharp/clue/1980s'), '/backup/clue/1980s.avif'],
-  [at('f_auto,q_auto,w_360/game-stickers/versus/lava-bolt'), '/backup/versus/lava-bolt.avif'],
   [at('f_webp,q_auto,w_160/game-icons/sharp/arm'), '/backup/icon/arm.avif'],
   [at('f_auto,q_auto,w_600/v1780864284/hero-portraits/17.png'), '/api/picture?id=17'],
   [at('f_auto,q_auto,w_600/v1/hero-portraits/framed/149.jpg'), '/api/picture?id=149'],

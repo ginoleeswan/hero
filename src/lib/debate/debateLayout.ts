@@ -66,7 +66,7 @@ const STACKED = 0.72;
 /** In heads, for a screen with room at the sides and for one without. */
 const WIDE = {
   gap: 0.67,
-  vs: 1.18,
+  vs: 1.54,
   name: 1.3,
   tag: 0.3,
   reach: [3.7, 2.35],
@@ -75,7 +75,7 @@ const WIDE = {
 };
 const TALL = {
   gap: 0.49,
-  vs: 0.98,
+  vs: 1.18,
   name: 1.34,
   tag: 0.27,
   reach: [3.4, 2.15],
