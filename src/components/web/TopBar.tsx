@@ -69,7 +69,7 @@ export function TopBar({ logoOnly = false }: { logoOnly?: boolean }) {
   const { profile } = useProfile(user?.id);
   const { searchFocused, setSearchFocused } = useSearch();
   const { alerts } = useCommandAlerts();
-  const { isLight } = useWebChrome();
+  const { isLight, shade } = useWebChrome();
   const initial = user?.email?.charAt(0).toUpperCase() ?? '';
   const { width } = useWindowDimensions();
   const isMobile = width < 768;
@@ -316,6 +316,17 @@ export function TopBar({ logoOnly = false }: { logoOnly?: boolean }) {
       } as object)
     : null;
 
+  // A page with a painting up here has its own dark colour for this. On a phone it still
+  // begins as ink, which is what the status bar above it always is.
+  const inset = 'env(safe-area-inset-top)';
+  const shaded = shade
+    ? ({
+        backgroundImage: isMobile
+          ? `linear-gradient(to bottom, ${COLORS.deepNavy} ${inset}, ${shade}e0 calc(${inset} + 22px), ${shade}80 calc(${inset} + 44px), ${shade}00 100%)`
+          : `linear-gradient(to bottom, ${shade}e6 0%, ${shade}99 45%, ${shade}40 76%, ${shade}00 100%)`,
+      } as object)
+    : null;
+
   const bar = (
     <View style={[c.bar, barHideStyle] as object} pointerEvents="box-none">
       {isMobile ? (
@@ -328,7 +339,7 @@ export function TopBar({ logoOnly = false }: { logoOnly?: boolean }) {
               (adaptDark) backs its glyphs with its own light surface. */}
           {!adaptDark && (
             <View
-              style={[c.topScrim, !mobAtTop && (c.layerHidden as object)] as object}
+              style={[c.topScrim, shaded, !mobAtTop && (c.layerHidden as object)] as object}
               pointerEvents="none"
             />
           )}
@@ -359,7 +370,7 @@ export function TopBar({ logoOnly = false }: { logoOnly?: boolean }) {
         <>
           {/* Desktop: soft dark gradient over the hero at the top… */}
           <View
-            style={[c.topScrim, scrolled && (c.layerHidden as object)] as object}
+            style={[c.topScrim, shaded, scrolled && (c.layerHidden as object)] as object}
             pointerEvents="none"
           />
           {/* …becoming a frosted bar once content scrolls up behind it. */}

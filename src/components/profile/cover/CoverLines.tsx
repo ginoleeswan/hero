@@ -1,4 +1,5 @@
-// The words on the cover: who you are, what you have done, and who that is behind you.
+// The words that go with the cover: who you are, what you have done, and who that is.
+// The first two are on the paper. Who that is can be on the painting, in its own colour.
 import {
   ActivityIndicator,
   Platform,
@@ -10,7 +11,7 @@ import {
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { usePathname, useRouter } from 'expo-router';
-import { COLORS, INK_TEXT } from '../../../constants/colors';
+import { COLORS, PAPER_TEXT } from '../../../constants/colors';
 import type { ProfilePageModel } from '../../../hooks/useProfilePage';
 import { loginHref } from '../../../lib/loginRedirect';
 import type { ProfileStat } from '../../../lib/profile/stats';
@@ -54,7 +55,7 @@ function Avatar({ page }: { page: ProfilePageModel }) {
       ) : null}
       {!avatar && !avatarUploading ? (
         <View style={styles.camera}>
-          <Ionicons name="camera" size={11} color={COLORS.deepNavy} />
+          <Ionicons name="camera" size={11} color={COLORS.beige} />
         </View>
       ) : null}
     </Pressable>
@@ -65,7 +66,7 @@ function Avatar({ page }: { page: ProfilePageModel }) {
 export function Identity({ page, wide }: { page: ProfilePageModel; wide: boolean }) {
   const { tier, tierNext, joined, share, settled } = page;
   return (
-    <View style={styles.identity}>
+    <View style={[styles.identity, wide && styles.identityWide]}>
       <View style={styles.who}>
         <Avatar page={page} />
         <View style={styles.rank}>
@@ -91,17 +92,13 @@ export function Identity({ page, wide }: { page: ProfilePageModel; wide: boolean
         </View>
       ) : null}
       {page.uploadError ? <Text style={styles.small}>{page.uploadError}</Text> : null}
-      {wide ? (
-        <View style={styles.buttonsWide}>
-          <Buttons page={page} />
-        </View>
-      ) : null}
       {share.card}
     </View>
   );
 }
 
-function Buttons({ page }: { page: ProfilePageModel }) {
+/** Your name, and sending it to somebody. */
+export function Buttons({ page }: { page: ProfilePageModel }) {
   const tight = useWindowDimensions().width < TIGHT;
   return (
     <>
@@ -111,7 +108,7 @@ function Buttons({ page }: { page: ProfilePageModel }) {
         accessibilityLabel="Change your name"
         style={({ pressed, hovered }: Look) => [styles.round, (pressed || hovered) && styles.over]}
       >
-        <Ionicons name="pencil" size={17} color={INK_TEXT.primary} />
+        <Ionicons name="pencil" size={17} color={COLORS.deepNavy} />
       </Pressable>
       <Pressable
         onPress={() => void page.share.run()}
@@ -151,13 +148,7 @@ export function Tally({ stats, wide }: { stats: ProfileStat[]; wide: boolean }) 
   const shown = stats.filter((s) => !s.loading);
   if (shown.length < 2) return null;
   return (
-    <View
-      style={
-        wide
-          ? styles.tallyWide
-          : [styles.tally, (shown.length < 4 || width >= 600) && styles.together]
-      }
-    >
+    <View style={[styles.tally, (wide || shown.length < 4 || width >= 600) && styles.together]}>
       {shown.map((s) => {
         const toArena = s.key === 'battles' || s.key === 'streak';
         const [one, many, short] = WORDS[s.key];
@@ -168,11 +159,10 @@ export function Tally({ stats, wide }: { stats: ProfileStat[]; wide: boolean }) 
             disabled={!toArena}
             onPress={() => router.push('/versus')}
             role={toArena ? 'link' : undefined}
-            style={wide ? styles.statWide : styles.stat}
+            style={styles.stat}
           >
-            {wide ? <Text style={styles.small}>{word}</Text> : null}
-            <Text style={[styles.number, wide && styles.numberWide]}>{s.value}</Text>
-            {wide ? null : <Text style={styles.small}>{word}</Text>}
+            <Text style={styles.number}>{s.value}</Text>
+            <Text style={styles.small}>{word}</Text>
           </Pressable>
         );
       })}
@@ -180,43 +170,48 @@ export function Tally({ stats, wide }: { stats: ProfileStat[]; wide: boolean }) 
   );
 }
 
-/** Who that is, and a way to keep them. */
-export function Credit({ page, wide }: { page: ProfilePageModel; wide: boolean }) {
+/** Who that is, and a way to keep them. In whatever can be read on what it is on. */
+export function Credit({ page, color }: { page: ProfilePageModel; color: string }) {
   const router = useRouter();
+  const tight = useWindowDimensions().width < TIGHT;
   const { star } = page.cover;
   if (!page.cover.ready) return null;
-  // Signed out, the invitation has said it already.
+  const soft = [styles.small, styles.soft, { color }];
   if (!star) {
-    return page.signedIn ? (
-      <View style={wide && styles.askWide}>
-        <Text style={[styles.pick, wide && styles.pickWide]}>Who’s on your cover?</Text>
-        <Text style={styles.small}>Tap anybody below.</Text>
+    return (
+      <View style={styles.ask}>
+        {/* Signed out, the title asks it. */}
+        {page.signedIn ? <Text style={[styles.pick, { color }]}>Who’s on your cover?</Text> : null}
+        <Text style={soft}>Tap anybody to try them on.</Text>
       </View>
-    ) : null;
+    );
   }
   return (
-    <View style={[styles.credit, wide && styles.creditWide]}>
+    <View style={styles.credit}>
       <Pressable
         onPress={() => router.push({ pathname: '/character/[id]', params: { id: star.id } })}
         role="link"
         accessibilityLabel={`Open ${star.name}`}
         style={({ pressed, hovered }: Look) => [styles.name, (pressed || hovered) && styles.dim]}
       >
-        <Text style={[styles.small, styles.whole]}>On the cover</Text>
-        <Text style={styles.star} numberOfLines={1}>
+        {tight ? null : <Text style={[soft, styles.whole]}>On the cover</Text>}
+        <Text style={[styles.star, { color }]} numberOfLines={1}>
           {star.name}
         </Text>
-        <Ionicons name="chevron-forward" size={15} color={INK_TEXT.muted} />
+        <Ionicons name="chevron-forward" size={15} color={color} />
       </Pressable>
       {page.unsaved ? (
         <Pressable
           onPress={page.saveStar}
           role="button"
           accessibilityLabel={`Save ${star.name}`}
-          style={({ pressed, hovered }: Look) => [styles.keep, (pressed || hovered) && styles.over]}
+          style={({ pressed, hovered }: Look) => [
+            styles.keep,
+            { backgroundColor: `${color}${pressed || hovered ? '38' : '1f'}` },
+          ]}
         >
-          <Ionicons name="heart-outline" size={16} color={INK_TEXT.primary} />
-          <Text style={styles.keepText}>Save</Text>
+          <Ionicons name="heart-outline" size={16} color={color} />
+          <Text style={[styles.keepText, { color }]}>Save</Text>
         </Pressable>
       ) : null}
     </View>
@@ -224,16 +219,16 @@ export function Credit({ page, wide }: { page: ProfilePageModel; wide: boolean }
 }
 
 /** Signed out: what this could be, and how to keep it. */
-export function Invite({ page, wide }: { page: ProfilePageModel; wide: boolean }) {
+export function Invite({ page }: { page: ProfilePageModel }) {
   const router = useRouter();
   const pathname = usePathname();
   const { star } = page.cover;
   return (
-    <View style={[styles.invite, !wide && styles.middle]}>
-      <Text style={[styles.pitch, !wide && styles.centred]}>
+    <View style={styles.invite}>
+      <Text style={styles.pitch}>
         {star
-          ? 'Your profile is a cover. Put your own name on it.'
-          : 'Put them on your cover. Tap anybody below.'}
+          ? 'Your profile is a cover.\nPut your own name on it.'
+          : 'Your profile is a cover.\nPick who goes on it.'}
       </Text>
       <Pressable
         onPress={() => router.push(loginHref(pathname))}
@@ -255,8 +250,9 @@ const styles = StyleSheet.create({
   fill: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   pressed: { transform: [{ scale: 0.96 }] },
   dim: { opacity: 0.75 },
-  over: { backgroundColor: 'rgba(245,235,220,0.24)' },
+  over: { backgroundColor: 'rgba(41,60,67,0.16)' },
   identity: { width: '100%', gap: 14 },
+  identityWide: { width: 300 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatar: {
     width: 52,
@@ -289,26 +285,27 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 999,
     borderWidth: 2,
-    borderColor: COLORS.deepNavy,
+    borderColor: COLORS.beige,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.beige,
+    backgroundColor: COLORS.deepNavy,
   },
   rank: { flex: 1, minWidth: 0 },
   tier: {
     fontFamily: 'Flame-Regular',
     fontSize: 23,
     lineHeight: 30,
-    color: INK_TEXT.primary,
+    color: COLORS.deepNavy,
   },
-  small: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 18, color: INK_TEXT.muted },
+  small: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 18, color: PAPER_TEXT.muted },
   whole: { flexShrink: 0 },
+  soft: { opacity: 0.82 },
   climb: { gap: 7 },
   track: {
     height: 4,
     borderRadius: 999,
     overflow: 'hidden',
-    backgroundColor: 'rgba(245,235,220,0.18)',
+    backgroundColor: 'rgba(41,60,67,0.14)',
   },
   bar: { height: '100%', borderRadius: 999, backgroundColor: COLORS.orange },
   grow: { transition: 'width 900ms cubic-bezier(0.16, 1, 0.3, 1)' } as object,
@@ -318,7 +315,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(245,235,220,0.12)',
+    backgroundColor: 'rgba(41,60,67,0.09)',
   },
   share: {
     height: 44,
@@ -333,22 +330,17 @@ const styles = StyleSheet.create({
   shareTight: { width: 44, paddingHorizontal: 0 },
   shareOver: { backgroundColor: '#f08445' },
   shareText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.deepNavy },
-  buttonsWide: { flexDirection: 'row-reverse', justifyContent: 'flex-end', gap: 10, marginTop: 6 },
   tally: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   // Two or three pushed to both edges would look like something is missing between.
   together: { justifyContent: 'flex-start', gap: 40 },
-  tallyWide: { alignItems: 'flex-end', gap: 12 },
   stat: { flexShrink: 1 },
-  statWide: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   number: {
     fontFamily: 'Flame-Regular',
     fontSize: 30,
     lineHeight: 38,
-    color: INK_TEXT.primary,
+    color: COLORS.deepNavy,
   },
-  numberWide: { fontSize: 38, lineHeight: 48, minWidth: 48, textAlign: 'right' },
   credit: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 },
-  creditWide: { justifyContent: 'flex-end', marginTop: 14 },
   name: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -362,7 +354,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Flame-Regular',
     fontSize: 18,
     lineHeight: 24,
-    color: INK_TEXT.primary,
+    color: COLORS.deepNavy,
   },
   keep: {
     height: 36,
@@ -371,21 +363,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(245,235,220,0.12)',
   },
-  keepText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: INK_TEXT.primary },
-  pick: { fontFamily: 'Flame-Regular', fontSize: 23, lineHeight: 32, color: INK_TEXT.primary },
-  pickWide: { fontSize: 38, lineHeight: 46, textAlign: 'right', marginBottom: 6 },
-  askWide: { alignItems: 'flex-end', maxWidth: 230 },
-  invite: { gap: 18, alignItems: 'flex-start' },
-  middle: { alignItems: 'center' },
+  keepText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: COLORS.deepNavy },
+  pick: { fontFamily: 'Flame-Regular', fontSize: 23, lineHeight: 32, color: COLORS.deepNavy },
+  ask: { gap: 2 },
+  invite: { gap: 18, alignItems: 'center' },
   pitch: {
     fontFamily: 'FlameSans-Regular',
     fontSize: 18,
     lineHeight: 27,
-    color: INK_TEXT.primary,
-    maxWidth: 300,
+    color: COLORS.deepNavy,
+    maxWidth: 320,
+    textAlign: 'center',
   },
-  centred: { textAlign: 'center' },
   join: { height: 50, paddingHorizontal: 24 },
 });

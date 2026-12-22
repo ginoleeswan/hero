@@ -14,8 +14,8 @@ import { PaperCard } from '../../ui/PaperCard';
 import { PaperSheet } from '../../ui/PaperSheet';
 import { Text } from '../../ui/Text';
 import { Toast } from '../../ui/Toast';
-import { Credit, Identity, Invite, Tally } from '../cover/CoverLines';
-import { ProfileCover, WIDE } from '../cover/ProfileCover';
+import { Buttons, Credit, Identity, Invite, Tally } from '../cover/CoverLines';
+import { BESIDE, LineUp, ProfileCover, WIDE } from '../cover/ProfileCover';
 import { ProfileLinks } from '../ProfileLinks';
 import { StickerCover } from '../StickerCover';
 import { Added } from './Added';
@@ -115,15 +115,21 @@ export function ProfilePage({
       width={width}
       top={top}
       scroll={scroll}
-      left={signedIn ? <Identity page={page} wide={wide} /> : <Invite page={page} wide={wide} />}
-      right={
-        <View style={styles.right}>
-          {signedIn ? <Tally stats={page.stats} wide={wide} /> : null}
-          <Credit page={page} wide={wide} />
-        </View>
-      }
+      credit={(color) => <Credit page={page} color={color} />}
     />
   );
+
+  // Next to them if there is room. If not it is right under them, so that whoever taps
+  // one sees the cover change.
+  const lineUp =
+    width >= BESIDE ? null : (
+      <View style={styles.lineUp}>
+        <Credit page={page} color={COLORS.deepNavy} />
+        <View style={styles.bleed}>
+          <LineUp cover={page.cover} width={width} inset={20} />
+        </View>
+      </View>
+    );
 
   const contributed = <Added contributions={contributions} wide={wide} room={room} />;
 
@@ -133,30 +139,48 @@ export function ProfilePage({
       <PaperSheet style={styles.paper}>
         {!signedIn ? (
           <View style={[styles.column, styles.guest]}>
+            {lineUp}
+            <View style={styles.invite}>
+              <Invite page={page} />
+            </View>
             <Stickers />
             <ProfileLinks />
             <Small />
           </View>
         ) : wide ? (
-          <View style={styles.columns}>
-            <View style={styles.main}>
-              <Offered page={page} wide room={room} />
-              <Characters page={page} wide room={room} />
-              <Takes page={page} wide />
-              {few ? <Stickers /> : null}
-              {contributed}
+          <>
+            <View style={styles.you}>
+              <Identity page={page} wide />
+              <Tally stats={page.stats} wide />
+              <View style={styles.buttons}>
+                <Buttons page={page} />
+              </View>
             </View>
-            <View style={styles.aside}>
-              <NextStep page={page} />
-              <Taste page={page} />
-              {few ? null : <Stickers />}
-              <Badges page={page} />
-              <ProfileLinks />
-              <Small />
+            <View style={styles.columns}>
+              <View style={styles.main}>
+                <Offered page={page} wide room={room} />
+                <Characters page={page} wide room={room} />
+                <Takes page={page} wide />
+                {few ? <Stickers /> : null}
+                {contributed}
+              </View>
+              <View style={styles.aside}>
+                <NextStep page={page} />
+                <Taste page={page} />
+                {few ? null : <Stickers />}
+                <Badges page={page} />
+                <ProfileLinks />
+                <Small />
+              </View>
             </View>
-          </View>
+          </>
         ) : (
           <View style={styles.column}>
+            {lineUp}
+            <View style={styles.top}>
+              <Identity page={page} wide={false} />
+              <Tally stats={page.stats} wide={false} />
+            </View>
             <NextStep page={page} />
             <Offered page={page} wide={false} room={room} />
             <Characters page={page} wide={false} room={room} />
@@ -197,7 +221,23 @@ const styles = StyleSheet.create({
   // Both grow: on a screen taller than the page, the paper still ends at its foot.
   page: { width: '100%', flexGrow: 1, backgroundColor: COLORS.deepNavy },
   paper: { flexGrow: 1 },
-  right: { gap: 10 },
+  top: { gap: 20, marginBottom: 32 },
+  invite: { marginBottom: 32 },
+  lineUp: { gap: 4, marginTop: -8, marginBottom: 24 },
+  // The line-up goes to both edges of the phone.
+  bleed: { marginHorizontal: -20 },
+  you: {
+    width: '100%',
+    maxWidth: MOST,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 40,
+    paddingHorizontal: SIDE,
+    paddingTop: 36,
+  },
+  buttons: { flexDirection: 'row', gap: 10 },
   column: {
     width: '100%',
     maxWidth: 720,

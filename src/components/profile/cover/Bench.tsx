@@ -4,7 +4,6 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { cubicBezier } from 'react-native-reanimated';
-import { INK_TEXT } from '../../../constants/colors';
 import type { Star } from '../../../lib/profile/star';
 import { Face, Ground, isRinged } from '../../matchmaker/DeckTile';
 
@@ -25,6 +24,7 @@ const Seat = memo(function Seat({
   size,
   up,
   lit,
+  color,
   place,
   still,
   onPick,
@@ -35,6 +35,7 @@ const Seat = memo(function Seat({
   up: boolean;
   /** Being hinted at, while there is nobody on the cover. */
   lit: boolean;
+  color: string;
   place: number;
   still: boolean;
   onPick: (star: Star) => void;
@@ -69,7 +70,7 @@ const Seat = memo(function Seat({
         <Animated.View
           style={[
             styles.ring,
-            { borderColor: up || ringed ? INK_TEXT.primary : 'transparent' },
+            { borderColor: up || ringed ? color : 'transparent' },
             {
               transform: [{ translateY: up ? -6 : over || lit ? -3 : 0 }],
               transitionProperty: ['transform', 'borderColor'],
@@ -95,6 +96,7 @@ export function Bench({
   size,
   inset,
   width,
+  color,
   still,
   onPick,
   onSearch,
@@ -105,6 +107,8 @@ export function Bench({
   size: number;
   inset: number;
   width: number;
+  /** Whatever can be read on what it is on. */
+  color: string;
   still: boolean;
   onPick: (star: Star) => void;
   onSearch: () => void;
@@ -128,7 +132,7 @@ export function Bench({
       horizontal
       showsHorizontalScrollIndicator={false}
       style={styles.scroller}
-      contentContainerStyle={[styles.row, { paddingHorizontal: inset - RING }, fits && styles.middle]} // prettier-ignore
+      contentContainerStyle={[styles.row, { paddingHorizontal: inset - RING }]}
     >
       {stars.map((s, i) => (
         <Seat
@@ -137,6 +141,7 @@ export function Bench({
           size={size}
           up={s.id === star?.id}
           lit={s.id === hint}
+          color={color}
           place={i}
           still={still}
           onPick={onPick}
@@ -148,11 +153,11 @@ export function Bench({
         accessibilityLabel="Find somebody else for your cover"
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           styles.more,
-          { width: size, height: size },
-          (hovered || pressed) && styles.moreOver,
+          { width: size, height: size, borderColor: `${color}55` },
+          (hovered || pressed) && { backgroundColor: `${color}22` },
         ]}
       >
-        <Ionicons name="search" size={20} color={INK_TEXT.primary} />
+        <Ionicons name="search" size={20} color={color} />
       </Pressable>
     </ScrollView>
   );
@@ -161,7 +166,6 @@ export function Bench({
 const styles = StyleSheet.create({
   scroller: { width: '100%', flexGrow: 0 },
   row: { gap: GAP, paddingTop: 10, paddingBottom: 6, alignItems: 'center' },
-  middle: { flexGrow: 1, justifyContent: 'center' },
   press: isWeb ? ({ cursor: 'pointer', outlineStyle: 'none' } as object) : {},
   ring: {
     padding: RING - 2,
@@ -177,8 +181,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: 'rgba(245,235,220,0.28)',
-    backgroundColor: 'rgba(245,235,220,0.06)',
   },
-  moreOver: { backgroundColor: 'rgba(245,235,220,0.14)' },
 });

@@ -1,12 +1,14 @@
 import faces from '../../../src/lib/debate/faces.json';
+import cutouts from '../../../src/lib/debate/cutouts.json';
 import {
   benchOf,
-  crownAt,
+  deepOf,
   FAMOUS_STARS,
+  groundOf,
   panelArt,
   starSpot,
-  tintOf,
   titleSpot,
+  wordsOn,
   woven,
 } from '../../../src/lib/profile/star';
 
@@ -65,36 +67,42 @@ it('keeps what is under a name clear of its tails', () => {
 });
 
 describe('starSpot', () => {
-  const at = (width: number) => {
-    const phone = width < 600;
-    const title = titleSpot('Gino', { width: width - 48, top: 74, largest: phone ? 118 : 240, worth: 1.15 }); // prettier-ignore
-    return { width, title, collar: Math.round(crownAt(title) + (phone ? 350 : 436)) };
+  const FACES = faces as unknown as Record<string, number[]>;
+  const everybody = Object.keys(FACES).filter((id) => id in cutouts);
+  const noseOf = (id: string, at: ReturnType<typeof starSpot>) => {
+    const face = FACES[id][0] / 1000;
+    return at.painting.x + (face < 0 ? 1 + face : face) * at.painting.w;
   };
-  it.each([320, 390, 1440])('shows everybody from their hair to their collar at %spx', (width) => {
-    const cover = at(width);
-    for (const star of FAMOUS_STARS) {
-      const { painting, figure } = starSpot(star.id, cover);
-      // Every chin in every painting is above this, whatever the face was measured at.
-      expect(painting.y + painting.h * 0.87).toBeCloseTo(cover.collar, 0);
-      expect(figure!.y).toBeCloseTo(crownAt(cover.title), 0);
+
+  // Seven in eight have no back to their head, so nobody may be able to see that.
+  it.each([320, 390, 430])('fills a %spx phone from edge to edge with every painting', (width) => {
+    const crown = 150;
+    const tall = width * 1.2;
+    for (const id of everybody) {
+      const at = starSpot(id, { width, crown, tall, fill: true });
+      expect(at.painting.x).toBeLessThan(0);
+      expect(at.painting.x + at.painting.w).toBeGreaterThan(width);
+      if (at.figure) expect(at.figure.y).toBeCloseTo(crown, 0);
+      expect(at.foot).toBeGreaterThan(crown + tall * 0.95);
+      expect(noseOf(id, at)).toBeLessThan(width + 6);
     }
   });
-  it.each([320, 390, 1440])('stands all of them on one line, under the name, at %spx', (width) => {
-    const cover = at(width);
-    const tall = cover.collar - crownAt(cover.title);
-    for (const star of FAMOUS_STARS) {
-      const { painting, mirror } = starSpot(star.id, cover);
-      const face = Number((faces as unknown as Record<string, number[]>)[star.id][0]) / 1000;
-      const nose = painting.x + (mirror ? 1 + face : face) * painting.w;
-      expect(nose - width / 2).toBeCloseTo(tall * 0.31, 0);
-      expect(nose).toBeLessThan(width);
+  it('stands them against the left of anything wider', () => {
+    for (const id of everybody) {
+      const at = starSpot(id, { width: 1440, crown: 80, tall: 576, fill: false });
+      expect(at.painting.x).toBeLessThan(0);
+      expect(at.painting.x + at.painting.w).toBeLessThan(1440 / 2);
+      expect(at.painting.y + at.painting.h * 0.87).toBeCloseTo(80 + 576, 0);
     }
   });
 });
 
-it('turns yellow light to amber and leaves the rest alone', () => {
-  expect(tintOf('nobody-at-all')).toMatch(/^#[0-9a-f]{6}$/i);
-  for (const star of FAMOUS_STARS) expect(tintOf(star.id)).toMatch(/^#[0-9a-f]{6}$/i);
+it('has words that can be read on any painting', () => {
+  expect(wordsOn('#fbd102')).toBe('#0b1820');
+  expect(wordsOn('#0740ba')).toBe('#f5ebdc');
+  for (const star of [...FAMOUS_STARS, who('nobody')]) {
+    expect(deepOf(groundOf(star.id))).toMatch(/^#[0-9a-f]{6}$/i);
+  }
 });
 
 it('hangs a painting over every side of its panel', () => {
