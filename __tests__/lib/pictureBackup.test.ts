@@ -1,4 +1,8 @@
-import { pictureBackup, pictureBackupScript } from '../../src/lib/pictureBackup';
+import {
+  pictureBackup,
+  pictureBackupInScene,
+  pictureBackupScript,
+} from '../../src/lib/pictureBackup';
 
 const at = (path: string) => `https://res.cloudinary.com/dgrsb5o4p/image/upload/${path}`;
 
@@ -18,6 +22,23 @@ const CASES: [string, string | null][] = [
 describe('pictureBackup', () => {
   it.each(CASES)('%s', (url, other) => {
     expect(pictureBackup(url)).toBe(other);
+  });
+});
+
+describe('pictureBackupInScene', () => {
+  const real = globalThis.location;
+  const on = (protocol: string) =>
+    Object.defineProperty(globalThis, 'location', { value: { protocol }, configurable: true });
+  afterAll(() =>
+    Object.defineProperty(globalThis, 'location', { value: real, configurable: true }),
+  );
+
+  it('asks this site for it in a browser, and the real one from inside the app', () => {
+    on('https:');
+    expect(pictureBackupInScene(CASES[0][0])).toBe('/backup/figure/69.avif');
+    on('file:');
+    expect(pictureBackupInScene(CASES[0][0])).toBe('https://mythique.app/backup/figure/69.avif');
+    expect(pictureBackupInScene(CASES[7][0])).toBeNull();
   });
 });
 

@@ -62,7 +62,8 @@ list, and nothing is asked for until the real picture has failed.
 
 - **On the web** one inline script in `app/+html.tsx` swaps every `<img>` that fails, so
   no component has to know. A picture drawn into a canvas or a 3D scene never joins the
-  page: whoever loads one asks `pictureBackup` itself.
+  page: whoever loads one asks
+  `pictureBackupInScene` itself.
 - **In the app** `metro.config.js` hands `src/components/ui/BackedImage.tsx` to every
   `import { Image } from 'expo-image'` in our own code. It reads the copies from the site.
 - **A portrait** goes through `/api/picture?id=`, which sends the browser to our copy or

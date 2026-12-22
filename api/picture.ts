@@ -31,6 +31,8 @@ async function ordinaryPicture(id: string): Promise<string | null> {
 
 export default async function handler(req: Req, res: Res) {
   const id = typeof req.query.id === 'string' ? req.query.id : '';
+  // A 3D scene can only use a picture from another address if that address says so.
+  res.setHeader('access-control-allow-origin', '*');
   if (!/^[\w-]{1,64}$/.test(id)) {
     res.status(400).send('Which character?');
     return;

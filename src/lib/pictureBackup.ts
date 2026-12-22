@@ -8,8 +8,10 @@
 //
 // On the web one inline script in app/+html.tsx does this for every <img> there is, so
 // no component has to know. A picture drawn into a canvas or a 3D scene never joins the
-// page, so whoever loads one of those asks `pictureBackup` itself. In the app,
-// HeroImage falls back to the ordinary picture on its own.
+// page, so whoever loads one of those asks `pictureBackupInScene` itself. In the app,
+// components/ui/BackedImage.tsx stands in for expo-image and does the same.
+
+import { SITE_URL } from '../constants/site';
 
 /** Where a picture is on Cloudinary, and what to put before and after its name instead. */
 const RULES: readonly (readonly [folder: string, before: string, after: string])[] = [
@@ -34,6 +36,17 @@ export function pictureBackup(url: string): string | null {
     return before + name.replace(/\.[a-z]+$/, '') + after;
   }
   return null;
+}
+
+/**
+ * The same, for a picture loaded by hand in a canvas or a 3D scene. In the app those run
+ * in a page that is a file on the phone, so the copy has to be asked for by its full
+ * address.
+ */
+export function pictureBackupInScene(url: string): string | null {
+  const other = pictureBackup(url);
+  if (!other || location.protocol.startsWith('http')) return other;
+  return SITE_URL + other;
 }
 
 /**

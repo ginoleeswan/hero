@@ -8,7 +8,7 @@ import { getTodaysMatchup, type MatchupHero, type TodaysMatchup } from '../../li
 import { getDailyDebate, todayIso } from '../../lib/db/dailyDebate';
 import { getTakes, type Take } from '../../lib/db/takes';
 import { useMatchupVote } from '../../hooks/useMatchupVote';
-import { pictureBackup } from '../../lib/pictureBackup';
+import { pictureBackupInScene } from '../../lib/pictureBackup';
 
 const screenshotDesktop = require('../../../assets/images/screenshots/desktop-explore.webp');
 const screenshotMobile = require('../../../assets/images/screenshots/mobile-spiderman.webp');
@@ -676,7 +676,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => {
-      const other = pictureBackup(url);
+      const other = pictureBackupInScene(url);
       if (other) loadImage(other).then(resolve, reject);
       else reject(new Error(`image failed: ${url}`));
     };
