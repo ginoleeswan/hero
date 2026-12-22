@@ -1,6 +1,8 @@
 import type { Tables } from '../../../types/database.generated';
 
-export type Hero = Tables<'heroes'>;
+// The type generator lists the `has_description` computed field among the table's
+// columns. It isn't one: only a query that names it gets it back (see `HeroRow`).
+export type Hero = Omit<Tables<'heroes'>, 'has_description'>;
 
 /**
  * What a hero-row fetch actually returns: every column except the biography

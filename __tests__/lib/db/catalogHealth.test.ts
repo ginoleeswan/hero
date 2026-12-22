@@ -53,10 +53,10 @@ describe('refreshCatalogMetrics', () => {
 });
 
 describe('heroes that need a universe', () => {
-  it('counts them without downloading any rows', async () => {
+  it('counts them from the index, without downloading any rows', async () => {
     mockResult = { count: 4312, error: null };
     await expect(countUnbrandedHeroes()).resolves.toBe(4312);
-    expect(mockSelect).toHaveBeenCalledWith('id', { count: 'exact', head: true });
+    expect(mockSelect).toHaveBeenCalledWith('issue_count', { count: 'exact', head: true });
   });
 
   it('lists them without the full biography', async () => {

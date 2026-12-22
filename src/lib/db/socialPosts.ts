@@ -43,11 +43,12 @@ export type SocialPostResult = Tables<'social_post_results'>;
  *  raw was both slow and about to start losing posts last synced long ago. */
 export async function listPostResults(): Promise<SocialPostResult[]> {
   const { data, error } = await supabase
-    .from('social_post_results_latest' as never)
+    .from('social_post_results_latest')
     .select('*')
     .order('recorded_at', { ascending: false });
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as SocialPostResult[];
+  // Postgres reports every view column as nullable; these are the table's own.
+  return (data ?? []) as SocialPostResult[];
 }
 
 export async function logPostResult(input: {

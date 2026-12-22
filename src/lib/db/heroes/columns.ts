@@ -115,6 +115,7 @@ export const HERO_COLUMN_OMITTED = 'description' as const;
 /**
  * Ready for `.select()`. `has_description` is a PostgREST computed field backed
  * by a SQL function (migration `heroes_has_description_computed_field`), not a
- * stored column — so it costs nothing and never appears in the generated types.
+ * stored column — so it costs nothing, and `select('*')` does not return it even
+ * though the generated types list it beside the real columns.
  */
 export const HERO_ROW_SELECT = `${HERO_ROW_COLUMNS.join(',')},has_description`;

@@ -27,12 +27,21 @@ function heroesRowColumns(): string[] {
   expect(rowStart).toBeGreaterThan(-1);
   expect(rowEnd).toBeGreaterThan(rowStart);
 
+  // Computed fields are listed in Row beside the real columns, then named again
+  // in `ComputedFields: "a" | "b"` straight after it.
+  const computedLine = src.slice(rowEnd).match(/ComputedFields:([\s\S]*?)\n\s*Insert:/);
+  expect(computedLine).not.toBeNull();
+  const computed = [...(computedLine?.[1] ?? '').matchAll(/["']([a-z0-9_]+)["']/gi)].map(
+    (m) => m[1],
+  );
+
   return src
     .slice(rowStart, rowEnd)
     .split('\n')
     .map((l) => l.match(/^\s{10}([a-z0-9_]+)\??:/i))
     .filter((m): m is RegExpMatchArray => !!m)
-    .map((m) => m[1]);
+    .map((m) => m[1])
+    .filter((column) => !computed.includes(column));
 }
 
 describe('HERO_ROW_COLUMNS', () => {
@@ -44,6 +53,7 @@ describe('HERO_ROW_COLUMNS', () => {
     expect(schema.length).toBeGreaterThan(50);
     expect(schema).toContain('id');
     expect(schema).toContain(HERO_COLUMN_OMITTED);
+    expect(schema).not.toContain('has_description');
   });
 
   it('covers every column except the one it deliberately omits', () => {
