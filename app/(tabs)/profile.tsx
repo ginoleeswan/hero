@@ -787,9 +787,9 @@ export default function ProfileScreen() {
             >
               <View style={styles.accountRow}>
                 <View style={[styles.accountIconBadge, styles.accountIconBadgeNavy]}>
-                  <Ionicons name="notifications-outline" size={16} color={COLORS.navy} />
+                  <Ionicons name="calendar-outline" size={16} color={COLORS.navy} />
                 </View>
-                <Text style={styles.accountLabel}>Activity</Text>
+                <Text style={styles.accountLabel}>Your week</Text>
                 {inboxUnread > 0 ? (
                   <View style={styles.unreadPill}>
                     <Text style={styles.unreadText}>{inboxUnread}</Text>

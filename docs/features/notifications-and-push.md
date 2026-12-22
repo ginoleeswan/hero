@@ -12,7 +12,7 @@
 over Web Push (browsers) and Expo Push (devices) from one sender sharing one
 message ladder — a reader with a phone and a browser must not be told two
 different things about the same day. Beside it sits an on-device streak
-reminder that needs no server at all, and an in-app Activity inbox for things
+reminder that needs no server at all, and an in-app page (Your week) for things
 that happened while away.
 
 Still no email, no preferences matrix beyond two switches, and no per-event
@@ -21,15 +21,15 @@ remains the whole design.
 
 The moving parts:
 
-| Piece | Path | Role |
-| --- | --- | --- |
-| Subscription store | `push_subscriptions` table (`supabase/migrations/20260715150000_push_subscriptions.sql`) | endpoint + VAPID keys per browser, owner-scoped RLS |
-| Client lib | `src/lib/push.ts` | support check, subscribe/unsubscribe, state for the toggle |
-| Service worker | `public/sw.js` | push-only SW — receives the push, opens the app on click |
-| Toggle UI | `NotificationsSection` in `app/settings.web.tsx` | the only place a user can opt in |
-| Sender | `supabase/functions/send-daily-push/index.ts` | cron-invoked fan-out via `web-push` |
-| Schedule | `supabase/migrations/20260715151000_schedule_send_daily_push.sql` | pg_cron, `0 15 * * *` |
-| Streak audience | `get_streaks_at_risk` RPC (`supabase/migrations/20260716090000_daily_streaks.sql`) | service-role only |
+| Piece              | Path                                                                                     | Role                                                       |
+| ------------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Subscription store | `push_subscriptions` table (`supabase/migrations/20260715150000_push_subscriptions.sql`) | endpoint + VAPID keys per browser, owner-scoped RLS        |
+| Client lib         | `src/lib/push.ts`                                                                        | support check, subscribe/unsubscribe, state for the toggle |
+| Service worker     | `public/sw.js`                                                                           | push-only SW — receives the push, opens the app on click   |
+| Toggle UI          | `NotificationsSection` in `app/settings.web.tsx`                                         | the only place a user can opt in                           |
+| Sender             | `supabase/functions/send-daily-push/index.ts`                                            | cron-invoked fan-out via `web-push`                        |
+| Schedule           | `supabase/migrations/20260715151000_schedule_send_daily_push.sql`                        | pg_cron, `0 15 * * *`                                      |
+| Streak audience    | `get_streaks_at_risk` RPC (`supabase/migrations/20260716090000_daily_streaks.sql`)       | service-role only                                          |
 
 ## Subscribing
 
@@ -165,12 +165,33 @@ Two things outside this repo:
 2. **APNs credentials and a native rebuild.** `expo-notifications` is a native
    module; none of this reaches a dev client over OTA.
 
-## The Activity inbox
+## Your week
 
-`app/notifications.tsx`, reached from the profile with an unread pill.
+`/notifications` (`NotificationsScreen`), reached from both games' endings, the
+Arena's list of dailies, and the native profile with an unread pill.
 
-On web the TopBar floats over the page, so the shared screen adds its own
-clearance there; without it the title and back button sit underneath the bar.
+The page is a **sticker chart**: seven days, three daily games, a slot for each.
+Until a slot is played, whoever is on that day is printed on the page in faint
+ink; playing it sticks their sticker on top. Every slot in the week stays
+playable, so a missed day is an invitation rather than a loss.
+
+It was a list of notifications. Nearly everybody's was empty, because the news
+in it depends on other people voting, and most daily debates end 0–0.
+
+| Piece                  | What it does                                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/week/week.ts` | Pure: the days, what is in each slot, the line under the title                                                                        |
+| `src/hooks/useWeek.ts` | Reads the album, `clash_v1_<date>`, and `matchup-vote:<day>:<a>-<b>` from the device, and the week's debate pairs from `daily_debate` |
+| `src/components/week/` | The sheet and a slot. Days run down it on a phone and across it from 900px                                                            |
+
+A sticker lands once: `week_seen_v1` holds the slots already seen. A battle from
+earlier in the week is saved under its own date (`clashDateInWeek`), so finishing
+it fills its slot; only today's counts towards the streak. A packet's slot never
+names or outlines who is inside until it has been opened.
+
+## The news above it
+
+`useNotificationInbox`, up to four lines, and nothing at all when there is none.
 
 **Derived, not stored.** Every item is already a fact in another table — a
 take's agree count, yesterday's resolved debate, the local streak — and a second
@@ -183,7 +204,8 @@ whose items expire within a day or two.
 The rules worth knowing are the ones about **staying quiet**, all in
 `lib/notifications/inbox.ts` with tests: agreement reports the DELTA (a take
 sitting at twelve is not news every time the inbox opens), a withdrawn agree
-reports nothing rather than a negative, a resolved debate reports once, and a
+reports nothing rather than a negative, a resolved debate
+reports once and only if somebody voted, and a
 broken one-day streak is not a loss worth mentioning.
 
 The marker is written when the list has **rendered**, not when it was fetched —
@@ -226,7 +248,7 @@ the title of one daily push (`send-daily-push` already looks up
 `user_favourites` for the debated pair). Neither is what a reader would call
 following anyone.
 
-The Activity inbox now carries a **`favourite-appearance`** item: a character
+The inbox carries a **`favourite-appearance`** item: a character
 you favourited has turned up in something newly on screen.
 
 **Derived from what the feed already has.** No new table, no new query, no

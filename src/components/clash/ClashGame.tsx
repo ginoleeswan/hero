@@ -806,8 +806,9 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
             daily={game.daily}
             still={reduced || game.restored >= rounds}
             onAgain={take}
+            onWeek={game.charted ? () => router.push('/notifications') : undefined}
             onBuild={onEdit ?? (() => router.push('/compare/pick'))}
-            buildLabel={onEdit ? 'Edit the teams' : 'Build your own teams'}
+            buildLabel={onEdit ? 'Edit the teams' : 'Build your own'}
           />
         ) : null}
 

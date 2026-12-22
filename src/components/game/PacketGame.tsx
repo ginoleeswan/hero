@@ -27,9 +27,11 @@ import {
   CLUE_KINDS,
   clueStickerUrl,
   heroStickerUrl,
+  packetToday,
   paintingUrl,
   type ClueKind,
 } from '../../lib/game/packets';
+import { weekDates } from '../../lib/week/week';
 import { NotificationOptIn } from '../notifications/NotificationOptIn';
 import { RadialBloom } from '../ui/RadialBloom';
 import { Text } from '../ui/Text';
@@ -101,6 +103,7 @@ export function PacketGame({ date }: { date?: string }) {
   const review = useReviewPrompt();
   const days = streak.current;
   const wonToday = won && game.isToday && opened;
+  const charted = weekDates(packetToday()).includes(game.date);
   useStreakReminderSync({ streak: days, playedToday: finished && game.isToday });
   useEffect(() => {
     if (wonToday) void optIn.considerAfterWin(days);
@@ -503,6 +506,7 @@ export function PacketGame({ date }: { date?: string }) {
             missed={game.missed !== null}
             onShare={() => void share()}
             onAlbum={() => router.push('/album')}
+            onWeek={charted ? () => router.push('/notifications') : undefined}
             onHero={() => router.push({ pathname: '/character/[id]', params: { id: hero.id } })}
             onMissed={() => game.missed && router.push(`/play?date=${game.missed}`)}
           />

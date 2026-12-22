@@ -192,6 +192,7 @@ export default function VersusHubWeb() {
               onPuzzle={() => router.push('/play')}
               onDebate={() => (matchup ? openArena(matchup.heroA, matchup.heroB) : undefined)}
               onTeamBattle={() => router.push('/versus/team/today')}
+              onWeek={() => router.push('/notifications')}
             />
           </View>
         </View>

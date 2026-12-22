@@ -167,6 +167,7 @@ export default function VersusScreen() {
                 onPuzzle={() => router.push('/play')}
                 onDebate={() => (matchup ? openArena(matchup.heroA, matchup.heroB) : undefined)}
                 onTeamBattle={openTeamBattle}
+                onWeek={() => router.push('/notifications')}
                 debateNote={matchup ? 'Tap a card above to call it' : 'Loading'}
                 teamNote="Pick a side, five rounds"
               />

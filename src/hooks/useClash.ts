@@ -1,6 +1,7 @@
 // One team battle, start to finish: which side you took, who you have sent, and
-// what that comes to. The rules live in lib/clash; this keeps the state, saves
-// today's battle, and marks the daily done. The screen owns the timing.
+// what that comes to. The rules live in lib/clash; this keeps the state, saves a
+// battle that is on this week's chart, and marks the daily done. The screen owns
+// the timing.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { track } from '../lib/analytics';
@@ -20,6 +21,7 @@ import {
   type Test,
 } from '../lib/clash/clash';
 import { recordDailyCompletion } from '../lib/db/dailies';
+import { clashDateInWeek } from '../lib/week/week';
 
 export type Side = 0 | 1;
 
@@ -38,8 +40,10 @@ export interface ClashSide {
 }
 
 const EMPTY: number[] = [];
+/** Where a daily battle is kept. The week's chart reads these. */
+export const clashKey = (date: string): string => `clash_v1_${date}`;
 
-function read(raw: string | null): Saved | null {
+export function readClash(raw: string | null): Saved | null {
   try {
     const saved = JSON.parse(raw ?? 'null') as Saved | null;
     const ok = saved && (saved.side === 0 || saved.side === 1) && Array.isArray(saved.picks);
@@ -61,7 +65,8 @@ export function useClash(squads: [Squad, Squad]) {
   const slug = clashSlug(squads);
   const [today] = useState(() => clashDay());
   const daily = slug === clashSlug(clashFor(today));
-  const key = daily ? `clash_v1_${today}` : null;
+  const date = clashDateInWeek(slug, today);
+  const key = date && clashKey(date);
 
   /** False until a saved battle has been looked for, so the start does not flash. */
   const [loaded, setLoaded] = useState(key === null);
@@ -79,7 +84,7 @@ export function useClash(squads: [Squad, Squad]) {
       .catch(() => null)
       .then((raw) => {
         if (!active) return;
-        const saved = read(raw);
+        const saved = readClash(raw);
         if (saved) {
           setState(saved);
           setRestored(saved.picks.length);
@@ -164,6 +169,8 @@ export function useClash(squads: [Squad, Squad]) {
     loaded,
     slug,
     daily,
+    /** Whether it has a slot on this week's chart. */
+    charted: date !== null,
     set,
     picks,
     outcomes,
