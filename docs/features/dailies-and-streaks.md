@@ -83,7 +83,10 @@ coincidence), and it runs to **27 February 2028**, then starts over. The old
 
 Sticker art is on Cloudinary under `game-stickers/clue/<name>` and
 `game-stickers/hero/<heroId>`. To add heroes: cut them out of their portraits,
-`scripts/game/cut-stickers.mjs`, then `scripts/game/upload-stickers.mjs`.
+`scripts/game/cut-stickers.mjs`, then `scripts/game/upload-stickers.mjs`, then
+`scripts/game/list-stickers.mjs`, which adds them to `src/lib/game/stickers.json`:
+everyone who has a sticker, with its shape and the colour of the light behind it.
+Ask it with `stickerOf(id)`.
 
 ### What is saved
 
@@ -162,11 +165,10 @@ writes a local, date-stamped mirror (`dailyDone:<surface>:<UTC date>`), and
 
 1. Voting is deliberately anon-friendly — no sign-up wall at the vote moment.
    Reading today's ticks from the signed-in RPC alone meant a logged-out player
-   saw three permanently OPEN rows in the Arena's ledger no matter what they
-   played: the app refusing to acknowledge a vote it had just accepted.
-2. The debate is voted **on** the Arena. `useDailies` refreshed on focus, so
-   even signed in, the row you had just satisfied kept saying OPEN until you
-   left the tab and came back. `subscribeToDailies` re-reads on completion.
+   saw nothing done no matter what they played: the app refusing to acknowledge a
+   vote it had just accepted.
+2. The debate is voted **on** the Arena, which also shows today's three.
+   `useWeek` reads on focus, so the page calls its `refresh` when a vote lands.
 
 `DailyStreak.tracked` is false when logged out — today's ticks are real, but no
 streak is being kept, so a surface can offer an account instead of showing a
@@ -179,8 +181,7 @@ votes only), so the server calendar starts at auth. Logged-out players keep
 the local AsyncStorage puzzle streak. `useDailyStreak`
 (`src/hooks/useDailyStreak.ts`) shows **`max(local, server)`** so a player
 whose local history predates the server calendar never sees their number drop
-on signing in. It refreshes on focus, as does `useDailies`
-(`src/hooks/useDailies.ts`), which adds today's per-surface checkmarks.
+on signing in. It refreshes on focus.
 
 ## Stickers on your profile
 
@@ -206,8 +207,8 @@ chart).
 
 - `DailyChallengeBanner` (`src/components/game/DailyChallengeBanner.tsx`) —
   the `daily` row on Explore, both platforms.
-- `TodaysDailies` (`src/components/game/TodaysDailies.tsx`) — the hub strip on
-  the **Arena** tab (`app/(tabs)/versus.tsx` + `.web.tsx`), fed by `useDailies`.
+- `TodayStrip` (`src/components/debate/TodayStrip.tsx`): today's three on the
+  **Arena** tab, both platforms, fed by `useWeek`.
 
 ## History
 

@@ -1,40 +1,21 @@
-import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getTodaysMatchup, type TodaysMatchup } from '../lib/matchup';
 import {
   getTopRivalries,
   getIconicHeroes,
   getMostFeared,
-  getHeroesByIds,
   type Rivalry,
   type Hero,
   type FearedVillain,
 } from '../lib/db/heroes';
-import { getDailyDebate, getYesterdayResult, todayIso } from '../lib/db/dailyDebate';
+import { getDailyDebate, todayIso } from '../lib/db/dailyDebate';
 import { getTakes } from '../lib/db/takes';
-import { matchupVoteKey } from '../lib/home/matchupVote';
-import { queryKeys, exploreKeys } from '../lib/query/keys';
-
-export interface YesterdayDebateStrip {
-  heroAId: string;
-  heroBId: string;
-  heroAName: string;
-  heroBName: string;
-  finalVotesA: number;
-  finalVotesB: number;
-  topTake: { body: string; displayName: string | null } | null;
-  /** The viewer's own pick for yesterday's pair, read from the same local
-   *  storage the vote card writes to — null if they never voted (or it can't
-   *  be determined, e.g. on a fresh device). */
-  yourPick: 'a' | 'b' | null;
-}
+import { queryKeys } from '../lib/query/keys';
 
 /**
- * Backing data for the Versus hub: today's featured battle, the curated
- * rivalries rail, a "Public Enemies" villains leaderboard, and an iconic-hero
- * pool for "Surprise me". Each query caches independently; a failure degrades to
- * a hidden section, never a broken hub.
+ * Backing data for the Arena: today's debate, the rivalries rail, the villains
+ * with the most enemies, and a pool of famous heroes to make match-ups from.
+ * Each query caches independently; a failure hides its section, never the page.
  */
 export function useVersusHub() {
   const matchupQ = useQuery<TodaysMatchup | null>({
@@ -64,48 +45,6 @@ export function useVersusHub() {
     staleTime: 1000 * 60 * 5,
   });
 
-  const yesterdayResultQ = useQuery({
-    queryKey: exploreKeys.debateYesterday,
-    queryFn: getYesterdayResult,
-    staleTime: 1000 * 60 * 60,
-  });
-  const yesterdayResult = yesterdayResultQ.data ?? null;
-
-  // Hero names aren't in the yesterday-result row — resolve them by id
-  // (cheap: at most two rows, cached alongside the result).
-  const yesterdayHeroesQ = useQuery({
-    queryKey: yesterdayResult
-      ? ['versus', 'yesterdayHeroes', yesterdayResult.heroAId, yesterdayResult.heroBId]
-      : (['versus', 'yesterdayHeroes', 'none'] as const),
-    queryFn: () => getHeroesByIds([yesterdayResult!.heroAId, yesterdayResult!.heroBId]),
-    enabled: !!yesterdayResult,
-    staleTime: 1000 * 60 * 60,
-  });
-
-  // The viewer's own pick for yesterday's pair, mirrored locally by
-  // useMatchupVote at matchupVoteKey(a, b, <that day's local date>).
-  const [yourPick, setYourPick] = useState<'a' | 'b' | null>(null);
-  useEffect(() => {
-    if (!yesterdayResult) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setYourPick(null);
-      return;
-    }
-    let active = true;
-    // UTC yesterday — the rotation and vote keys live on the server's UTC
-    // calendar (see dayStamp), so "yesterday" must be computed on it too.
-    const utcYesterday = new Date(Date.now() - 86_400_000);
-    const key = matchupVoteKey(yesterdayResult.heroAId, yesterdayResult.heroBId, utcYesterday);
-    AsyncStorage.getItem(key)
-      .then((v) => {
-        if (active && (v === 'a' || v === 'b')) setYourPick(v);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [yesterdayResult]);
-
   const rivalriesQ = useQuery<Rivalry[]>({
     queryKey: ['versus', 'topRivalries', 12],
     queryFn: () => getTopRivalries(12),
@@ -124,45 +63,18 @@ export function useVersusHub() {
     staleTime: 1000 * 60 * 30,
   });
 
-  const yesterdayHeroes = yesterdayHeroesQ.data ?? [];
-  const yesterday: YesterdayDebateStrip | null =
-    yesterdayResult && yesterdayHeroes.length === 2
-      ? {
-          heroAId: yesterdayResult.heroAId,
-          heroBId: yesterdayResult.heroBId,
-          heroAName:
-            yesterdayHeroes.find((h) => h.id === yesterdayResult.heroAId)?.name ?? 'Hero A',
-          heroBName:
-            yesterdayHeroes.find((h) => h.id === yesterdayResult.heroBId)?.name ?? 'Hero B',
-          finalVotesA: yesterdayResult.finalVotesA,
-          finalVotesB: yesterdayResult.finalVotesB,
-          topTake: yesterdayResult.topTake,
-          yourPick,
-        }
-      : null;
-
-  // The discovery feed below the showdown renders from FIVE independent
-  // queries. Revealing each section as its query lands makes them pop in one
-  // after another (the stagger useProfileData had); `feedSettled` flips once
-  // every feed source has resolved so the view can reveal the whole feed as
-  // one snapshot. yesterdayHeroesQ is a dependent query — while disabled with
-  // no data it stays 'pending', so it only counts when its parent produced a
-  // result to resolve names for.
-  const feedSettled =
-    !yesterdayResultQ.isPending &&
-    (!yesterdayResult || !yesterdayHeroesQ.isPending) &&
-    !rivalriesQ.isPending &&
-    !iconicQ.isPending &&
-    !mostFearedQ.isPending;
+  // The rails are revealed together once both of the queries they are made from
+  // have landed, rather than popping in one at a time. The villains are not
+  // waited for: they come last on the page, and theirs is the slow one.
+  const feedSettled = !rivalriesQ.isPending && !iconicQ.isPending;
 
   return {
     matchup,
     hookText: debateHookQ.data ?? null,
     takesCount: takesQ.data?.length ?? 0,
-    yesterday,
     rivalries: rivalriesQ.data ?? [],
     iconicPool: iconicQ.data ?? [],
-    loading: matchupQ.isPending || rivalriesQ.isPending || iconicQ.isPending,
+    loading: matchupQ.isPending,
     feedSettled,
     mostFeared: mostFearedQ.data ?? [],
   };

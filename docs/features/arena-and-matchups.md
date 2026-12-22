@@ -1,7 +1,7 @@
 # Arena and matchups
 
 > The live reference for everything "who would win?": matchup voting, takes,
-> the daily debate, team battles, the battle builder, and the Versus hub. Read
+> the daily debate, team battles, the battle builder, and the Arena page. Read
 > this before touching any vote/tally RPC, adding a surface that shows a crowd
 > split, or wiring a new route into the arena — the identity model and the
 > v1/v2 RPC split both have sharp edges that don't announce themselves.
@@ -203,47 +203,57 @@ verdict is cached in the `verdicts` table, written **only** by the
 so a pair generates once, ever. Around it: `CommunityVotes` (the crowd split),
 `TakesSection`, and a shareable poster via `src/hooks/useMatchupShareImage.tsx`.
 
-The Versus hub (`app/(tabs)/versus.tsx` / `.web.tsx`) is fed by
-`useVersusHub`: today's showdown plus its editorial hook line, the frozen
-yesterday strip, curated rivalries (`get_top_rivalries`), the "Public Enemies"
-villain board (`get_most_feared`, component `HallOfInfamy`), a fame-ranked
-iconic pool for "Surprise me", and the featured team battle. Every query
-degrades to a hidden section, never a broken hub. `useDiscoveryRows` derives
-the discovery feed (dream matches, goliath fights, team matchups) client-side
-from data the hub already fetched — no extra requests.
+The Arena (`app/(tabs)/versus.tsx` / `.web.tsx`) is fed by `useVersusHub`:
+today's debate plus its editorial hook line, curated rivalries
+(`get_top_rivalries`), the villains with the most enemies (`get_most_feared`,
+component `HallOfInfamy`) and a fame-ranked pool of famous heroes. Every query
+degrades to a hidden section, never a broken page. `useDiscoveryRows` derives
+the web's rows from what the hub already fetched, each pair once across all of
+them. `feedSettled` does not wait for the villains: they come last on the page,
+and `get_most_feared` is the one that sometimes times out.
 
-### The native hub is three acts, grouped by intent
+### The debate stage
+
+`DebateStage` (`src/components/debate/DebateStage.tsx`) is one component for web
+and native. Two stickers stand nose to nose under one question. Tapping one
+votes, through `useMatchupVote`; then each of the six tests, waiting in a row
+until now, goes over to whoever wins it.
+
+- **Where everything goes** is `debateLayout` (`src/lib/debate/debateLayout.ts`),
+  plain arithmetic tested on ten screen sizes: nothing overlaps, the pair is
+  equally far from the centre line on one floor, and the stage is the same
+  height whoever is on it. `DebateWaiting` uses the same numbers, so nothing
+  moves when the debate arrives.
+- **What it says afterwards** is `debateWords` (`src/lib/debate/debate.ts`): the
+  crowd's share once there is a crowd (`CROWD_FLOOR`, below), and until then
+  whether the numbers agree with you.
+- **Coming back** after voting shows the result as it is, without acting it out.
+- **`useStageArea`** gives it the window's size and ignores a phone browser's
+  toolbars, which would otherwise resize the stage as you scroll.
+- The pair come from `src/lib/game/stickers.json` (see
+  [dailies-and-streaks](dailies-and-streaks.md)). Anyone who has not been cut
+  out is framed as a photo instead.
+
+Under it, `TodayStrip` shows today's three games as the week's chart does, and
+is told to look again when a vote lands so its sticker goes on.
+
+### The web page
+
+Ink for the debate, then one sheet of paper: today's three, `DealtFight` (a pair
+dealt by `dealFight` from the battle squads, never team mates and never far
+apart in strength), the rows of match-ups and the villains. The rows are grids of
+whole rows from 640px and rails below it.
+
+### The native page is three acts, grouped by intent
 
 Three people open this tab: the one keeping a **streak**, the one who wants a
 **specific fight**, and the one who wants to be **handed** one. `versus.tsx`
 answers those three in that order, and nothing appears twice.
 
-1. **Today.** `ShowdownCards` (vote → reveal in place, via `useMatchupVote`),
-   then `TodaysLedger`.
-2. **Make a fight.** `MakeAFight` — a one-v-one / team toggle over two empty
-   slots, then "Surprise me", then the rivalries rail.
+1. **Today.** `DebateStage`, then `TodayStrip`.
+2. **Make a fight.** `MakeAFight`: a one-v-one / team toggle over two fighters,
+   a shuffle, then the rivalries rail.
 3. **Fight a villain.** `HallOfInfamy`.
-
-**It used to show two of the three dailies twice.** The chip card's _Daily
-Debate_ called `openArena(matchup.heroA, matchup.heroB)` — the same destination
-as the showdown directly above it — and its _Team Battle_ chip pushed the same
-route as the featured card directly below it. Nobody needs a third way to reach
-today's debate. Grouping by intent removed both duplicates and two whole
-sections (the featured team-battle card, the standalone rivalries deck),
-because their content moved to where the intent already lived.
-
-**`TodaysLedger` is one row of three tiles.** As three full-width lines it spent
-~165pt on three booleans and pushed "Make a fight" — the act this tab exists for
-— most of a screen down. Side by side it reads as one glance ("two open, one
-settled") rather than three sequential reads, and costs about 90pt less. The
-per-line notes are the deliberate cost: a ~125pt tile cannot carry "Sinister Six
-vs Young Avengers" legibly, and padding it out to fit would give back the space
-the change exists to save. They survive in the accessibility label.
-
-**`TodaysLedger` is state, not navigation.** Each daily is a line with its own
-subject and an Open/Settled marker, plus the streak. The debate line records
-what _you_ did rather than repeating a pairing shown a few hundred points above
-it — an echo is not information.
 
 **`MakeAFight` arrives with a fight already in it.** The first version drew two
 empty dashed slots reading "+ CHOOSE" — a screen and a half of placeholder
@@ -256,8 +266,8 @@ fighter replaces just that side via `/compare/[hero]/pick`, which keeps the
 other. Shuffle replaced "Surprise me" — that button teleported you into a random
 arena sight unseen; here the surprise happens on the card and you decide.
 
-**`MakeAFight` looks like the thing it makes.** Two empty slots canted at the
-showdown's angle with the same VS medallion between them, so it reads as an
+**`MakeAFight` looks like the thing it makes.** Two slots canted at an
+angle with the same VS medallion between them, so it reads as an
 invitation rather than a control; the toggle swaps them for two squads, which
 says without a word that one-v-one and team battle are siblings. Everything
 that starts a fight lives in this one act, ordered by how much say you want:
@@ -288,37 +298,15 @@ rail a lie.
 
 **Today's split needs a crowd before it is a split, on every surface.**
 `crowdSplit` (`src/lib/home/matchupVote.ts`) is the single place the floor is
-applied — FOUR surfaces drew this bar with their own copy of `tally.total > 0`
-(the native and web daily-matchup cards, the web showdown stage, the native
-showdown), so fixing one of them fixed exactly one of them. Route every crowd
-bar through it. Below `CROWD_FLOOR` (10) votes the bar shows the pair's
-all-time record. Below it the
+applied. Four surfaces once drew this with their own copy of `tally.total > 0`,
+so fixing one of them fixed exactly one of them. Route every crowd share
+through it. Below `CROWD_FLOOR` (10) votes the
 bar shows the pair's all-time record, labelled as such, with the day's call count
 underneath — one vote is usually your own, and reflecting it back as a full-width
 100% bar is a verdict the app has no business claiming.
 
-**One link into the arena, and it appears with the reveal.** The showdown block
-used to carry "See full breakdown →" with the takes link directly beneath it —
-two gold chevroned links, stacked, going to the same screen. It is now a single
-chip inside `ShowdownCards`, rendered only once you have voted: a permanent line
-inviting you to "add the first take" on a fight you had not called was the wrong
-order, and it was one of three centred sentences competing for the same axis
-under the cards. The ledger's Debate tile still reaches the arena before a vote.
-
-**A tie is a tie, on both platforms.** `frozenResult`
-(`src/lib/home/matchupVote.ts`) owns the rule, because the native and web
-`YesterdayStrip`s each had their own `finalVotesA >= finalVotesB` and each
-crowned whichever side sorted first — "Team Hulk won 50/50", a contradiction in
-five words, on the outcome most likely to be read twice.
-
 **The rivalries rail is spread on both platforms** — `versus.web.tsx` runs the
 same `spreadRivalries` as the native hub.
-
-**Yesterday is a ticket, not a sentence.** The split is drawn as a bar in the
-fighters' accents with the loser's side faded, the winner is the only name
-present, and "you called it" is a marker rather than a clause — left-aligned,
-because a record reads from the left and the centred prose was competing with
-the CTA above it.
 
 **The mode control's track is a CHILD of the section inset, never merged with
 it.** As `[styles.inset, styles.modes]` the two padding rules collided: the
@@ -356,8 +344,8 @@ it to the font's default makes the control's geometry a property of the font.
 not get a second heading. The rail still brings its own inset and must sit
 **outside** any padded wrapper — see the horizontal-rail rule in CLAUDE.md.
 
-The takes link never opens with a zero: `0 takes — join the debate` advertises
-that nobody bothered, so with none yet it reads _Be first to call it_.
+The button under a decided debate counts the takes only when there are some:
+`0 takes` advertises that nobody bothered.
 
 **Act three starts a fight too.** Its rows went to the character page — which
 is what `HallOfInfamy` does on Explore, and exactly wrong on a tab that spends

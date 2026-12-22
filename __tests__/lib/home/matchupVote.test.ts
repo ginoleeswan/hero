@@ -3,7 +3,6 @@ import {
   crowdSplit,
   CROWD_FLOOR,
   dayStamp,
-  frozenResult,
   matchupVoteKey,
   statLead,
   statSplit,
@@ -94,29 +93,4 @@ describe('crowdSplit', () => {
   function statSplitOf(a: number, b: number) {
     return statSplit(a, b);
   }
-});
-
-describe('frozenResult', () => {
-  it('calls a dead heat a dead heat', () => {
-    // `finalVotesA >= finalVotesB` crowned whichever side sorted first, so a tie
-    // rendered as "Team Hulk won 50/50".
-    const r = frozenResult(5, 5, 'a');
-    expect(r.tied).toBe(true);
-    expect(r.yourSideWon).toBeNull();
-  });
-
-  it('nobody wins a tie, whichever side you picked', () => {
-    expect(frozenResult(5, 5, 'b').yourSideWon).toBeNull();
-    expect(frozenResult(5, 5, null).yourSideWon).toBeNull();
-  });
-
-  it('reports your side correctly on a real result', () => {
-    expect(frozenResult(7, 3, 'a')).toMatchObject({ tied: false, aWon: true, yourSideWon: true });
-    expect(frozenResult(7, 3, 'b')).toMatchObject({ aWon: true, yourSideWon: false });
-    expect(frozenResult(3, 7, 'b')).toMatchObject({ aWon: false, yourSideWon: true });
-  });
-
-  it('has no opinion when you did not vote', () => {
-    expect(frozenResult(7, 3, null).yourSideWon).toBeNull();
-  });
 });

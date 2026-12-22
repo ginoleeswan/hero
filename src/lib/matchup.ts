@@ -16,6 +16,9 @@ export interface MatchupHero {
   intelligence?: number | null;
   strength?: number | null;
   speed?: number | null;
+  durability?: number | null;
+  power?: number | null;
+  combat?: number | null;
 }
 
 export interface TodaysMatchup {
@@ -56,6 +59,9 @@ const toMatchupHero = (h: HeroRow): MatchupHero => ({
   intelligence: h.intelligence,
   strength: h.strength,
   speed: h.speed,
+  durability: h.durability,
+  power: h.power,
+  combat: h.combat,
 });
 
 /** `known` is an already-read cache result (null = nothing cached); leave it out

@@ -1,66 +1,48 @@
-// app/(tabs)/versus.tsx — the native Arena hub, in three acts.
+// app/(tabs)/versus.tsx: the native Arena, in three acts.
 //
-// Three people open this tab: the one keeping a STREAK, the one who wants a
-// SPECIFIC fight, and the one who wants to be HANDED one. The screen answers
-// those three in that order and nothing appears twice.
+//   1. Today: the debate, then today's three games as stickers to collect.
+//   2. Make a fight: everything that starts one, ordered by how much say you
+//      want. Build it, take one that is ready, or let the app choose.
+//   3. Fight a villain: the ones with the most enemies.
 //
-//   1. Today   — the showdown (vote → reveal in place), then what is left of
-//                today's three as state rather than as three more links.
-//   2. Make a fight — everything that starts one, ordered by how much say you
-//                want: build it, take one that is ready, or let the app choose.
-//   3. Fight a villain — the most-opposed board.
-//
-// It used to be six blocks of near-equal weight in which the debate and the
-// team battle each appeared TWICE — once as content and once as a chip that
-// opened the same route. Grouping by intent removed both duplicates and two
-// whole sections. Shares useVersusHub with the web hub (versus.web.tsx) so the
-// data layer never drifts.
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
-import { Text } from '../../src/components/ui/Text';
+// The web's is versus.web.tsx. Both use DebateStage, TodayStrip and useVersusHub.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useStableTopInset } from '../../src/hooks/useStableTopInset';
-import { tabTopClearance, TAB_BAR_CLEARANCE } from '../../src/constants/layout';
 import * as Haptics from 'expo-haptics';
-import { COLORS, STAGE_INK } from '../../src/constants/colors';
-import { SUBHEAD } from '../../src/constants/arenaType';
-import { useVersusHub } from '../../src/hooks/useVersusHub';
-import { pickRandomPair, spreadRivalries } from '../../src/lib/versus';
-import { stashFighters, type FighterArt } from '../../src/lib/compareHandoff';
-import { ShowdownCards } from '../../src/components/versus/ShowdownCards';
+import { DebateStage } from '../../src/components/debate/DebateStage';
+import { DebateWaiting } from '../../src/components/debate/DebateWaiting';
+import { TodayStrip } from '../../src/components/debate/TodayStrip';
 import { HallOfInfamy } from '../../src/components/home/HallOfInfamy';
-import { YesterdayStrip } from '../../src/components/versus/YesterdayStrip';
-import { TodaysLedger } from '../../src/components/versus/TodaysLedger';
-import { MakeAFight } from '../../src/components/versus/MakeAFight';
-import { VersusSkeleton } from '../../src/components/skeletons/VersusSkeleton';
-import { FadeOutSkeleton } from '../../src/components/ui/FadeOutSkeleton';
-import { useSkeletonTransition } from '../../src/hooks/useSkeletonTransition';
 import { PageColumn, READING_MAX_WIDTH } from '../../src/components/ui/PageColumn';
+import { MakeAFight } from '../../src/components/versus/MakeAFight';
+import { COLORS, STAGE_INK } from '../../src/constants/colors';
+import { tabTopClearance, TAB_BAR_CLEARANCE } from '../../src/constants/layout';
+import { useDailyStreak } from '../../src/hooks/useDailyStreak';
+import { useStableTopInset } from '../../src/hooks/useStableTopInset';
+import { useStageArea } from '../../src/hooks/useStageArea';
+import { useVersusHub } from '../../src/hooks/useVersusHub';
+import { useWeek } from '../../src/hooks/useWeek';
+import { stashFighters, type FighterArt } from '../../src/lib/compareHandoff';
+import { pickRandomPair, spreadRivalries } from '../../src/lib/versus';
 
 export default function VersusScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const topInset = useStableTopInset();
-  const { width: winW } = useWindowDimensions();
-  const { matchup, hookText, takesCount, yesterday, rivalries, iconicPool, loading, mostFeared } =
+  const area = useStageArea();
+  const page = useRef<ScrollView>(null);
+  const { matchup, hookText, takesCount, rivalries, iconicPool, loading, mostFeared } =
     useVersusHub();
-
-  // Showdown block only — the stage's eyebrow and title are already real. pre →
-  // nothing, so a cached matchup never blinks a skeleton.
-  const showdownLoading = loading && !matchup;
-  const showdownPhase = useSkeletonTransition(showdownLoading);
+  const { week, fresh, refresh } = useWeek();
+  const streak = useDailyStreak();
 
   const openArena = (a: FighterArt, b: FighterArt) => {
     stashFighters(a, b);
     router.push(`/compare/${a.id}/${b.id}`);
-  };
-
-  const openTeamBattle = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push('/versus/team/today');
   };
 
   // The clash currently dealt into "Make a fight". Held here rather than in the
@@ -104,74 +86,43 @@ export default function VersusScreen() {
     <View style={styles.root}>
       <StatusBar style="light" />
       <ScrollView
+        ref={page}
         style={styles.scroll}
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Navy game-lobby stage ── */}
-        <LinearGradient
-          colors={[...STAGE_INK]}
-          locations={[0, 0.5, 1]}
-          // +24 is the stage's own breathing room; `tabTopClearance` is the
-          // floating iPadOS tab pill above it, which this screen never
-          // accounted for. Measured on an iPad Pro 13": the pill ends at 71pt
-          // and "Today's Debate" was drawing at 52.
-          style={[styles.stage, { paddingTop: tabTopClearance(winW, topInset) + 24 }]}
-        >
-          {/* One column for the stage's content — the gradient behind it stays
-              full-bleed (it's the room), but the title, showdown and ledger
-              now share a single centred measure instead of each capping
-              itself. No-op on a phone: the cap is wider than the window. */}
-          <PageColumn maxWidth={READING_MAX_WIDTH} style={styles.stageColumn}>
-            <Text style={styles.eyebrow}>{"Today's Debate"}</Text>
-            {matchup ? (
-              <Text style={[styles.title, hookText && styles.titleWithHook]} numberOfLines={1}>
-                {matchup.heroA.name} vs {matchup.heroB.name}
-              </Text>
-            ) : (
-              <Text style={styles.title}>The Arena</Text>
-            )}
-            {matchup && hookText ? <Text style={styles.hook}>{hookText}</Text> : null}
-
-            {/* Wrapper so the dissolving skeleton overlays the showdown block only. */}
-            <View style={styles.showdown}>
-              {showdownLoading ? (
-                showdownPhase === 'skeleton' ? (
-                  <VersusSkeleton />
-                ) : null
-              ) : matchup ? (
-                <>
-                  <ShowdownCards
-                    matchup={matchup}
-                    takesCount={takesCount}
-                    onOpenArena={() => openArena(matchup.heroA, matchup.heroB)}
-                  />
-                </>
-              ) : null}
-              {showdownPhase === 'crossfade' ? (
-                <FadeOutSkeleton>
-                  <VersusSkeleton />
-                </FadeOutSkeleton>
-              ) : null}
-            </View>
-
-            {yesterday ? <YesterdayStrip yesterday={yesterday} /> : null}
-
-            {/* ── What's left today — state, not a third way to reach the same
-                   three screens. The debate line records what YOU did; repeating
-                   the pairing already shown above it would be an echo. ── */}
-            <View style={styles.ledgerWrap}>
-              <TodaysLedger
-                onPuzzle={() => router.push('/play')}
-                onDebate={() => (matchup ? openArena(matchup.heroA, matchup.heroB) : undefined)}
-                onTeamBattle={openTeamBattle}
-                onWeek={() => router.push('/notifications')}
-                debateNote={matchup ? 'Tap a card above to call it' : 'Loading'}
-                teamNote="Pick a side, five rounds"
-              />
-            </View>
+        <LinearGradient colors={[...STAGE_INK]} locations={[0, 0.5, 1]}>
+          {matchup ? (
+            <DebateStage
+              key={`${matchup.heroA.id}-${matchup.heroB.id}`}
+              matchup={matchup}
+              hook={hookText}
+              takes={takesCount}
+              width={area.width}
+              height={area.height - insets.bottom - TAB_BAR_CLEARANCE}
+              top={tabTopClearance(area.width, topInset)}
+              onOpen={() => openArena(matchup.heroA, matchup.heroB)}
+              onVoted={refresh}
+            />
+          ) : (
+            <DebateWaiting
+              width={area.width}
+              height={area.height - insets.bottom - TAB_BAR_CLEARANCE}
+              top={tabTopClearance(area.width, topInset)}
+              measured
+              failed={!loading}
+            />
+          )}
+          <PageColumn maxWidth={READING_MAX_WIDTH} style={styles.today}>
+            <TodayStrip
+              day={week?.find((d) => d.today) ?? null}
+              fresh={fresh}
+              streak={streak}
+              wide={false}
+              onDebate={() => page.current?.scrollTo({ y: 0, animated: true })}
+            />
           </PageColumn>
         </LinearGradient>
 
@@ -190,7 +141,6 @@ export default function VersusScreen() {
           onOpenRivalry={openArena}
         />
 
-        {/* ── Act 3 — the most-opposed board ── */}
         {/* ── Act 3 — a third way to start a fight, not a browse rail ──
               These cards opened the character page, which is what the same
               component does on Explore and exactly wrong here: a tab that
@@ -215,32 +165,5 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.deepNavy },
   scroll: { flex: 1, backgroundColor: COLORS.deepNavy },
 
-  stage: { paddingHorizontal: 16, paddingBottom: 18, alignItems: 'center' },
-  // The stage's single column — see the PageColumn note above it. Centres its
-  // children the way the stage used to centre each of them individually.
-  stageColumn: { alignItems: 'center' },
-  // Gold, because it names the live thing; the type is the shared SUBHEAD.
-  eyebrow: { ...SUBHEAD, color: COLORS.goldAccent, marginBottom: 6 },
-  title: {
-    fontFamily: 'Flame-Regular',
-    fontSize: 26,
-    lineHeight: 32,
-    color: COLORS.beige,
-    marginBottom: 22,
-    textAlign: 'center',
-  },
-  titleWithHook: { marginBottom: 8 },
-  // Width/cap now come from the shared PageColumn above; this just keeps the
-  // showdown cards centred within it.
-  showdown: { width: '100%', alignItems: 'center' },
-  hook: {
-    fontFamily: 'FlameSans-Regular',
-    fontSize: 13.5,
-    lineHeight: 18,
-    color: 'rgba(245,235,220,0.65)',
-    textAlign: 'center',
-    marginBottom: 18,
-    maxWidth: 320,
-  },
-  ledgerWrap: { width: '100%', marginTop: 6 },
+  today: { paddingHorizontal: 16, paddingBottom: 18 },
 });

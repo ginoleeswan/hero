@@ -32,7 +32,9 @@ async function upload(kind, file) {
   const publicId = `game-stickers/${kind}/${file.replace(/\.webp$/, '')}`;
   const timestamp = Math.floor(Date.now() / 1000);
   const signature = createHash('sha256')
-    .update(`invalidate=${overwrite}&overwrite=${overwrite}&public_id=${publicId}&timestamp=${timestamp}${secret}`)
+    .update(
+      `invalidate=${overwrite}&overwrite=${overwrite}&public_id=${publicId}&timestamp=${timestamp}${secret}`,
+    )
     .digest('hex');
   const form = new FormData();
   form.append('file', new Blob([await readFile(join(dir, kind, file))], { type: 'image/webp' }));

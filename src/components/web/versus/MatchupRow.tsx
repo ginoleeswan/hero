@@ -1,48 +1,37 @@
-import { type ReactNode, type ComponentProps } from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
+// A named row of match-ups on the Arena's paper. A rail that runs off the edge
+// of a phone, and a grid of whole rows on anything wider.
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { PAPER_TEXT } from '../../../constants/colors';
 import { Text } from '../../ui/Text';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS, EYEBROW, INK_TEXT } from '../../../constants/colors';
 
 interface Props {
-  /** Small orange glyph beside the kicker (icon font, never emoji). */
-  icon: ComponentProps<typeof MaterialCommunityIcons>['name'];
-  /** The eyebrow line above the title — the row's category voice. */
-  kicker: string;
   title: string;
-  blurb?: string;
-  /** Desktop: lay the cards out as a wrapping grid instead of a scroll rail. */
-  wrap?: boolean;
-  /** The host column's horizontal padding — the mobile rail bleeds past it so
-   *  cards scroll off the physical screen edge instead of clipping at the
-   *  column boundary; the same value restores the visual gutter inside. */
-  bleed?: number;
+  blurb: string;
+  /** The page's side padding when this is a rail, for it to run past. Null for a grid. */
+  bleed: number | null;
   children: ReactNode;
 }
 
-/** A labeled row of matchup cards, headed with the app's chapter grammar
- *  (kicker + Flame title + blurb). On mobile it's a horizontal scroll rail; on
- *  desktop the cards wrap into a grid so the full width is used. The caller
- *  decides whether to render it at all (an empty row is simply omitted). */
-export function MatchupRow({ icon, kicker, title, blurb, wrap, bleed = 0, children }: Props) {
+export const MATCHUP_GAP = { grid: 24, rail: 14 };
+
+export function MatchupRow({ title, blurb, bleed, children }: Props) {
   return (
     <View style={s.wrap}>
-      <View style={s.head}>
-        <View style={s.kickerRow}>
-          <MaterialCommunityIcons name={icon} size={13} color={COLORS.orange} />
-          <Text style={s.kicker as object}>{kicker}</Text>
-        </View>
-        <Text style={s.title}>{title}</Text>
-        {blurb ? <Text style={s.blurb as object}>{blurb}</Text> : null}
+      <View>
+        <Text role="heading" aria-level={2} style={[s.title, bleed === null && s.titleWide]}>
+          {title}
+        </Text>
+        <Text style={s.blurb}>{blurb}</Text>
       </View>
-      {wrap ? (
+      {bleed === null ? (
         <View style={s.grid}>{children}</View>
       ) : (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={bleed ? ({ marginHorizontal: -bleed } as object) : undefined}
-          contentContainerStyle={[s.row, bleed ? { paddingHorizontal: bleed } : null] as object}
+          style={{ marginHorizontal: -bleed }}
+          contentContainerStyle={[s.rail, { paddingHorizontal: bleed }]}
         >
           {children}
         </ScrollView>
@@ -52,17 +41,21 @@ export function MatchupRow({ icon, kicker, title, blurb, wrap, bleed = 0, childr
 }
 
 const s = StyleSheet.create({
-  wrap: { gap: 14 },
-  head: { gap: 2 },
-  kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-  kicker: { ...EYEBROW } as object,
-  title: { fontFamily: 'Flame-Regular', fontSize: 26, color: COLORS.beige, lineHeight: 30 },
+  wrap: { gap: 16 },
+  title: {
+    fontFamily: 'Flame-Regular',
+    fontSize: 23,
+    lineHeight: 30,
+    color: PAPER_TEXT.primary,
+  },
+  titleWide: { fontSize: 30, lineHeight: 38 },
   blurb: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 13,
-    color: INK_TEXT.faint,
     marginTop: 2,
-  } as object,
-  row: { flexDirection: 'row', gap: 14, paddingVertical: 2, paddingRight: 8 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 22, rowGap: 26 },
+    fontFamily: 'Nunito_400Regular',
+    fontSize: 15,
+    lineHeight: 21,
+    color: PAPER_TEXT.muted,
+  },
+  rail: { gap: MATCHUP_GAP.rail, paddingVertical: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: MATCHUP_GAP.grid },
 });

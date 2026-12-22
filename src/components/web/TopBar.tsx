@@ -531,10 +531,11 @@ const c = StyleSheet.create({
     backgroundImage:
       'linear-gradient(to bottom, #f5ebdc 0%, #f5ebdc 48%, rgba(245,235,220,0.62) 74%, transparent 100%)',
   } as object,
-  // Desktop: the original light frosted glass — no system status bar to match.
+  // Desktop: dark enough behind the logo and icons that they read over a cream
+  // sheet as well as over ink. They are light on every page.
   frostTintDesktop: {
     backgroundImage:
-      'linear-gradient(to bottom, rgba(11,24,32,0.5) 0%, rgba(11,24,32,0.26) 52%, transparent 86%)',
+      'linear-gradient(to bottom, rgba(11,24,32,0.94) 0%, rgba(11,24,32,0.84) 58%, rgba(11,24,32,0.45) 82%, transparent 100%)',
   } as object,
   layerHidden: { opacity: 0 } as object,
   layerShown: { opacity: 1 } as object,

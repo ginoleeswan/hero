@@ -1,0 +1,106 @@
+import { SQUADS } from '../../../src/lib/clash/clash';
+import {
+  dealFight,
+  debateWords,
+  fighterOf,
+  judge,
+  winsFor,
+  type Round,
+} from '../../../src/lib/debate/debate';
+import type { MatchupHero } from '../../../src/lib/matchup';
+
+const hero = (id: string, name: string, stats: (number | null)[]): MatchupHero => ({
+  id,
+  name,
+  image_url: 'image',
+  portrait_url: 'portrait',
+  publisher: null,
+  strength: stats[0],
+  speed: stats[1],
+  intelligence: stats[2],
+  durability: stats[3],
+  power: stats[4],
+  combat: stats[5],
+});
+const cap = hero('149', 'Captain America', [19, 38, 69, 55, 60, 100]);
+const magneto = hero('423', 'Magneto', [80, 27, 88, 84, 91, 80]);
+const names = { a: cap.name, b: magneto.name };
+const nobody = { pctA: 50, pctB: 50, usingVotes: false, votes: 1 };
+
+it('gives each test to whoever has the bigger number', () => {
+  const rounds = judge(cap, magneto);
+  expect(rounds.map((r) => r.to)).toEqual(['b', 'a', 'b', 'b', 'b', 'a']);
+  expect([winsFor(rounds, 'a'), winsFor(rounds, 'b')]).toEqual([2, 4]);
+});
+
+it('leaves out a test one of them has no number for, and calls level ones level', () => {
+  const rounds = judge(
+    hero('x', 'X', [null, 50, 10, 10, 10, 10]),
+    hero('y', 'Y', [9, 50, 5, 5, 5, 5]),
+  );
+  expect(rounds).toHaveLength(5);
+  expect(rounds[0]).toEqual({ test: 'speed', to: null });
+  expect(judge(hero('x', 'X', Array(6).fill(null)), magneto)).toEqual([]);
+});
+
+describe('what it says back', () => {
+  const rounds = judge(cap, magneto);
+
+  it('goes by the numbers until there is a crowd', () => {
+    expect(debateWords('b', names, rounds, nobody)).toEqual({
+      title: 'The numbers agree',
+      line: 'Magneto takes 4 of 6 on paper.',
+    });
+    expect(debateWords('a', names, rounds, nobody).title).toBe('You like an underdog');
+  });
+
+  it('goes by the crowd once there is one', () => {
+    const crowd = { pctA: 36, pctB: 64, usingVotes: true, votes: 40 };
+    expect(debateWords('b', names, rounds, crowd).title).toBe('64% are with you');
+    expect(debateWords('a', names, rounds, crowd).title).toBe('Only 36% are with you');
+  });
+
+  it('copes with a tie, and with no numbers at all', () => {
+    const level: Round[] = [
+      { test: 'speed', to: 'a' },
+      { test: 'power', to: 'b' },
+    ];
+    expect(debateWords('a', names, level, nobody)).toEqual({
+      title: 'Too close to call',
+      line: 'Dead level on paper.',
+    });
+    expect(debateWords('a', names, [], nobody)).toEqual({
+      title: 'You’re with Captain America',
+      line: '',
+    });
+  });
+});
+
+it('frames somebody who has no sticker', () => {
+  expect(fighterOf(cap).photo).toBeUndefined();
+  expect(fighterOf(hero('nobody', 'Nobody', [1, 1, 1, 1, 1, 1])).photo).toBe('portrait');
+});
+
+describe('dealing a fight', () => {
+  // A small repeatable generator, so a failure can be looked at again.
+  let seed = 7;
+  const rng = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+
+  it('never deals team mates, the same person twice, or a mismatch', () => {
+    let last = dealFight([], rng);
+    for (let i = 0; i < 400; i++) {
+      const [a, b] = dealFight(last, rng);
+      expect(a.id).not.toBe(b.id);
+      expect(last.some((l) => l.id === a.id || l.id === b.id)).toBe(false);
+      expect(SQUADS.some((s) => [a, b].every((f) => s.fighters.some((m) => m.id === f.id)))).toBe(
+        false,
+      );
+      const [x, y] = [a, b].map((f) => f.stats.reduce((n, v) => n + v, 0));
+      expect(Math.abs(x - y)).toBeLessThanOrEqual(70);
+      last = [a, b];
+    }
+  });
+});
