@@ -6,7 +6,7 @@ import {
   contender,
   judge,
   leader,
-  shareAfter,
+  leadAfter,
   winsFor,
   type Round,
 } from '../../../src/lib/debate/debate';
@@ -53,21 +53,21 @@ describe('what it says back', () => {
   it('says who won, and whether you called it', () => {
     expect(debateWords('b', names, rounds, nobody)).toEqual({
       title: 'Magneto wins',
-      line: 'You called it.',
+      line: '4 rounds to 2. You called it.',
     });
     expect(debateWords('a', names, rounds, nobody)).toEqual({
       title: 'Magneto wins',
-      line: 'You backed Captain America.',
+      line: '4 rounds to 2. You backed Captain America.',
     });
   });
 
   it('says how many were with you once there is a crowd', () => {
     const crowd = { pctA: 36, pctB: 64, usingVotes: true, votes: 40 };
     expect(debateWords('b', names, rounds, crowd).line).toBe(
-      'You called it, with 64% of the crowd.',
+      '4 rounds to 2. You called it, like 64% of voters.',
     );
     expect(debateWords('a', names, rounds, crowd).line).toBe(
-      'You backed Captain America, with 36% of the crowd.',
+      '4 rounds to 2. You backed Captain America, like 36% of voters.',
     );
   });
 
@@ -88,11 +88,11 @@ describe('what it says back', () => {
   });
 
   it('pushes the edge away from whoever is ahead, and never far', () => {
-    expect(shareAfter(rounds, 0)).toBe(0.5);
-    expect(shareAfter(rounds, 1)).toBeLessThan(0.5);
-    expect(shareAfter(rounds, 2)).toBe(0.5);
-    expect(shareAfter([], 0)).toBe(0.5);
-    for (let i = 0; i <= 6; i++) expect(Math.abs(shareAfter(rounds, i) - 0.5)).toBeLessThan(0.08);
+    expect(leadAfter(rounds, 0)).toBe(0);
+    expect(leadAfter(rounds, 1)).toBeLessThan(0);
+    expect(leadAfter(rounds, 2)).toBeCloseTo(0);
+    expect(leadAfter([], 0)).toBe(0);
+    for (let i = 0; i <= 6; i++) expect(Math.abs(leadAfter(rounds, i))).toBeLessThanOrEqual(1);
   });
 });
 

@@ -177,8 +177,7 @@ function WebAuthGate({ fontsReady }: { fontsReady: boolean }) {
   // restarting at a fonts→auth handoff between two separate loaders.
   if (!fontsReady || loading || !settled) return <LogoLoader />;
 
-  const isRoot = segs.length === 0;
-  const showNav = !inAuthGroup && !isRoot;
+  const showNav = !inAuthGroup;
   // Every content route lets its dark header bleed up under the floating nav for
   // one seamless surface (the top-scrim falls over the page's own hero), each
   // providing its own top clearance below. This is the DEFAULT — a new page gets
@@ -190,9 +189,9 @@ function WebAuthGate({ fontsReady }: { fontsReady: boolean }) {
     <SearchProvider>
       <WebChromeProvider>
         <View style={styles.root}>
-          {/* Full nav on content routes; a logo-only bar on auth (mobile) so the
-              brand sits in the same place app-wide. Hidden only on the bare root. */}
-          {!isRoot && <TopBar logoOnly={inAuthGroup} />}
+          {/* Full nav on every page, the landing page too; a logo-only bar on auth
+              (mobile) so the brand sits in the same place app-wide. */}
+          <TopBar logoOnly={inAuthGroup} />
           <View
             style={
               [

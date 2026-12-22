@@ -1,7 +1,6 @@
 // The daily debate, worked out: who each number favours, and what to say back to
 // somebody who has just picked a side.
 import { PLAIN_TINT, SQUADS, TESTS, type Fighter, type Test } from '../clash/clash';
-import { PUSH } from './debateLayout';
 import { figureOf } from '../game/figures';
 import type { CrowdSplit, MatchupSide } from '../home/matchupVote';
 import type { MatchupHero } from '../matchup';
@@ -89,12 +88,10 @@ export function leader(rounds: Round[]): MatchupSide | null {
   return a > b ? 'a' : b > a ? 'b' : null;
 }
 
-/** How much of the picture the left one has, this many rounds in. */
-export function shareAfter(rounds: Round[], played: number): number {
-  if (rounds.length === 0) return 0.5;
+/** How far ahead the left one is, this many rounds in: 1 is as far as it goes, and -1. */
+export function leadAfter(rounds: Round[], played: number): number {
   const so = rounds.slice(0, played);
-  const lead = winsFor(so, 'a') - winsFor(so, 'b');
-  return 0.5 + (Math.max(-3, Math.min(3, lead)) / 3) * PUSH;
+  return Math.max(-3, Math.min(3, winsFor(so, 'a') - winsFor(so, 'b'))) / 3;
 }
 
 /** Who won, and how that leaves whoever picked. */
@@ -106,21 +103,22 @@ export function debateWords(
 ): { title: string; line: string } {
   const ahead = leader(rounds);
   const share = crowd.usingVotes
-    ? `with ${picked === 'a' ? crowd.pctA : crowd.pctB}% of the crowd`
+    ? `, like ${picked === 'a' ? crowd.pctA : crowd.pctB}% of voters`
     : '';
-  const backed = `You backed ${names[picked]}${share ? `, ${share}` : ''}.`;
-  if (rounds.length === 0) return { title: `You’re with ${names[picked]}`, line: share && backed };
+  if (rounds.length === 0) {
+    return { title: `You’re with ${names[picked]}`, line: share && `You picked them${share}.` };
+  }
   if (!ahead) {
     return {
       title: `${names[picked]}, on your vote`,
-      line: share
-        ? `Dead level, and you’re ${share}.`
-        : 'The numbers can’t split them, so you did.',
+      line: `The numbers can’t split them, so you did${share}.`,
     };
   }
+  const [most, least] = [winsFor(rounds, ahead), winsFor(rounds, ahead === 'a' ? 'b' : 'a')];
+  const mine = ahead === picked ? 'You called it' : `You backed ${names[picked]}`;
   return {
     title: `${names[ahead]} wins`,
-    line: ahead === picked ? `You called it${share ? `, ${share}` : ''}.` : backed,
+    line: `${most} ${most === 1 ? 'round' : 'rounds'} to ${least}. ${mine}${share}.`,
   };
 }
 

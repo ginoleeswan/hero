@@ -1,9 +1,9 @@
-import cutouts from '../../../src/lib/debate/cutouts.json';
 import faces from '../../../src/lib/debate/faces.json';
 import {
   TRIM,
   framePair,
   leanOf,
+  boltOf,
   seamShift,
   tipOf,
   vsBox,
@@ -105,57 +105,14 @@ describe('framing', () => {
   });
 });
 
-describe.each([
-  ['desktop', 756, 456, 164, 50],
-  ['small laptop', 552, 332, 120, 34],
-  ['tablet', 764, 740, 190, 54],
-])('two heads coming out of a frame on a %s', (_name, width, height, w, pop) => {
-  const seat = vsBox(width, w, height + 20);
-  const clear = tipOf(seat).y / height;
-  const shift = seamShift(width, height, seat);
-  const framed = PAIRS.map((pair) => ({
-    pair,
-    frames: framePair(pair, width, height, shift, clear, pop) as [Frame, Frame],
-  }));
-  const all = framed.flatMap(({ pair, frames }) => frames.map((f, i) => ({ id: pair[i], f })));
-  const full = (f: Frame) => f.height / (1 - f.trim.y * 2);
-
-  it('lifts out everybody there is a figure of, and nobody else', () => {
-    for (const { id, f } of all) expect(f.figure !== null).toBe(id in cutouts);
-  });
-
-  it('lays each figure back exactly where it was painted', () => {
-    for (const { id, f } of all) {
-      if (!f.figure) continue;
-      const [, top, , tall] = (cutouts as unknown as Record<string, number[]>)[id];
-      const start = f.top - f.trim.y * full(f);
-      expect(f.figure.top).toBeCloseTo(start + (top / 1000) * full(f), 3);
-      expect(f.figure.height).toBeCloseTo((tall / 1000) * full(f), 3);
-    }
-  });
-
-  it('still leaves no painting short of the height', () => {
-    for (const { f } of all) {
-      expect(f.top).toBeLessThanOrEqual(0.5);
-      expect(f.top + f.height).toBeGreaterThanOrEqual(height - 0.5);
-    }
-  });
-
-  // Unless one of them is already as small as covers the height: some were painted
-  // with their face low, and the other one's head has to match it. Nor can anybody go
-  // up who is already standing on the bottom of the frame.
-  it('keeps nearly every chin above the VS', () => {
-    const room = framed.filter(({ frames }) => frames.every((f) => f.height > height * 1.02));
-    expect(room.length).toBeGreaterThan(0);
-    const hidden = room.filter(({ pair, frames }) =>
-      frames.some((f, i) => {
-        const [, eyes, size] = FACES[pair[i]].map((v) => Number(v) / 1000);
-        const chin = f.top + (eyes - f.trim.y + size) * full(f);
-        return chin > height * (clear + 0.09) && f.top + f.height > height + 0.5;
-      }),
-    );
-    expect(hidden.length / room.length).toBeLessThan(0.05);
-  });
+// The line on the stage runs out of both ends of the bolt, so it has to know where they are.
+it.each([60, 122, 240])('has the two ends of a %s wide bolt straight across its middle', (w) => {
+  const seat = vsBox(390, w, 300);
+  const { top, bottom } = boltOf(seat);
+  expect((top.x + bottom.x) / 2).toBeCloseTo(seat.x + seat.w / 2, 5);
+  expect((top.y + bottom.y) / 2).toBeCloseTo(seat.y + seat.h / 2, 5);
+  expect(top.x).toBeGreaterThan(bottom.x);
+  expect(Math.hypot(top.x - tipOf(seat).x, top.y - tipOf(seat).y)).toBeLessThan(w * 0.03);
 });
 
 describe('somebody painted facing the other way', () => {

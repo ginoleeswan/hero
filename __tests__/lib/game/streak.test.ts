@@ -1,4 +1,4 @@
-import { applyResult, previousDay, EMPTY_STREAK } from '../../../src/lib/game/streak';
+import { applyResult, liveStreak, previousDay, EMPTY_STREAK } from '../../../src/lib/game/streak';
 
 describe('previousDay', () => {
   it('steps back a calendar day, including across month boundaries', () => {
@@ -39,5 +39,19 @@ describe('applyResult', () => {
   it('is idempotent for the same day', () => {
     const once = applyResult(EMPTY_STREAK, '2026-06-19', true);
     expect(applyResult(once, '2026-06-19', false)).toBe(once);
+  });
+});
+
+describe('liveStreak', () => {
+  const three = { current: 3, max: 5, lastDate: '2026-06-18', lastWon: true };
+
+  it('stands if it was kept up today, or can still be', () => {
+    expect(liveStreak(three, '2026-06-18')).toBe(3);
+    expect(liveStreak(three, '2026-06-19')).toBe(3);
+  });
+
+  it('is over once a day has gone by, whatever is stored', () => {
+    expect(liveStreak(three, '2026-06-20')).toBe(0);
+    expect(liveStreak(EMPTY_STREAK, '2026-06-20')).toBe(0);
   });
 });

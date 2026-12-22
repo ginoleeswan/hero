@@ -134,15 +134,32 @@ const plain = (s: string): string =>
     .toLowerCase();
 const squash = (s: string): string => plain(s).replace(/[^a-z0-9]/g, '');
 
+/**
+ * How well somebody's name fits what has been typed: 0 is best, -1 is not at all. Punctuation
+ * and spacing never matter ("spiderman", "spider man"), and a real name finds the alias.
+ */
+export function nameRank(query: string): (who: { name: string; also?: string }) => number {
+  const q = squash(query);
+  const inside = (name: string) => name.split(/[^a-z0-9]+/).some((w) => w.startsWith(q));
+  return (who) => {
+    if (!q) return -1;
+    if (squash(who.name).startsWith(q)) return 0;
+    if (inside(plain(who.name))) return 1;
+    if (!who.also) return -1;
+    const also = plain(who.also);
+    if (squash(also).startsWith(q)) return 2;
+    return inside(also) ? 3 : -1;
+  };
+}
+
 export interface Suggestion {
   who: CastMember;
   possible: boolean;
 }
 
 /**
- * Names for what has been typed. Punctuation and spacing never matter
- * ("spiderman", "spider man"), and a real name finds the alias. People who
- * cannot be the answer are still listed, last, so a name is never just missing.
+ * Names for what has been typed. People who cannot be the answer are still listed, last,
+ * so a name is never just missing.
  */
 export function suggest(
   query: string,
@@ -151,21 +168,8 @@ export function suggest(
   tried: string[],
   limit = 4,
 ): Suggestion[] {
-  const q = squash(query);
-  if (!q) return [];
-  const rank = (who: CastMember): number => {
-    if (squash(who.name).startsWith(q)) return 0;
-    if (
-      plain(who.name)
-        .split(/[^a-z0-9]+/)
-        .some((w) => w.startsWith(q))
-    )
-      return 1;
-    if (!who.also) return -1;
-    const also = plain(who.also);
-    if (squash(also).startsWith(q)) return 2;
-    return also.split(/[^a-z0-9]+/).some((w) => w.startsWith(q)) ? 3 : -1;
-  };
+  if (!squash(query)) return [];
+  const rank = nameRank(query);
   return cast
     .map((who) => ({ who, at: rank(who), possible: stillPossible(who, facts, tried) }))
     .filter((s) => s.at >= 0)

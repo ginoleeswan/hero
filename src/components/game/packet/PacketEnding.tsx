@@ -1,13 +1,12 @@
 // The ending: who it was, how it went, how everyone did, and where to go next.
 // The sticker itself is drawn by the scene behind this, in the space the layout
 // leaves for it.
-import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { COLORS, INK_TEXT } from '../../../constants/colors';
+import { useNextPacket } from '../../../hooks/useNextPacket';
 import { BODY } from '../../../design/type';
 import type { PacketLayout } from '../../../lib/game/packetLayout';
-import { untilNextPacket } from '../../../lib/game/packets';
 import { Text } from '../../ui/Text';
 import { FitName } from './FitName';
 import { boxStyle } from './GuessField';
@@ -25,18 +24,6 @@ export interface ChartData {
   /** Games by stickers left, five first. */
   counts: number[];
   caption: string;
-}
-
-/** "7 h 12 min", to the minute. */
-function useCountdown(): string {
-  const [ms, setMs] = useState(() => untilNextPacket());
-  useEffect(() => {
-    const id = setInterval(() => setMs(untilNextPacket()), 20_000);
-    return () => clearInterval(id);
-  }, []);
-  const minutes = Math.ceil(ms / 60_000);
-  const h = Math.floor(minutes / 60);
-  return h > 0 ? `${h} h ${minutes % 60} min` : `${minutes} min`;
 }
 
 function Chart({ data, mine }: { data: ChartData; mine: number | null }) {
@@ -126,7 +113,7 @@ export function PacketEnding({
   onMissed: () => void;
 }) {
   const { end } = layout;
-  const next = useCountdown();
+  const next = useNextPacket();
   const centred = end.align === 'center';
   return (
     <>

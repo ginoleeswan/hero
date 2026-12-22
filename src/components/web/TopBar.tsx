@@ -420,22 +420,21 @@ export function TopBar({ logoOnly = false }: { logoOnly?: boolean }) {
               </Pressable>
             ) : (
               <Pressable
-                aria-label="Sign in"
-                // RN-web drops the `title` prop, so set the tooltip on the DOM node.
-                ref={(node) => {
-                  if (node) (node as unknown as HTMLElement).title = 'Sign in';
-                }}
+                role="link"
                 onPress={() => router.push(loginHref(pathname))}
                 style={({ hovered }: { pressed: boolean; hovered?: boolean }) =>
-                  [c.item, hovered && hoverStyle] as object
+                  [
+                    c.item,
+                    c.signIn,
+                    width < 360 && c.signInTight,
+                    { borderColor: foreground },
+                    hovered && hoverStyle,
+                  ] as object
                 }
               >
-                <Ionicons
-                  name="person-outline"
-                  size={20}
-                  color={foreground}
-                  style={[c.iconTint, glyphShadow] as object}
-                />
+                <Text style={[c.signInText, { color: foreground }, glyphShadow] as object}>
+                  Sign in
+                </Text>
               </Pressable>
             )}
           </View>
@@ -577,9 +576,14 @@ const c = StyleSheet.create({
     cursor: 'pointer',
     transition: 'background-color 150ms ease',
   } as object,
+  /** In words: a small person on their own says there is one, not that it could be you. */
+  signIn: { width: 'auto', height: 38, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1.5 },
+  /** The narrowest phones, so that the logo has room to breathe. */
+  signInTight: { paddingHorizontal: 11, marginLeft: -4 },
+  signInText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 14.5, lineHeight: 20 },
   itemActive: { backgroundColor: 'rgba(231,115,51,0.16)' } as object,
   itemHover: { backgroundColor: 'rgba(255,255,255,0.08)' } as object,
-  // Both account states (avatar / logged-out icon) sit inside the shared `item`
+  // Both account states (avatar / Sign in) sit inside the shared `item`
   // hover container, so the whole top bar hovers identically.
   avatar: {
     width: 32,

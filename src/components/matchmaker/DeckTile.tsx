@@ -47,7 +47,7 @@ const NAME_SIZES = [13, 12, 11, 10];
 const SPILL = 4;
 /** An ordinary screen rounds each letter up to a whole dot, which adds up over a long name. */
 const ROUNDING = PixelRatio.get() < 2 ? 0.4 : 0;
-const nameSize = (name: string, width: number): number => {
+export const nameSize = (name: string, width: number): number => {
   const fits = fitLine(name, width - name.length * ROUNDING, width < 100 ? 12 : 13);
   return NAME_SIZES.find((s) => s <= fits) ?? 10;
 };

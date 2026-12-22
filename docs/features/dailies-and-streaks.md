@@ -123,6 +123,9 @@ the figure cut from it with no border (`figureUrl`).
 
 ### What is saved
 
+The landing page plays the first moves of the same game (`useFirstPeels`), through the same
+`src/lib/game/packetRecord.ts`.
+
 On the device, all in AsyncStorage: `dh_packet_v1_<date>` (the moves, replayed
 through the rules on load), `dh_album_v1`, `dh_stats_v2`, `dh_streak_v1` (the
 logged-out streak, and the original one), `dh_sound_v1`. **Only today's packet

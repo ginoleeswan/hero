@@ -10,7 +10,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { DebateStage } from '../../src/components/debate/DebateStage';
@@ -19,7 +18,7 @@ import { TodayStrip } from '../../src/components/debate/TodayStrip';
 import { HallOfInfamy } from '../../src/components/home/HallOfInfamy';
 import { PageColumn, READING_MAX_WIDTH } from '../../src/components/ui/PageColumn';
 import { MakeAFight } from '../../src/components/versus/MakeAFight';
-import { COLORS, STAGE_INK } from '../../src/constants/colors';
+import { COLORS, SURFACE } from '../../src/constants/colors';
 import { tabTopClearance, TAB_BAR_CLEARANCE } from '../../src/constants/layout';
 import { useDailyStreak } from '../../src/hooks/useDailyStreak';
 import { useStableTopInset } from '../../src/hooks/useStableTopInset';
@@ -93,7 +92,7 @@ export default function VersusScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }}
         showsVerticalScrollIndicator={false}
       >
-        <LinearGradient colors={[...STAGE_INK]} locations={[0, 0.5, 1]}>
+        <View style={styles.stage}>
           {matchup ? (
             <DebateStage
               key={`${matchup.heroA.id}-${matchup.heroB.id}`}
@@ -124,7 +123,7 @@ export default function VersusScreen() {
               onDebate={() => page.current?.scrollTo({ y: 0, animated: true })}
             />
           </PageColumn>
-        </LinearGradient>
+        </View>
 
         {/* ── Act 2 — everything that starts a fight, in one place ── */}
         <MakeAFight
@@ -162,6 +161,8 @@ export default function VersusScreen() {
 }
 
 const styles = StyleSheet.create({
+  /** What the fight ends in. */
+  stage: { backgroundColor: SURFACE.ink },
   root: { flex: 1, backgroundColor: COLORS.deepNavy },
   scroll: { flex: 1, backgroundColor: COLORS.deepNavy },
 

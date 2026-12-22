@@ -106,11 +106,10 @@ code:
   expo-router requires. Native builds are untouched.
   `__tests__/metroTransformer.test.ts` pins which files count as twins.
 - **three.js reaches the web only through `src/components/three/scenes`.** The
-  landing page, the social-web universe and the admin globe all draw with
-  three.js, and each was lazy-loaded on its own — so three.js was shared by
-  three chunks and sat in `__common` regardless. `scenes.web.ts` re-exports all
-  three so three.js lives in one chunk (~255 KB gzipped) that only those
-  screens fetch. **A new three.js consumer goes in that module**, imported
+  social-web universe and the admin globe both draw with three.js, and each was
+  lazy-loaded on its own — so three.js was shared by two chunks and sat in
+  `__common` regardless. `scenes.web.ts` re-exports both so three.js lives in one
+  chunk (~255 KB gzipped) that only those screens fetch. **A new three.js consumer goes in that module**, imported
   lazily; an `import 'three'` anywhere else puts it back on every page.
 - **Brand-logo SVGs load on demand, one chunk each.** svgr compiles every logo
   into JavaScript, and the registries (`publishers.ts`, `eventBrands.ts`,

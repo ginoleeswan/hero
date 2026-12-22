@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SocialDivider } from '../../src/components/ui/SocialDivider';
 import { GoogleSignInButton } from '../../src/components/ui/GoogleSignInButton';
 import { AppleSignInButton } from '../../src/components/ui/AppleSignInButton';
+import { useYourStart, YourStart } from '../../src/components/landing/YourStart';
 import { SeoHead } from '../../src/components/web/SeoHead';
 import { PageHeading } from '../../src/components/web/PageHeading';
 
@@ -57,6 +58,9 @@ export default function WebSignupScreen() {
   const [error, setError] = useState<string | null>(null);
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
+
+  /** The name and the hero they chose on the landing page, if that is where they came from. */
+  const start = useYourStart();
 
   const passwordRef = useRef<TextInput>(null);
 
@@ -234,14 +238,18 @@ export default function WebSignupScreen() {
 
         {/* Hero illustration — navy top region with headroom above the head. */}
         <View style={styles.mobileIllustrationWrap}>
-          <Image
-            source={LOGIN_HERO}
-            style={styles.mobileHeroImg as object}
-            contentFit="contain"
-            contentPosition="center"
-          />
+          {start ? (
+            <YourStart {...start} under={44} />
+          ) : (
+            <Image
+              source={LOGIN_HERO}
+              style={styles.mobileHeroImg as object}
+              contentFit="contain"
+              contentPosition="center"
+            />
+          )}
           {/* Scrim fades bottom of illustration into card */}
-          <View style={styles.mobileScrim as object} pointerEvents="none" />
+          {start ? null : <View style={styles.mobileScrim as object} pointerEvents="none" />}
         </View>
 
         {/* Logo is provided by the shared logo-only TopBar (see _layout.web.tsx). */}
@@ -265,22 +273,32 @@ export default function WebSignupScreen() {
 
       {/* Left brand panel */}
       <View style={styles.brand}>
-        <View style={styles.brandDots as object} pointerEvents="none" />
-        <View style={styles.brandGlow as object} pointerEvents="none" />
+        {start ? (
+          <YourStart {...start} />
+        ) : (
+          <>
+            <View style={styles.brandDots as object} pointerEvents="none" />
+            <View style={styles.brandGlow as object} pointerEvents="none" />
+          </>
+        )}
 
         <View style={styles.brandLogoWrap}>
           <HeroLogo iconSize={48} fontSize={36} color={COLORS.beige} gap={12} />
         </View>
 
-        <Image source={LOGIN_HERO} style={styles.illustration as object} contentFit="cover" />
+        {start ? null : (
+          <>
+            <Image source={LOGIN_HERO} style={styles.illustration as object} contentFit="cover" />
 
-        <View style={styles.brandBottom}>
-          <Text style={styles.brandTagline}>Join the{'\n'}Universe</Text>
-          <Text style={styles.brandSub}>
-            Track your favourite characters across{'\n'}Marvel, DC, and beyond.
-          </Text>
-          <View style={styles.brandAccent} />
-        </View>
+            <View style={styles.brandBottom}>
+              <Text style={styles.brandTagline}>Join the{'\n'}Universe</Text>
+              <Text style={styles.brandSub}>
+                Track your favourite characters across{'\n'}Marvel, DC, and beyond.
+              </Text>
+              <View style={styles.brandAccent} />
+            </View>
+          </>
+        )}
       </View>
 
       {/* Right form panel */}

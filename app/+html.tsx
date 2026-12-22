@@ -149,7 +149,7 @@ html, body, #root {
 /* The document's DEFAULT background. The iOS Safari status-bar inset and the
    frosted toolbar show whatever the body background is at that moment, so the
    default has to be the app's dark backdrop (deep-navy) — otherwise every
-   loading/transition phase (font load, auth settle, the landing iframe's splash)
+   loading/transition phase (font load, auth settle)
    shows a beige body through the bars before a route paints its own canvas.
    Content pages override this to beige at runtime via useWebCanvas, so the
    frosted toolbar still reads transparent over beige content there. */

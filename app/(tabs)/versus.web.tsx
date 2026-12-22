@@ -17,7 +17,7 @@ import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { MatchupCard } from '../../src/components/web/versus/MatchupCard';
 import { TeamCard } from '../../src/components/web/versus/TeamCard';
 import { MATCHUP_GAP, MatchupRow } from '../../src/components/web/versus/MatchupRow';
-import { SURFACE, SURFACE_GRADIENT } from '../../src/constants/colors';
+import { SURFACE } from '../../src/constants/colors';
 import { useDailyStreak } from '../../src/hooks/useDailyStreak';
 import { useDiscoveryRows } from '../../src/hooks/useDiscoveryRows';
 import { useScreenChrome } from '../../src/hooks/useScreenChrome';
@@ -173,7 +173,6 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     paddingBottom: PAPER_SHEET_RADIUS,
     backgroundColor: SURFACE.ink,
-    backgroundImage: SURFACE_GRADIENT.stageImmersive,
   } as object,
   sheet: { paddingBottom: 40 },
   column: { width: '100%', maxWidth: COLUMN, alignSelf: 'center' },

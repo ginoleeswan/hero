@@ -15,7 +15,7 @@ import { PageEndCap } from '../../../src/components/web/PageEndCap';
 import { Reveal } from '../../../src/components/web/Reveal';
 import { SeoHead } from '../../../src/components/web/SeoHead';
 import { TOPBAR_HEIGHT } from '../../../src/components/web/TopBar';
-import { COLORS, SURFACE, SURFACE_GRADIENT } from '../../../src/constants/colors';
+import { COLORS, SURFACE } from '../../../src/constants/colors';
 import { SITE_URL } from '../../../src/constants/site';
 import { useFight } from '../../../src/hooks/useFight';
 import { useScreenChrome } from '../../../src/hooks/useScreenChrome';
@@ -124,6 +124,14 @@ export default function FightWeb() {
             onOpen={openHero}
             opens="see their page"
             onVoted={fight.onVoted}
+            before={
+              <StageButton
+                label="Another fight"
+                role="button"
+                quiet
+                onPress={() => next && fightNext(...next)}
+              />
+            }
             foot={
               <>
                 <StageButton
@@ -189,7 +197,6 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     paddingBottom: PAPER_SHEET_RADIUS,
     backgroundColor: SURFACE.ink,
-    backgroundImage: SURFACE_GRADIENT.stageImmersive,
   } as object,
   sheet: { paddingBottom: 40 },
   column: { width: '100%', maxWidth: 1180, alignSelf: 'center' },

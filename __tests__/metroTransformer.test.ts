@@ -22,6 +22,8 @@ describe('isNativeTwin', () => {
     expect(fs.existsSync(app('(tabs)/explore.web.tsx'))).toBe(true);
     expect(transformer.isNativeTwin(app('(tabs)/explore.tsx'))).toBe(true);
     expect(transformer.isNativeTwin(app('character/[id].tsx'))).toBe(true);
+    // The landing page is the web's; the app goes straight to Explore.
+    expect(transformer.isNativeTwin(app('index.tsx'))).toBe(true);
   });
 
   it('never flags the .web file itself', () => {
@@ -31,7 +33,6 @@ describe('isNativeTwin', () => {
   it('leaves a screen with no .web twin alone — web renders that file', () => {
     expect(fs.existsSync(app('issue/[id].web.tsx'))).toBe(false);
     expect(transformer.isNativeTwin(app('issue/[id].tsx'))).toBe(false);
-    expect(transformer.isNativeTwin(app('index.tsx'))).toBe(false);
   });
 
   it('ignores files outside app/, even with a .web sibling', () => {

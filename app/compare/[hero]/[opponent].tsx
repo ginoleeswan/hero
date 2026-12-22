@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,7 +23,7 @@ import { TakesSection } from '../../../src/components/takes/TakesSection';
 import { PageColumn, READING_MAX_WIDTH } from '../../../src/components/ui/PageColumn';
 import { PAPER_SHEET_RADIUS, PaperSheet } from '../../../src/components/ui/PaperSheet';
 import { Text } from '../../../src/components/ui/Text';
-import { COLORS, STAGE_INK, SURFACE } from '../../../src/constants/colors';
+import { COLORS, SURFACE } from '../../../src/constants/colors';
 import { useFight } from '../../../src/hooks/useFight';
 import { useReviewPrompt } from '../../../src/hooks/useReviewPrompt';
 import { useStageArea } from '../../../src/hooks/useStageArea';
@@ -172,7 +171,7 @@ export default function FightScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <LinearGradient colors={[...STAGE_INK]} locations={[0, 0.5, 1]} style={styles.stage}>
+          <View style={styles.stage}>
             {pair ? (
               <FightStage
                 key={`${hero}-${opponent}`}
@@ -184,6 +183,9 @@ export default function FightScreen() {
                 onOpen={openHero}
                 opens="see their page"
                 onVoted={onVoted}
+                before={
+                  <StageButton label="Another fight" role="button" quiet onPress={fightNext} />
+                }
                 foot={
                   <>
                     <StageButton label="Next fight" role="button" onPress={fightNext} />
@@ -194,7 +196,7 @@ export default function FightScreen() {
             ) : (
               <DebateWaiting {...stage} measured failed={false} />
             )}
-          </LinearGradient>
+          </View>
 
           <PaperSheet style={[styles.sheet, { paddingBottom: insets.bottom + 28 }]}>
             {pair ? (
@@ -229,7 +231,11 @@ export default function FightScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: SURFACE.ink },
   content: { flexGrow: 1 },
-  stage: { overflow: 'hidden', paddingBottom: PAPER_SHEET_RADIUS },
+  stage: {
+    overflow: 'hidden',
+    paddingBottom: PAPER_SHEET_RADIUS,
+    backgroundColor: SURFACE.ink,
+  },
   sheet: { flexGrow: 1, paddingTop: 28, paddingHorizontal: 16 },
   column: { gap: 44 },
   headerBtn: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
