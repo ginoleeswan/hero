@@ -30,14 +30,18 @@ const BASE_TITLE_ROW = {
 };
 
 describe('getHeroTitles', () => {
-  it('returns flattened, rank-ordered titles for a hero including revenue', async () => {
+  it('returns flattened, rank-ordered cards without the heavy title-page fields', async () => {
     const rows = [{ rank: 50, titles: BASE_TITLE_ROW }];
     const order = jest.fn().mockResolvedValue({ data: rows, error: null });
     const eq = jest.fn(() => ({ order }));
-    const select = jest.fn(() => ({ eq }));
+    const select = jest.fn((_columns: string) => ({ eq }));
     (supabase.from as jest.Mock).mockReturnValue({ select });
 
     const titles = await getHeroTitles('69');
+    // 281 KB on Spider-Man with these, 10 KB without.
+    for (const heavy of ['watch_providers', 'cast_members', 'stills', 'details']) {
+      expect(select.mock.calls[0][0]).not.toContain(heavy);
+    }
     expect(supabase.from).toHaveBeenCalledWith('hero_media_appearances');
     expect(titles).toHaveLength(1);
     expect(titles[0]).toMatchObject({
@@ -48,7 +52,6 @@ describe('getHeroTitles', () => {
       title: 'Batman',
       year: 1989,
       trailerKey: 'bbb',
-      revenue: 411000000,
     });
   });
 

@@ -100,10 +100,14 @@ describe('vercel.json routing', () => {
 });
 
 describe('scripts/web/finalize-export.mjs', () => {
-  it('drops the empty head-manager title and writes 404.html', () => {
+  it('drops the empty head-manager title, preloads the other layouts and writes 404.html', () => {
     const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'finalize-'));
     const page = (title: string) =>
-      `<html><head>${title}<title>Mythique — Every universe. Every icon.</title></head><body></body></html>`;
+      `<html><head>${title}<title>Mythique — Every universe. Every icon.</title></head><body><script src="/_expo/static/js/web/_layout-aaa1.js" defer></script></body></html>`;
+    fs.mkdirSync(path.join(dist, '_expo/static/js/web'), { recursive: true });
+    for (const name of ['_layout-aaa1.js', '_layout-bbb2.js', 'entry-ccc3.js']) {
+      fs.writeFileSync(path.join(dist, '_expo/static/js/web', name), '');
+    }
     fs.writeFileSync(path.join(dist, 'index.html'), page('<title data-rh="true"></title>'));
     fs.mkdirSync(path.join(dist, 'character'));
     fs.writeFileSync(
@@ -115,6 +119,10 @@ describe('scripts/web/finalize-export.mjs', () => {
     execFileSync('node', [path.join(ROOT, 'scripts/web/finalize-export.mjs'), dist]);
 
     expect(fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).not.toContain('data-rh');
+    // Only the layout chunk the document does not already load.
+    expect(
+      fs.readFileSync(path.join(dist, 'index.html'), 'utf8').match(/<link rel="preload"[^>]*>/g),
+    ).toEqual(['<link rel="preload" href="/_expo/static/js/web/_layout-bbb2.js" as="script">']);
     // A title a screen actually set is left alone.
     expect(fs.readFileSync(path.join(dist, 'character', '[id].html'), 'utf8')).toContain(
       '<title data-rh="true">Hulk</title>',
