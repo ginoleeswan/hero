@@ -8,16 +8,16 @@ they are tied to, what they are in and who would win, and you can play with all 
 shows that with one character, who never leaves the screen while you scroll. Then it hands the
 page over: type anybody, settle a fight, peel a packet. Nothing on it is a picture of a feature.
 
-| Part                 | Component       | What it is                                                                                                                       |
-| -------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| The story            | `Story`         | One stage that stays put for a little over eight screens of scrolling. See below                                                 |
-| The names            | `Ribbon`        | Going by, the one flat strip of orange                                                                                           |
-| Your turn            | `Connections`   | The connected scene again, for anybody: type a name, or tap somebody round whoever is in the middle, and keep going              |
-| More than a wiki     | `Pitch`         | One sentence that lights up word by word as you read it                                                                          |
-| The fight            | `LandingFight`  | Settle one, your favourite's first. It is the Arena's `FightStage`, and the vote counts. Silent until somebody picks             |
-| Five against five    | `Rally`         | Two teams come together, and "Play" is the team battle                                                                           |
-| The packet           | `LandingPacket` | Peel the stickers off today's Guess the Hero for its clues. Naming whoever it is happens in the game, which carries on from there |
-| Who's with you?      | `LandingYou`    | Type a name and choose a hero. Your favourite is already chosen                                                                  |
+| Part              | Component       | What it is                                                                                                                        |
+| ----------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| The story         | `Story`         | One stage that stays put for a little over eight screens of scrolling. See below                                                  |
+| The names         | `Ribbon`        | Going by, the one flat strip of orange                                                                                            |
+| Your turn         | `Connections`   | The connected scene again, for anybody: type a name, or tap somebody round whoever is in the middle, and keep going               |
+| More than a wiki  | `Pitch`         | One sentence that lights up word by word as you read it                                                                           |
+| The fight         | `LandingFight`  | Settle one, your favourite's first. It is the Arena's `FightStage`, and the vote counts. Silent until somebody picks              |
+| Five against five | `Rally`         | Two teams come together, and "Play" is the team battle                                                                            |
+| The packet        | `LandingPacket` | Peel the stickers off today's Guess the Hero for its clues. Naming whoever it is happens in the game, which carries on from there |
+| Who's with you?   | `LandingYou`    | Type a name and choose a hero. Your favourite is already chosen                                                                   |
 
 All of them are in `src/components/landing/`, and what is in them is in `src/lib/landing/`.
 `CHARACTERS` was taken from the database on 22 December 2026 and rounded down: take it again
@@ -82,7 +82,7 @@ bottom, and whoever a scene is about has a light behind them in their own colour
 ## Everyone
 
 The wall he turns out to be on is one picture, `public/landing/everyone.avif`, of small copies of
-the paintings, with who is where in `everyone.json`. After changing who is on it:
+the paintings, with who is where in `everyone.json`. After changing who may be on it, in `scripts/landing/who.json`:
 
 ```sh
 node scripts/landing/build-everyone.mjs

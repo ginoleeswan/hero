@@ -17,7 +17,8 @@ const ORDER = ['Star Wars', 'Marvel', 'Anime', 'DC', 'Games', 'Cartoons'];
 const MIDDLE = '208';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url)));
-const wall = read('src/lib/landing/wall.json');
+/** Who may stand in it, by universe. The first twelve of each with a painting to cut are used. */
+const wall = read('scripts/landing/who.json');
 const held = read('src/lib/landing/held.json');
 const faces = read('src/lib/debate/faces.json');
 const copy = (id) =>
