@@ -179,7 +179,9 @@ const config: ExpoConfig = {
     // command center, and the native twin of every `.web.tsx` screen all
     // shipped to every visitor. Native stays eager (`default` is unset): a
     // device bundle is local, so splitting it buys nothing.
-    ['expo-router', { asyncRoutes: { web: true } }],
+    // Only in production: split, the dev server leaves some routes out of the bundle
+    // and every page is "Requiring unknown module".
+    ['expo-router', { asyncRoutes: { web: 'production' } }],
     'expo-image',
     'expo-status-bar',
     'expo-web-browser',
