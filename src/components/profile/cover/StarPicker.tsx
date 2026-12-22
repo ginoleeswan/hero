@@ -82,7 +82,14 @@ export function StarPicker({
   const [text, setText] = useState('');
   const query = useDebouncedValue(text, 200);
   return (
-    <Sheet visible={visible} onClose={onClose} tone="ink" avoidKeyboard label="Who’s your hero?">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      tone="ink"
+      avoidKeyboard
+      closer
+      label="Who’s your hero?"
+    >
       <Text style={styles.title}>Who’s your hero?</Text>
       <View style={styles.field}>
         <Ionicons name="search" size={18} color={INK_TEXT.muted} />
@@ -105,15 +112,15 @@ export function StarPicker({
 const styles = StyleSheet.create({
   title: {
     paddingHorizontal: PAD,
-    paddingTop: 6,
     fontFamily: 'Flame-Regular',
-    fontSize: 23,
-    lineHeight: 32,
+    fontSize: 30,
+    lineHeight: 38,
     color: INK_TEXT.primary,
+    textAlign: 'center',
   },
   field: {
     marginHorizontal: PAD,
-    marginTop: 12,
+    marginTop: 18,
     height: 48,
     paddingHorizontal: 16,
     borderRadius: 999,
@@ -131,7 +138,8 @@ const styles = StyleSheet.create({
     color: INK_TEXT.primary,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  results: { height: 420, marginTop: 14 },
+  // Gives way to a keyboard.
+  results: { height: 440, flexShrink: 1, marginTop: 18 },
   wait: { marginTop: 80 },
   grid: { paddingHorizontal: PAD, paddingBottom: 12, rowGap: 14 },
   line: { gap: GAP },

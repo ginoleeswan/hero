@@ -24,7 +24,7 @@ export function Characters({
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const { favourites, askToUnsave } = page;
+  const { favourites, unsave } = page;
   const rows = useMemo(() => galleryRows(favourites.length + 1, wide), [favourites.length, wide]);
   if (page.loading || favourites.length === 0) return null;
   const starts = rows.map((_, i) => rows.slice(0, i).reduce((n, r) => n + r.length, 0));
@@ -50,7 +50,7 @@ export function Characters({
                 if (hero) {
                   const open = () =>
                     router.push({ pathname: '/character/[id]', params: { id: hero.id } });
-                  const remove = () => askToUnsave(hero);
+                  const remove = () => unsave(hero);
                   return (
                     <PortraitPanel
                       key={hero.id}

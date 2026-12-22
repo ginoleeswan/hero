@@ -1,11 +1,59 @@
+// One badge, up close: stuck on in the light if it is yours, and if it is not, how far round
+// you are and the way to get the rest of it.
 import { useState } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
-import { Text } from './Text';
-import { Ionicons } from '@expo/vector-icons';
-import { Sheet } from './Sheet';
-import { BadgeSticker } from '../profile/BadgeStickers';
-import { COLORS, PAPER_TEXT, ACCENT_INK } from '../../constants/colors';
+import { Platform, StyleSheet, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
+import { COLORS } from '../../constants/colors';
 import type { Badge } from '../../lib/profile/badges';
+import { openKofi } from '../../lib/support/kofi';
+import { slapStyle } from '../game/packet/slap';
+import { BadgeSticker } from '../profile/BadgeStickers';
+import { Sheet } from './Sheet';
+import { SheetActions, SheetButton, SheetLight, SheetWords } from './SheetParts';
+import { Text } from './Text';
+
+const ART = 168;
+const RING = 188;
+const THICK = 6;
+const ROUND = Math.PI * (RING - THICK);
+
+/** What gets you nearer to each of them. The rest only take time. */
+const WAYS: Record<string, { label: string; to: Href } | undefined> = {
+  curator: { label: 'Find characters', to: '/search' },
+  archivist: { label: 'Find characters', to: '/search' },
+  loyalist: { label: 'Find characters', to: '/search' },
+  oracle: { label: 'Call a fight', to: '/versus' },
+  'on-fire': { label: 'Call a fight', to: '/versus' },
+};
+
+function Progress({ share }: { share: number }) {
+  return (
+    <Svg width={RING} height={RING} style={styles.ring}>
+      <Circle
+        cx={RING / 2}
+        cy={RING / 2}
+        r={(RING - THICK) / 2}
+        stroke="rgba(245,235,220,0.14)"
+        strokeWidth={THICK}
+        fill="none"
+      />
+      {share > 0 ? (
+        <Circle
+          cx={RING / 2}
+          cy={RING / 2}
+          r={(RING - THICK) / 2}
+          stroke={COLORS.orange}
+          strokeWidth={THICK}
+          strokeLinecap="round"
+          strokeDasharray={`${ROUND * share} ${ROUND}`}
+          fill="none"
+        />
+      ) : null}
+    </Svg>
+  );
+}
 
 interface Props {
   badge: Badge | null;
@@ -13,121 +61,80 @@ interface Props {
 }
 
 export function BadgeDetailModal({ badge, onClose }: Props) {
-  const visible = !!badge;
-
+  const router = useRouter();
+  const still = useReducedMotion();
   // Keep last badge during the close animation so content doesn't blank out.
   const [shown, setShown] = useState<Badge | null>(badge);
   if (badge && badge !== shown) setShown(badge);
   const b = badge ?? shown;
+  if (!b) return null;
 
-  const progressPct =
-    b?.progress && !b.earned
-      ? Math.min(100, Math.round((b.progress.current / b.progress.target) * 100))
-      : null;
+  const { progress, earned } = b;
+  const done = progress ? Math.min(progress.current, progress.target) : 0;
+  const way = earned ? undefined : WAYS[b.id];
+  const go = () => {
+    onClose();
+    if (b.id === 'supporter') openKofi();
+    else if (way) router.push(way.to);
+  };
+  const act = b.id === 'supporter' && !earned ? 'Buy a coffee' : way?.label;
 
   return (
-    <Sheet visible={visible} onClose={onClose} label="Badge detail" style={styles.body}>
-      {b ? (
-        <View style={styles.art}>
-          <BadgeSticker badge={b} size={132} />
-        </View>
-      ) : null}
-
-      <Text style={styles.label}>{b?.label}</Text>
-      <Text style={styles.description}>{b?.description}</Text>
-
-      {b?.earned ? (
-        <View style={styles.earnedPill}>
-          <Ionicons name="checkmark-circle" size={15} color={COLORS.green} />
-          <Text style={styles.earnedText}>Earned</Text>
-        </View>
-      ) : progressPct !== null ? (
-        <View style={styles.progressWrap}>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
-          </View>
-          <Text style={styles.progressText}>
-            {Math.min(b!.progress!.current, b!.progress!.target)} / {b!.progress!.target}
-          </Text>
-        </View>
-      ) : (
-        <View style={styles.lockedPill}>
-          <Ionicons name="lock-closed" size={13} color={COLORS.grey} />
-          <Text style={styles.lockedText}>Locked</Text>
-        </View>
-      )}
-
-      <Pressable
-        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-        onPress={onClose}
-      >
-        <Text style={styles.buttonText}>Done</Text>
-      </Pressable>
+    <Sheet
+      visible={!!badge}
+      onClose={onClose}
+      tone="ink"
+      label={b.label}
+      style={styles.body}
+      behind={earned ? <SheetLight id="badge-light" down={132} /> : null}
+    >
+      <View style={styles.art}>
+        {earned || !progress ? null : <Progress share={done / progress.target} />}
+        <Animated.View style={still || !earned ? null : slapStyle(120)}>
+          {earned ? (
+            <BadgeSticker badge={b} size={ART} />
+          ) : (
+            <View style={styles.unlit}>
+              <BadgeSticker badge={{ ...b, earned: true }} size={progress ? 116 : ART} />
+            </View>
+          )}
+        </Animated.View>
+      </View>
+      <SheetWords title={b.label} line={b.description} />
+      <Text style={[styles.state, earned && styles.yours]}>
+        {earned ? 'You have this one' : progress ? `${done} of ${progress.target}` : 'Not yet'}
+      </Text>
+      <SheetActions>
+        <SheetButton kind="quiet" label="Close" onPress={onClose} />
+        {act ? <SheetButton label={act} onPress={go} /> : null}
+      </SheetActions>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 24, alignItems: 'center' },
-  art: { marginTop: 4, marginBottom: 14 },
-  label: {
-    fontFamily: 'Flame-Regular',
-    fontSize: 24,
-    color: COLORS.navy,
-    marginBottom: 8,
+  body: { paddingHorizontal: 24 },
+  art: {
+    height: RING,
+    marginTop: 8,
+    marginBottom: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // From the top, and round the way a clock goes.
+  ring: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
+  unlit: Platform.select({
+    web: { opacity: 0.6, filter: 'grayscale(1) brightness(0.72)' } as object,
+    default: { opacity: 0.35 },
+  }),
+  state: {
+    marginTop: 12,
+    marginBottom: -4,
+    fontFamily: 'Nunito_800ExtraBold',
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(245,235,220,0.72)',
     textAlign: 'center',
   },
-  description: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    color: PAPER_TEXT.faint,
-    textAlign: 'center',
-    lineHeight: 21,
-    marginBottom: 20,
-  },
-  earnedPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(99,169,54,0.14)',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    marginBottom: 24,
-  },
-  earnedText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: ACCENT_INK.green },
-  lockedPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#e8ddd0',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    marginBottom: 24,
-  },
-  lockedText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: PAPER_TEXT.faint },
-  progressWrap: { alignSelf: 'stretch', marginBottom: 24, gap: 8 },
-  progressTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#e8ddd0',
-    overflow: 'hidden',
-  },
-  progressFill: { height: '100%', borderRadius: 4, backgroundColor: COLORS.orange },
-  progressText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 12,
-    color: PAPER_TEXT.faint,
-    textAlign: 'center',
-  },
-  button: {
-    alignSelf: 'stretch',
-    backgroundColor: COLORS.navy,
-    borderRadius: 12,
-    paddingVertical: 15,
-    alignItems: 'center',
-  },
-  buttonPressed: { opacity: 0.85 },
-  buttonText: { fontFamily: 'Nunito_700Bold', color: COLORS.beige, fontSize: 16 },
+  yours: { color: '#f08a4b' },
 });

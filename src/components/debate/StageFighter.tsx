@@ -39,7 +39,13 @@ const ROOM = 24;
 const BACK = 0.3;
 
 /** Gone by the edges, or by the edge behind them, from a little way in. */
-function Melted({ from, children }: { from: 'round' | 'left' | 'right'; children: ReactNode }) {
+export function Melted({
+  from,
+  children,
+}: {
+  from: 'round' | 'left' | 'right';
+  children: ReactNode;
+}) {
   if (isWeb) {
     const mask =
       from === 'round'

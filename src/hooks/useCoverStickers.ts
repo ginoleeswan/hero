@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
 import { stickersIn } from '../lib/game/album';
-import { heroForDate, loadPackets, packetToday, type PacketHero } from '../lib/game/packets';
+import { heroForDate, loadPackets } from '../lib/game/packets';
 import type { Finish } from '../lib/game/packetRules';
 import { parsePlacements, place, type Placements } from '../lib/profile/cover';
 import { loadAlbum } from './useDailyPacket';
@@ -23,9 +23,6 @@ export interface Cover {
   /** Every sticker in the album, including any there is no room for here. */
   total: number;
   placed: Placements;
-  /** Today's packet, and whether it is still sealed. */
-  today: PacketHero | null;
-  sealed: boolean;
 }
 
 export function useCoverStickers() {
@@ -40,7 +37,6 @@ export function useCoverStickers() {
         AsyncStorage.getItem(COVER_KEY).catch(() => null),
       ]).then(([packets, album, raw]) => {
         if (!alive) return;
-        const today = packetToday();
         const seen = new Set<string>();
         const stickers: CoverSticker[] = [];
         for (const date of Object.keys(album).sort().reverse()) {
@@ -54,8 +50,6 @@ export function useCoverStickers() {
           stickers,
           total: stickersIn(album),
           placed: parsePlacements(raw),
-          today: packets && heroForDate(packets, today),
-          sealed: !album[today],
         });
       });
       return () => {

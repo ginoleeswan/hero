@@ -1,8 +1,6 @@
 // Everything the profile page knows and can do, on every platform. The screens in
 // app/(tabs)/profile only decide what it scrolls in.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'expo-router';
-import type { Ionicons } from '@expo/vector-icons';
 import type { ConfirmRequest } from '../components/ui/ConfirmSheet';
 import { useToast } from '../components/ui/Toast';
 import { addFavourite, removeFavourite, type FavouriteHero } from '../lib/db/favourites';
@@ -26,17 +24,7 @@ import { useUniverseShareImage } from './useUniverseShareImage';
 const username = (email: string) => email.split('@')[0] ?? email;
 const NOBODY: FavouriteHero[] = [];
 
-/** Something worth doing with a new profile. */
-interface NextStep {
-  id: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  done: boolean;
-  onPress: () => void;
-}
-
 export function useProfilePage() {
-  const router = useRouter();
   const { user } = useAuth();
   const me = useProfile(user?.id);
   const { profile } = me;
@@ -122,7 +110,7 @@ export function useProfilePage() {
     void nudge.requestNudge('share');
   };
 
-  // The name they put on a cover before they had an account goes on this one, once, if
+  // The name they gave before they had an account goes on this one, once, if
   // it has none of its own.
   const { name: given, forget } = useKeptName();
   const { updateDisplayName, unnamed } = me;
@@ -134,24 +122,24 @@ export function useProfilePage() {
   }, [given, forget, unnamed, updateDisplayName]);
 
   const rename = async (next: string) => {
-    await me.updateDisplayName(next);
-    showToast('Display name updated');
+    const saved = await me.updateDisplayName(next);
+    if (saved) showToast('Name changed');
   };
 
-  const removePhoto = () => {
-    if (!profile?.avatar_url) return;
-    setConfirming({
-      title: 'Profile photo',
-      message: 'Remove your profile photo?',
-      confirmLabel: 'Remove photo',
-      onConfirm: () => void me.removeAvatar(),
-    });
-  };
+  const { error } = me;
+  useEffect(() => {
+    if (error) showToast(error);
+  }, [error, showToast]);
+
+  const [photoOpen, setPhotoOpen] = useState(false);
+  /** With no photo there is nothing to ask: straight to choosing one. */
+  const changePhoto = () =>
+    profile?.avatar_url ? setPhotoOpen(true) : void me.pickAndUploadAvatar();
 
   const refreshExplore = (id: string) =>
     void queryClient.invalidateQueries({ queryKey: exploreKeys.favourites(id) });
   const { star } = cover;
-  /** Whoever is on the cover, if they could be saved and have not been. */
+  /** Whoever is with them, if they could be saved and have not been. */
   const unsaved =
     user && star && !loading && !favourites.some((h) => h.id === star.id) ? star : null;
   // One heart tapped on and off quickly is two requests. The second waits for the
@@ -162,7 +150,7 @@ export function useProfilePage() {
     lastWrite.current = next.catch(() => {});
     return next;
   };
-  const save = (who: Star) => {
+  const save = (who: Star, at = 0) => {
     if (!user) return;
     const hero: FavouriteHero = {
       id: who.id,
@@ -170,7 +158,9 @@ export function useProfilePage() {
       image_url: who.image_url ?? null,
       portrait_url: who.portrait_url ?? null,
     };
-    setFavourites((all) => (all.some((h) => h.id === hero.id) ? all : [hero, ...all]));
+    setFavourites((all) =>
+      all.some((h) => h.id === hero.id) ? all : [...all.slice(0, at), hero, ...all.slice(at)],
+    );
     showToast(`Saved ${hero.name}`);
     inTurn(() => addFavourite(user.id, hero.id))
       .then(() => refreshExplore(user.id))
@@ -186,8 +176,10 @@ export function useProfilePage() {
 
   const unsave = (hero: FavouriteHero) => {
     if (!user) return;
+    const at = favourites.findIndex((h) => h.id === hero.id);
     setFavourites((all) => all.filter((h) => h.id !== hero.id));
-    showToast(`Removed ${hero.name}`);
+    // Undone where they were. Being asked first, every time, is worse than either.
+    showToast(`Removed ${hero.name}`, { label: 'Undo', run: () => save(hero, at) });
     inTurn(() => removeFavourite(user.id, hero.id))
       .then(() => refreshExplore(user.id))
       .catch(() => {
@@ -196,13 +188,6 @@ export function useProfilePage() {
         showToast(`Couldn't remove ${hero.name}. Try again.`);
       });
   };
-  const askToUnsave = (hero: FavouriteHero) =>
-    setConfirming({
-      title: hero.name,
-      message: `Take ${hero.name} out of your characters?`,
-      confirmLabel: 'Remove',
-      onConfirm: () => unsave(hero),
-    });
 
   // Somebody who had nobody when they got here is shown some. They stay for the visit,
   // so that saving one does not move the rest from under a thumb.
@@ -228,66 +213,36 @@ export function useProfilePage() {
         .catch(() => {});
     };
     setConfirming({
-      title: 'Delete take',
-      message: 'Delete this take? This cannot be undone.',
+      title: 'Delete this take?',
+      message: 'This cannot be undone.',
       confirmLabel: 'Delete',
+      cancelLabel: 'Keep it',
       onConfirm: confirm,
     });
   };
-
-  // Not until it is known what has been done, or it is offered and then taken away.
-  const steps: NextStep[] =
-    !signedIn || loading || me.loading || !settled
-      ? []
-      : [
-          {
-            id: 'favourite',
-            icon: 'heart-outline',
-            label: unsaved ? `Save ${unsaved.name}` : 'Save your first character',
-            done: favourites.length > 0,
-            onPress: unsaved ? saveStar : () => router.push('/explore'),
-          },
-          {
-            id: 'vote',
-            icon: 'flash-outline',
-            label: 'Call a fight in the Arena',
-            done: votes > 0,
-            onPress: () => router.push('/versus'),
-          },
-          {
-            id: 'avatar',
-            icon: 'camera-outline',
-            label: 'Add a profile photo',
-            done: !!profile?.avatar_url,
-            onPress: () => void me.pickAndUploadAvatar(),
-          },
-          {
-            id: 'name',
-            icon: 'create-outline',
-            label: 'Choose the name on your cover',
-            done: !!profile?.display_name,
-            onPress: () => setEditingName(true),
-          },
-        ];
 
   const { refetch } = data;
   const refresh = useCallback(
     () => (signedIn ? refetch() : Promise.resolve()),
     [signedIn, refetch],
   );
-  const title = signedIn ? name : (star?.name ?? 'Who’s your hero?');
+  // Somebody without an account has nobody's name to read but the one they have picked.
+  const guest = given.trim() || (star ? `You and ${star.name}` : 'Who’s with you?');
+  const title = signedIn ? name : guest;
 
   return {
     signedIn,
     name,
-    /** The big words on the cover. */
+    /** The big words at the top. */
     title: signedIn && me.loading ? ' ' : title,
     joined,
     avatar: profile?.avatar_url ?? null,
     avatarUploading: me.avatarUploading,
-    uploadError: me.error,
     pickAvatar: me.pickAndUploadAvatar,
-    removePhoto,
+    removePhoto: me.removeAvatar,
+    changePhoto,
+    photoOpen,
+    setPhotoOpen,
     supporter: profile?.is_supporter ?? false,
     cover,
     unsaved,
@@ -298,7 +253,7 @@ export function useProfilePage() {
     settled: !signedIn || settled,
     loading,
     favourites,
-    askToUnsave,
+    unsave,
     /** Offered to somebody who has not saved anybody. */
     offered: signedIn && hadNobody ? FAMOUS_STARS : [],
     toggleSaved: (who: Star) => {
@@ -318,7 +273,6 @@ export function useProfilePage() {
     takes: user ? takes : [],
     removeTake,
     contributions: user ? contributions : [],
-    steps,
     share: { run: shareUniverse, busy: share.busy, card: share.hiddenCard },
     editingName,
     setEditingName,

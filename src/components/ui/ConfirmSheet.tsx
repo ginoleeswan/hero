@@ -5,17 +5,19 @@
 // it never runs. Native screens keep the system alert; web screens hold a
 // `ConfirmRequest | null` and render this.
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import { Text } from './Text';
+import { StyleSheet } from 'react-native';
 import { Sheet } from './Sheet';
-import { COLORS, PAPER_TEXT } from '../../constants/colors';
-import { BODY, DISPLAY, LABEL, RADIUS } from '../../design';
+import { SheetActions, SheetButton, SheetWords } from './SheetParts';
 
 export interface ConfirmRequest {
+  /** The question itself: "Remove Storm?" */
   title: string;
+  /** What happens then. */
   message: string;
   /** The verb on the button: "Delete", not "OK". */
   confirmLabel: string;
+  /** The other one. Says what stays: "Keep her", if there is something to keep. */
+  cancelLabel?: string;
   onConfirm: () => void;
 }
 
@@ -38,49 +40,14 @@ export function ConfirmSheet({ request, onClose }: Props) {
   };
 
   return (
-    <Sheet visible={!!request} onClose={onClose} label={r?.title} style={styles.body}>
-      <Text style={styles.title}>{r?.title}</Text>
-      <Text style={styles.message}>{r?.message}</Text>
-      <Pressable
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.button, styles.danger, pressed && styles.pressed]}
-        onPress={confirm}
-      >
-        <Text style={styles.dangerText}>{r?.confirmLabel}</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-        onPress={onClose}
-      >
-        <Text style={styles.cancelText}>Cancel</Text>
-      </Pressable>
+    <Sheet visible={!!request} onClose={onClose} tone="ink" label={r?.title} style={styles.body}>
+      <SheetWords title={r?.title} line={r?.message} />
+      <SheetActions>
+        <SheetButton kind="quiet" label={r?.cancelLabel ?? 'Cancel'} onPress={onClose} />
+        <SheetButton kind="danger" label={r?.confirmLabel} onPress={confirm} />
+      </SheetActions>
     </Sheet>
   );
 }
 
-const styles = StyleSheet.create({
-  body: { paddingHorizontal: 24, alignItems: 'center' },
-  title: {
-    ...DISPLAY.sm,
-    color: COLORS.navy,
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  message: {
-    ...BODY.md,
-    color: PAPER_TEXT.muted,
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  button: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
-  },
-  danger: { backgroundColor: COLORS.red },
-  pressed: { opacity: 0.85 },
-  dangerText: { ...LABEL.lg, color: 'white' },
-  cancelText: { ...LABEL.lg, color: COLORS.navy },
-});
+const styles = StyleSheet.create({ body: { paddingHorizontal: 24 } });

@@ -1,9 +1,17 @@
-import { useState, useRef, useEffect } from 'react';
-import { View, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
-import { Text, TextInput } from './Text';
-import { Ionicons } from '@expo/vector-icons';
+// Your name, changed at the size it is read at.
+import { useEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { COLORS, INK_TEXT } from '../../constants/colors';
+import { FLAME_LINE, fitLine } from '../../lib/game/fit';
 import { Sheet } from './Sheet';
-import { COLORS, PAPER_TEXT } from '../../constants/colors';
+import { SheetActions, SheetButton, SheetWords } from './SheetParts';
+import { Text, TextInput } from './Text';
+
+const MOST = 40;
+/** How much is left is only worth saying when it is nearly gone. */
+const NEARLY = 10;
+const PAD = 24;
+const LARGEST = 46;
 
 interface Props {
   visible: boolean;
@@ -14,137 +22,103 @@ interface Props {
 
 export function EditDisplayNameModal({ visible, currentName, onClose, onSubmit }: Props) {
   const [value, setValue] = useState(currentName);
-  const [loading, setLoading] = useState(false);
-  const inputRef = useRef<TextInput>(null);
-  // Seed the field with the current name and focus it when the sheet opens. The
-  // reset is paired with the focus timer, so it stays an effect (fires on the
-  // open transition, not every render).
+  const [saving, setSaving] = useState(false);
+  const [room, setRoom] = useState(0);
+  const field = useRef<TextInput>(null);
+  // What it was, each time it opens, and ready to type in.
   useEffect(() => {
-    if (visible) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setValue(currentName);
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
+    if (!visible) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- paired with the focus below: once each time it opens, and not on every render
+    setValue(currentName);
+    const soon = setTimeout(() => field.current?.focus(), 100);
+    return () => clearTimeout(soon);
   }, [visible, currentName]);
 
-  const handleClose = () => {
-    setValue(currentName);
-    onClose();
-  };
-
-  const handleSubmit = async () => {
-    const trimmed = value.trim();
-    if (!trimmed) {
-      onClose();
-      return;
+  const name = value.trim();
+  const save = async () => {
+    if (!name || saving) return;
+    if (name !== currentName) {
+      setSaving(true);
+      await onSubmit(name);
+      setSaving(false);
     }
-    setLoading(true);
-    await onSubmit(trimmed);
-    setLoading(false);
     onClose();
   };
+  // A browser on a phone zooms in on anything smaller than 16.
+  const size = room
+    ? Math.max(18, Math.floor(fitLine(value || 'Your name', room - 8, LARGEST)))
+    : 0;
+  const left = MOST - value.length;
 
   return (
     <Sheet
       visible={visible}
-      onClose={handleClose}
+      onClose={onClose}
+      tone="ink"
       avoidKeyboard
-      label="Edit display name"
+      closer
+      label="Change your name"
       style={styles.body}
     >
-      <View style={styles.header}>
-        <Text style={styles.title}>Edit display name</Text>
-        <Pressable
-          onPress={handleClose}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-        >
-          <Ionicons name="close" size={22} color={COLORS.navy} />
-        </Pressable>
-      </View>
-
-      <Text style={styles.label}>Display name</Text>
-      <View style={styles.inputRow}>
-        <TextInput
-          ref={inputRef}
-          style={styles.input}
-          value={value}
-          onChangeText={setValue}
-          autoCapitalize="words"
-          maxLength={40}
-          returnKeyType="done"
-          onSubmitEditing={handleSubmit}
-          placeholderTextColor={PAPER_TEXT.placeholder}
-          placeholder="Your name"
-        />
-      </View>
-      <Text style={styles.charCount}>{value.length}/40</Text>
-
-      <Pressable
-        style={({ pressed }) => [styles.button, (pressed || loading) && styles.buttonPressed]}
-        onPress={handleSubmit}
-        disabled={loading || !value.trim()}
+      <SheetWords title="What’s your name?" />
+      <View
+        // The web sets every field at 16 or at the size of whatever it is in, whichever is more.
+        style={[styles.line, Platform.OS === 'web' && ({ fontSize: size } as object)]}
+        onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
       >
-        {loading ? (
-          <ActivityIndicator color="white" />
-        ) : (
-          <Text style={styles.buttonText}>Save</Text>
-        )}
-      </Pressable>
+        {size ? (
+          <TextInput
+            ref={field}
+            style={[styles.input, { fontSize: size, lineHeight: Math.ceil(size * FLAME_LINE) }]}
+            value={value}
+            onChangeText={setValue}
+            autoCapitalize="words"
+            autoCorrect={false}
+            maxLength={MOST}
+            maxFontSizeMultiplier={1}
+            returnKeyType="done"
+            onSubmitEditing={() => void save()}
+            placeholder="Your name"
+            placeholderTextColor={INK_TEXT.placeholder}
+            selectionColor={COLORS.orange}
+            accessibilityLabel="Your name"
+          />
+        ) : null}
+      </View>
+      <Text style={styles.left}>{left <= NEARLY ? `${left} left` : ' '}</Text>
+      <SheetActions>
+        <SheetButton label="Save" onPress={() => void save()} busy={saving} disabled={!name} />
+      </SheetActions>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 22 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-  },
-  title: { fontFamily: 'Flame-Regular', fontSize: 22, color: COLORS.navy },
-  label: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 11,
-    color: PAPER_TEXT.faint,
-    marginBottom: 6,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  inputRow: {
-    backgroundColor: 'white',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e0d6ca',
-    marginBottom: 4,
+  body: { paddingHorizontal: PAD },
+  line: {
+    height: 76,
+    marginTop: 14,
+    justifyContent: 'center',
+    borderBottomWidth: 3,
+    borderBottomColor: COLORS.orange,
   },
   input: {
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 15,
-    color: COLORS.navy,
+    height: 72,
+    padding: 0,
+    fontFamily: 'Flame-Regular',
+    color: COLORS.beige,
+    textAlign: 'center',
+    ...(Platform.OS === 'web'
+      ? ({ outlineStyle: 'none', caretColor: COLORS.orange } as object)
+      : null),
   },
-  charCount: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 11,
-    color: PAPER_TEXT.faint,
-    textAlign: 'right',
-    marginBottom: 20,
+  left: {
+    marginTop: 8,
+    marginBottom: -12,
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 13,
+    lineHeight: 18,
+    color: INK_TEXT.muted,
+    textAlign: 'center',
   },
-  button: {
-    backgroundColor: COLORS.orange,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    shadowColor: COLORS.orange,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  buttonPressed: { opacity: 0.85 },
-  buttonText: { fontFamily: 'Nunito_700Bold', color: 'white', fontSize: 16 },
 });

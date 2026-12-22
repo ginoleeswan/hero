@@ -8,7 +8,7 @@ import type { CoverStar } from '../../hooks/useCoverStar';
 import { useKeptName } from '../../hooks/useKeptName';
 import { FLAME_LINE, fitLine } from '../../lib/game/fit';
 import { FAMOUS_STARS } from '../../lib/profile/star';
-import { LineUp } from '../profile/cover/ProfileCover';
+import { LineUp } from '../profile/cover/LineUp';
 import { Text } from '../ui/Text';
 import { CallButton } from './CallButton';
 import { INK } from './light';

@@ -352,10 +352,10 @@ export default function WebSettingsScreen() {
             tone="danger"
             onPress={() =>
               setConfirming({
-                title: 'Delete Account',
-                message:
-                  'This will permanently delete your account and all your data. This action cannot be undone.',
-                confirmLabel: 'Delete Account',
+                title: 'Delete your account?',
+                message: 'Your account and everything in it go for good. This cannot be undone.',
+                confirmLabel: 'Delete it',
+                cancelLabel: 'Keep it',
                 onConfirm: () => void handleDeleteAccount(),
               })
             }
@@ -420,7 +420,7 @@ export default function WebSettingsScreen() {
         onClose={() => setShowChangePassword(false)}
         onSubmit={handleChangePassword}
       />
-      <Toast message={toast.message} visible={toast.visible} />
+      <Toast {...toast} />
     </View>
   );
 }

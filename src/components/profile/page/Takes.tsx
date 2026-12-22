@@ -88,20 +88,44 @@ const Take = memo(function Take({
   );
 });
 
+/** How many you have called, and how often you were with everybody else. */
+function Record({ total, agreePct }: { total: number; agreePct: number }) {
+  const parts = [
+    { n: agreePct, says: 'with the crowd', color: COLORS.orange },
+    { n: 100 - agreePct, says: 'against it', color: COLORS.navy },
+  ].filter((p) => p.n > 0);
+  return (
+    <PaperCard style={styles.record}>
+      <View style={styles.called}>
+        <Text style={styles.total}>{total}</Text>
+        <Text style={styles.small}>{total === 1 ? 'fight called' : 'fights called'}</Text>
+      </View>
+      <View style={styles.split}>
+        <View style={styles.bar} aria-hidden>
+          {parts.map((p) => (
+            <View key={p.says} style={[styles.part, { flex: p.n, backgroundColor: p.color }]} />
+          ))}
+        </View>
+        <View style={styles.sides}>
+          {parts.map((p) => (
+            <Text key={p.says} style={styles.small}>
+              <Text style={styles.share}>{p.n}%</Text> {p.says}
+            </Text>
+          ))}
+        </View>
+      </View>
+    </PaperCard>
+  );
+}
+
 export function Takes({ page, wide }: { page: ProfilePageModel; wide: boolean }) {
   const router = useRouter();
   const { battle, takes, removeTake } = page;
   if (takes.length === 0 && !battle?.total) return null;
-  const line = battle?.total
-    ? `${battle.total} ${battle.total === 1 ? 'fight' : 'fights'} called. The crowd agreed with you ${battle.agreePct}% of the time.`
-    : undefined;
   return (
-    <Section
-      title={takes.length > 0 ? 'Your takes' : 'Your fights'}
-      line={line}
-      action={{ label: 'Arena', onPress: () => router.push('/versus') }}
-    >
+    <Section title="Your fights" action={{ label: 'Arena', onPress: () => router.push('/versus') }}>
       <View style={[styles.list, wide && styles.pairs]}>
+        {battle?.total ? <Record total={battle.total} agreePct={battle.agreePct} /> : null}
         {takes.map((t) => (
           <View key={t.id} style={wide ? styles.half : null}>
             <Take take={t} onDelete={removeTake} />
@@ -116,6 +140,14 @@ const styles = StyleSheet.create({
   list: { gap: 12 },
   pairs: { flexDirection: 'row', flexWrap: 'wrap' },
   half: { flexBasis: '48%', flexGrow: 1 },
+  record: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 22 },
+  called: { alignItems: 'center' },
+  total: { fontFamily: 'Flame-Regular', fontSize: 38, lineHeight: 47, color: PAPER_TEXT.primary },
+  split: { flex: 1, minWidth: 0, gap: 10 },
+  bar: { flexDirection: 'row', gap: 4 },
+  part: { height: 10, borderRadius: 999 },
+  sides: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
+  share: { fontFamily: 'Nunito_800ExtraBold', color: PAPER_TEXT.primary },
   take: { gap: 14 },
   dim: { opacity: 0.75 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },

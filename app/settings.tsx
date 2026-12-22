@@ -444,7 +444,7 @@ export default function SettingsScreen() {
         onClose={() => setShowChangePassword(false)}
         onSubmit={handleChangePassword}
       />
-      <Toast message={toast.message} visible={toast.visible} />
+      <Toast {...toast} />
     </View>
   );
 }
