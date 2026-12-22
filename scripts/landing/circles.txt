@@ -1,0 +1,518 @@
+# Who really matters to each of them, the way a fan would say it. One line each:
+#
+#   Name: with them | against them ~ others like them
+#
+# up to three on each side, and up to six others like them for somebody who works alone.
+# A word after = is what they are to the one in the middle, or did to them: "Killed him" is
+# never the other way round. Without one they are simply on
+# that side. Only people who have a painting can be here, and build-circles.mjs says so when
+# somebody has not. For two of the same name, add the publisher: Pluto@Marvel.
+
+# Marvel
+Captain America: Winter Soldier=Best friend, Sam Wilson=Partner, Peggy Carter=First love | Red Skull=Archenemy, Arnim Zola, Crossbones
+Hulk: She-Hulk=Cousin, Betty Ross=Great love, Thor=Friend and rival | Abomination=Archenemy, Leader, Thunderbolt Ross=Hunts him
+Iron Man: Pepper Potts=Great love, War Machine=Best friend, Jarvis=Butler | Mandarin=Archenemy, Iron Monger, Ultron
+Spider-Man: Mary Jane=Great love, Aunt May=Aunt, Gwen Stacy=First love | Green Goblin=Archenemy, Doctor Octopus, Venom
+Black Widow: Hawkeye=Best friend, Yelena Belova=Sister, Nick Fury=Boss | Taskmaster, Crossbones
+Black Panther: Shuri=Sister, Okoye=General, Storm=Ex-wife | Klaw=Archenemy, Namor=Rival king, Doctor Doom
+Doctor Strange: Wong=Right hand, Ancient One=Teacher, Scarlet Witch | Dormammu=Archenemy, Baron Mordo=Old rival, Mephisto
+Hawkeye: Black Widow=Best friend, Kate Bishop=Student, Mockingbird=Ex-wife | Bullseye, Taskmaster, Crossbones
+Professor X: Cyclops=First student, Jean Grey=Student, Moira MacTaggert=Old love | Magneto=Old friend, Juggernaut=Stepbrother, Apocalypse
+Thanos: Nebula=Adopted daughter, Gamora=Adopted daughter, Ronan | Adam Warlock=Nemesis, Drax the Destroyer, Silver Surfer
+Deadpool: Cable=Partner, Colossus=Friend, Negasonic Teenage Warhead=Teammate | Taskmaster, Juggernaut, Sabretooth
+Magneto: Scarlet Witch=Daughter, Quicksilver=Son, Mystique | Professor X=Old friend, Cyclops, Red Skull
+Star-Lord: Gamora=Great love, Rocket Raccoon=Teammate, Yondu=Raised him | Thanos, Ronan, High Evolutionary
+Storm: Black Panther=Ex-husband, Jean Grey=Best friend, Professor X=Teacher | Magneto, Apocalypse, Juggernaut
+Thor: Loki=Brother, Odin=Father, Jane Foster=Great love | Hela, Thanos, Abomination
+Loki: Thor=Brother, Odin=Adoptive father, Frigga=Adoptive mother | Sif, Heimdall, Hulk=Smashed him
+Venom: Flash Thompson=Another host, Toxin | Spider-Man=Archenemy, Carnage=Offspring, Green Goblin
+Groot: Rocket Raccoon=Best friend, Star-Lord=Teammate, Mantis=Teammate | Thanos, Ronan, High Evolutionary
+Mister Fantastic: Invisible Woman=Wife, Thing=Best friend, Human Torch=Brother-in-law | Doctor Doom=Archenemy, Galactus, Super-Skrull
+Nick Fury: Maria  Hill=Right hand, Black Widow=Agent, Captain America=Old comrade | Baron von Strucker, Red Skull, Arnim Zola
+Doctor Octopus: Vulture=Sinister Six, Kraven the Hunter=Sinister Six, Mysterio=Sinister Six | Spider-Man=Archenemy, Green Goblin=Rival, Aunt May=Nearly his wife
+Green Goblin: Harry Osborn=Son, Bullseye=Dark Avengers | Spider-Man=Archenemy, Gwen Stacy=Victim, Doctor Octopus=Rival
+Ant-Man: Wasp=Partner, Cassie Lang=Daughter, Hank Pym=Mentor | Kang, MODOK
+Rocket Raccoon: Groot=Best friend, Star-Lord=Teammate, Nebula=Teammate | High Evolutionary=His maker, Thanos, Ronan
+Winter Soldier: Captain America=Best friend, Sam Wilson=Partner, Black Widow=Old flame | Red Skull, Arnim Zola, Crossbones
+Carol Danvers: Kamala Khan=Biggest fan, War Machine=Old flame, Jessica Jones=Best friend | Thanos, Ronan, Mystique
+Captain Marvel: Kamala Khan=Biggest fan, Nick Fury=Old friend, Spider-Woman=Best friend | Thanos, Ronan, Super-Skrull
+Spider-Gwen: Spider-Man=Friend, Mary Jane=Bandmate, Scarlet Spider | Vulture, Lizard, Morlun=Hunts her
+Mary Jane: Spider-Man=Great love, Aunt May=Family, Gwen Stacy=Friend | Green Goblin, Venom
+Gwen Stacy: Spider-Man=First love, Mary Jane=Friend, Harry Osborn=Friend | Green Goblin=Killed her
+Jean Grey: Cyclops=Husband, Professor X=Teacher, Storm=Best friend | Phoenix Force=Her dark side, Mister Sinister, Magneto
+Daredevil: Elektra=Old love, Luke Cage=Defender, Jessica Jones=Defender | Kingpin=Archenemy, Bullseye=Nemesis, Punisher=Rival
+Punisher: Daredevil=Uneasy ally, Moon Knight, Elektra | Kingpin, Bullseye
+Kingpin: Bullseye=Hired killer, Elektra=Hired killer | Daredevil=Archenemy, Spider-Man, Punisher
+Scarlet Witch: Vision=Husband, Quicksilver=Twin brother, Wiccan=Son | Ultron, Mephisto, Thanos
+War Machine: Iron Man=Best friend, Carol Danvers=Old flame, Sam Wilson=Teammate | Mandarin, Ultron, Iron Monger
+Aunt May: Spider-Man=Nephew, Uncle Ben=Husband, Mary Jane=Family | Green Goblin, Doctor Octopus=Nearly her husband
+Cyclops: Jean Grey=Wife, Cable=Son, Havok=Brother | Mister Sinister=Nemesis, Magneto, Apocalypse
+Doctor Doom: Loki, Namor, Magneto | Mister Fantastic=Archenemy, Thing, Iron Man
+Human Torch: Invisible Woman=Sister, Spider-Man=Best friend, Thing=Sparring partner | Doctor Doom, Galactus, Super-Skrull
+Beast: Iceman=Best friend, Professor X=Teacher, Jean Grey=Teammate | Magneto, Apocalypse, Mister Sinister
+Kamala Khan: Carol Danvers=Idol, Spider-Man=Teammate, Iron Man | MODOK
+Mystique: Nightcrawler=Son, Magneto, Sabretooth=Old flame | Professor X, Cyclops, Jean Grey
+Red Skull: Arnim Zola=Scientist, Crossbones=Right hand, Baron von Strucker | Captain America=Archenemy, Winter Soldier, Peggy Carter
+Wasp: Ant-Man=Partner, Hank Pym=Family, Captain America=Teammate | Ultron, Kang, Thanos
+J. Jonah Jameson: Ned Leeds=Reporter, Aunt May=Stepmother | Spider-Man=“A menace!”, Kingpin
+Uncle Ben: Aunt May=Wife, Spider-Man=Nephew | The Burglar=Killed him
+Odin: Thor=Son, Frigga=Wife, Loki=Adopted son | Hela, Thanos
+Kitty Pryde: Colossus=Great love, Storm=Mentor, Nightcrawler=Teammate | Emma Frost=Old enemy, Magneto, Juggernaut
+Blade: Ghost Rider (Ketch)=Midnight Son, Doctor Strange, Moon Knight | Dracula=Archenemy
+Colossus: Kitty Pryde=Great love, Nightcrawler=Best friend, Deadpool=Friend | Juggernaut, Magneto, Apocalypse
+Drax the Destroyer: Star-Lord=Teammate, Mantis=Teammate, Gamora=Teammate | Thanos=Archenemy, Ronan
+Gamora: Nebula=Sister, Star-Lord=Great love, Groot=Teammate | Thanos=Adoptive father, Ronan
+Iceman: Beast=Best friend, Professor X=Teacher, Angel=Teammate | Pyro=Rival, Magneto, Apocalypse
+Invisible Woman: Mister Fantastic=Husband, Human Torch=Brother, Thing=Family | Doctor Doom, Galactus, Namor=Admirer
+Nightcrawler: Mystique=Mother, Colossus=Best friend, Kitty Pryde=Teammate | Juggernaut, Mister Sinister
+Quicksilver: Scarlet Witch=Twin sister, Magneto=Father, Vision=Brother-in-law | Ultron, Thanos
+Thing: Mister Fantastic=Best friend, Human Torch=Sparring partner, Invisible Woman=Family | Doctor Doom, Hulk=Old rival, Galactus
+Ultron: | Hank Pym=His maker, Vision=His creation, Iron Man
+Vision: Scarlet Witch=Wife, Wiccan=Son, Iron Man=Teammate | Ultron=His maker, Thanos
+Sam Wilson: Captain America=Best friend, Winter Soldier=Partner, Black Widow=Teammate | Crossbones, Red Skull
+Harry Osborn: Spider-Man=Best friend, Mary Jane=Old flame, Green Goblin=Father | Venom
+Mantis: Star-Lord=Teammate, Drax the Destroyer=Teammate, Groot=Teammate | Thanos, High Evolutionary
+Elektra: Daredevil=Old love, Punisher | Bullseye=Killed her, Kingpin=Old boss
+Emma Frost: Cyclops=Old love, Namor, Professor X | Jean Grey=Rival, Mister Sinister
+Gambit: Storm=Best friend, Professor X=Teacher, X-23=Friend | Mister Sinister=Old boss, Sabretooth, Apocalypse
+Juggernaut: Blob, Mystique | Professor X=Stepbrother, Hulk=Rival, Colossus
+Kraven the Hunter: Chameleon=Half-brother, Squirrel Girl=Unlikely friend, Doctor Octopus=Sinister Six | Spider-Man=His prey, Black Panther
+Mysterio: Doctor Octopus=Sinister Six, Vulture=Sinister Six, Kraven the Hunter=Sinister Six | Spider-Man=Archenemy, Daredevil
+Sabretooth: Mystique=Old flame, Mister Sinister=Boss | X-23, Gambit
+Nebula: Gamora=Sister, Rocket Raccoon=Teammate, Star-Lord=Teammate | Thanos=Adoptive father, High Evolutionary
+Shuri: Black Panther=Brother, Okoye=General, Storm | Namor, Klaw
+X-23: Jubilee=Friend, Gambit=Friend, Kitty Pryde=Teacher | Sabretooth, Mister Sinister
+Electro: Doctor Octopus=Sinister Six, Sandman=Sinister Six, Vulture=Sinister Six | Spider-Man=Archenemy, Daredevil
+Sandman: Doctor Octopus=Sinister Six, Electro=Sinister Six, Mysterio=Sinister Six | Spider-Man=Archenemy, Human Torch
+Galactus: Silver Surfer=Old herald | Mister Fantastic, Thor, Thanos
+Kang: MODOK | Captain America, Iron Man, Ant-Man
+Vulture: Doctor Octopus=Sinister Six, Electro=Sinister Six, Mysterio=Sinister Six | Spider-Man=Archenemy
+She-Hulk: Hulk=Cousin, Daredevil=Old flame, Wong=Friend | Titania=Archenemy, Abomination=Old client, Red Hulk
+Silver Surfer: Doctor Strange=Defender, Hulk=Defender, Adam Warlock | Galactus=Old master, Thanos, Doctor Doom=Stole his power
+Adam Warlock: Gamora=Old love, Drax the Destroyer=Infinity Watch, Silver Surfer | Thanos=Nemesis, Magus=His evil self
+Pluto@Marvel: | Thor, Hercules, Odin
+Cable: Cyclops=Father, Deadpool=Partner, Domino=Partner | Apocalypse=Archenemy, Mister Sinister
+Apocalypse: Mister Sinister=Servant, Angel=Old horseman | Cable=Nemesis, Professor X, Cyclops
+Bullseye: Kingpin=Boss, Green Goblin=Dark Avengers | Daredevil=Archenemy, Elektra, Punisher
+Namor: Captain America=Old comrade, Invisible Woman=Old crush, Doctor Doom | Black Panther=Rival king, Mister Fantastic=Rival, Shuri
+Kate Bishop: Hawkeye=Mentor, Yelena Belova=Friend, Wiccan=Young Avenger | Kingpin, Taskmaster
+Iron Fist: Luke Cage=Best friend, Daredevil=Defender, Shang-Chi=Friend | Sabretooth, Kingpin
+Shang-Chi: Wong=Friend, Iron Fist=Friend, Spider-Man=Student | Mandarin
+Jessica Jones: Luke Cage=Husband, Carol Danvers=Best friend, Daredevil=Defender | Purple Man=Archenemy, Kingpin
+Luke Cage: Jessica Jones=Wife, Iron Fist=Best friend, Daredevil=Defender | Purple Man, Kingpin
+Multiple Man: Havok=X-Factor, Polaris=X-Factor | Mister Sinister
+Mister Sinister: Apocalypse=Old master, Sabretooth=Marauder | Cyclops=Obsession, Jean Grey, Gambit=Old thief
+Moon Knight: Spider-Man, Doctor Strange, Punisher | Taskmaster, Dracula
+Morlun: | Spider-Man=His prey, Spider-Gwen=His prey, Scarlet Spider=His prey
+Scarlet Spider: Spider-Man=Cloned from him, Aunt May=Family, Spider-Gwen=Friend | Green Goblin, Carnage, Morlun=Hunts him
+Ghost Rider (Ketch): Blade=Midnight Son, Doctor Strange | Mephisto, Blackout=Killed his sister
+Watcher: Mister Fantastic, Silver Surfer | Nick Fury=Killed him
+Psylocke: Angel=Old love, Storm=Teammate, Cyclops=Teammate | Sabretooth, Apocalypse
+Red Hulk: Betty Ross=Daughter, Punisher=Thunderbolt, Elektra=Thunderbolt | Hulk=Rival, Leader
+Maria  Hill: Nick Fury=Boss, Captain America, Black Widow | Crossbones, Red Skull
+Betty Ross: Hulk=Great love, Thunderbolt Ross=Father, She-Hulk=Family | Abomination, Leader
+Abomination: She-Hulk=His lawyer, Wong=Sparring partner | Hulk=Archenemy, Thunderbolt Ross
+Sif: Thor=Great love, Heimdall=Brother, Odin=King | Loki, Hela
+Flash Thompson: Spider-Man=Idol, Venom=His symbiote, Harry Osborn=Friend | Green Goblin, Carnage
+Valkyrie: Thor=Friend, Hulk=Friend, Sif | Hela, Thanos
+Peggy Carter: Captain America=Great love, Howard Stark=Old friend, Sharon Carter=Niece | Red Skull, Arnim Zola
+Howard the Duck: Man-Thing=Old friend, She-Hulk=Friend, Rocket Raccoon | Collector
+Yondu: Star-Lord=Raised as his own, Rocket Raccoon=Friend, Groot | Ronan
+Wong: Doctor Strange=Best friend, She-Hulk=Friend, Ancient One=Old master | Dormammu, Baron Mordo
+Squirrel Girl: Iron Man=Idol, Kraven the Hunter=Unlikely friend, Luke Cage=Old boss | Doctor Doom=She beat him, MODOK=She beat him, Thanos=She beat him
+Havok: Cyclops=Brother, Polaris=Great love, Multiple Man=X-Factor | Mister Sinister, Magneto, Apocalypse
+Pyro: Magneto=Leader, Mystique=Leader, Blob | Iceman=Rival, Professor X, Cyclops
+Angel@Marvel: Iceman=Teammate, Jean Grey=Teammate, Beast=Teammate | Apocalypse=Remade him, Magneto, Mister Sinister
+Happy Hogan: Iron Man=Boss, Pepper Potts=Old flame, Spider-Man | Iron Monger
+Jubilee: X-23=Friend, Storm=Teammate, Professor X=Teacher | Magneto, Sabretooth
+Howard Stark: Iron Man=Son, Peggy Carter=Old friend, Captain America=Old friend | Winter Soldier=Killed him, Red Skull
+Ned Leeds: Spider-Man=Friend, J. Jonah Jameson=Boss, Mary Jane | Green Goblin
+Jane Foster: Thor=Great love, Valkyrie=Friend, Sif=Rival | Loki, Hela
+Crossbones: Red Skull=Boss | Captain America=Archenemy, Winter Soldier, Sam Wilson
+Black Bolt: Medusa@Marvel=Wife, Mister Fantastic=Illuminati, Professor X=Illuminati | Thanos, Ronan
+MODOK: Leader=Fellow genius, Kang | Captain America, Iron Man, Hulk
+
+# DC
+Joker: Harley Quinn=Old flame, Penguin, Riddler | Batman=Archenemy, Jason Todd=His victim, Batgirl=His victim
+Batman: Alfred Pennyworth=Butler, Robin=Partner, Catwoman=Great love | Joker=Archenemy, Bane=Broke his back, Ra's Al Ghul
+Superman: Lois Lane=Wife, Supergirl=Cousin, Batman=World's finest | Lex Luthor=Archenemy, General Zod, Doomsday=Killed him
+Wonder Woman: Hippolyta=Mother, Steve Trevor=Great love, Etta Candy=Best friend | Cheetah=Archenemy, Darkseid
+Catwoman: Batman=Great love, Harley Quinn=Friend, Poison Ivy=Friend | Black Mask, Hush, Penguin
+Harley Quinn: Poison Ivy=Great love, Catwoman=Friend, Deadshot=Suicide Squad | Joker=Ex, Batman, Amanda Waller=Boss
+Aquaman: Mera=Wife, Atlanna=Mother, Wonder Woman | Black Manta=Archenemy, Ocean Master=Half-brother
+Lex Luthor: Brainiac, Metallo, Joker | Superman=Archenemy, Lois Lane, Batman
+Batgirl: James Gordon=Father, Nightwing=Great love, Black Canary=Birds of Prey | Joker=Shot her, Penguin
+Nightwing: Batman=Adoptive father, Batgirl=Great love, Starfire=Old love | Deathstroke=Archenemy, Two-Face, Joker
+Lois Lane: Superman=Husband, Jimmy Olsen=Photographer, Perry White=Editor | Lex Luthor, General Zod
+Riddler: Penguin, Joker, Two-Face | Batman, Robin, James Gordon
+Alfred Pennyworth: Batman=Like a son, Nightwing=Family, Thomas Wayne=Old employer | Bane=Killed him, Joker
+Penguin: Riddler, Joker | Batman=Archenemy, Black Mask=Rival, Salvatore Maroni=Rival
+Bane: Talia al Ghul, Ra's Al Ghul=Old master | Batman=Nemesis, Alfred Pennyworth=His victim, Killer Croc
+Supergirl: Superman=Cousin, Zor-El=Father, Krypto=Best friend | Brainiac, General Zod, Lex Luthor
+Flash: Iris West Allen=Wife, Kid Flash=Partner, Hal Jordan=Best friend | Professor Zoom=Archenemy, Captain Cold=Rival, Gorilla Grodd
+Black Adam: | Billy Batson=Archenemy, Hawkman, Superman
+Predator: | Xenomorph=Oldest prey, Batman, Judge Dredd
+Robin: Batman=Partner, Alfred Pennyworth=Family, Batgirl | Joker, Two-Face, Deathstroke
+Green Arrow: Black Canary=Wife, Hal Jordan=Best friend, Flash | Deathstroke
+Poison Ivy: Harley Quinn=Great love, Catwoman=Friend, Swamp Thing | Batman, Robin
+Two-Face: Gilda Dent=Wife, Joker, Penguin | Batman=Old friend, James Gordon=Old friend, Robin
+Billy Batson: Freddy Freeman=Foster brother, Superman=Friend, Uncle Marvel | Black Adam=Archenemy
+Scarecrow: Mad Hatter, Joker, Riddler | Batman, Robin, James Gordon
+James Gordon: Batman=Trusted friend, Batgirl=Daughter, Renee Montoya=Detective | Joker, Two-Face=Old friend, Penguin
+Cyborg: Beast Boy=Best friend, Starfire=Teammate, Raven=Teammate | Darkseid, Deathstroke
+Hal Jordan: Green Arrow=Best friend, Flash=Best friend, John Stewart=Fellow Lantern | Sinestro=Old mentor, Darkseid
+Martian Manhunter: Miss Martian=Niece, Superman, Supergirl | Darkseid
+Beast Boy: Cyborg=Best friend, Raven=Great love, Starfire=Teammate | Deathstroke
+Deathstroke: Lex Luthor=Client | Nightwing=Nemesis, Batman, Green Arrow
+Mister Freeze: | Batman=Archenemy, Robin, Batgirl
+Killer Croc: Harley Quinn=Suicide Squad, Deadshot=Suicide Squad | Batman, Robin, Bane=Broke his arms
+Darkseid: Granny=Right hand, Steppenwolf=Uncle | Superman=Archenemy, Wonder Woman, Batman
+Ra's Al Ghul: Talia al Ghul=Daughter, Damian Wayne=Grandson, Hugo Strange | Batman=Archenemy, Red Robin
+Starfire: Nightwing=Old love, Raven=Best friend, Beast Boy=Teammate | Deathstroke, Darkseid
+Raven: Beast Boy=Great love, Starfire=Best friend, Cyborg=Teammate | Deathstroke
+Captain Cold: Captain Boomerang=Fellow Rogue, Gorilla Grodd | Flash=Archenemy, Kid Flash
+Deadshot: Zoe Lawton=Daughter, Harley Quinn=Suicide Squad, Captain Boomerang=Suicide Squad | Batman, Amanda Waller=Boss
+Brainiac: Lex Luthor | Superman=Archenemy, Supergirl
+Swamp Thing: John Constantine=Uneasy ally, Animal Man=Friend, Zatanna | Etrigan
+Zatanna: John Constantine=Old flame, Batman=Old friend, Doctor Fate | Etrigan
+Jor-El: Superman=Son, Zor-El=Brother, Supergirl=Niece | General Zod=His prisoner, Brainiac
+John Constantine: Zatanna=Old flame, Swamp Thing=Uneasy ally, Dream of the Endless | Lucifer Morningstar
+Black Manta: Ocean Master | Aquaman=Archenemy, Mera
+General Zod: Ursa=Right hand, Non=Soldier | Superman=Archenemy, Jor-El=Jailed him, Supergirl
+Gorilla Grodd: Lex Luthor=Legion of Doom, Sinestro=Legion of Doom, Captain Cold | Flash=Archenemy, Kid Flash
+Krypto: Superman=Best friend, Supergirl=Family, Ace the Bat-Hound=Friend | Lex Luthor
+John Stewart: Hal Jordan=Fellow Lantern, Guy Gardner=Fellow Lantern, Hawkgirl=Old love | Sinestro, Darkseid
+Kid Flash: Flash=Mentor, Iris West Allen=Family, Robin=Best friend | Professor Zoom, Captain Cold, Gorilla Grodd
+Lobo: | Superman=Sparring partner, Supergirl, Guy Gardner
+Sinestro: Lex Luthor=Legion of Doom, Gorilla Grodd=Legion of Doom | Hal Jordan=Old student, John Stewart, Kyle Rayner
+Mad Hatter: Scarecrow, Penguin | Batman, Batgirl, Robin
+Pepe Le Pew: Penelope Pussycat=True love, Bugs Bunny=Friend, Porky Pig=Friend |
+Blue Beetle (Reyes): Ted Kord=Before him, Booster Gold=Friend, Robin | 
+Peacemaker: Amanda Waller=Boss, Harley Quinn=Suicide Squad, King Shark=Suicide Squad | Rick Flag=His victim
+Professor Zoom: Captain Cold | Flash=Archenemy, Iris West Allen=His victim, Kid Flash
+Superboy: Superman=Cloned from him, Wonder Girl=Great love, Red Robin=Best friend | Superboy-Prime=Killed him, Lex Luthor=Cloned from him
+Rorschach: The Comedian=Old comrade | Dr. Manhattan=Killed him
+Batman Beyond: Batman=Mentor, Batgirl=Commissioner, Ace the Bat-Hound | Joker
+Dr. Manhattan: The Comedian=Old comrade, Rorschach=Old comrade | Superman
+Huntress: Black Canary=Birds of Prey, Batgirl=Birds of Prey, Question=Old love | Black Mask, Joker
+Black Canary: Green Arrow=Husband, Batgirl=Best friend, Huntress=Birds of Prey | Black Mask
+Doctor Fate: Hawkman=Justice Society, Jay Garrick=Justice Society, Zatanna | Black Adam
+Lucifer Morningstar: John Constantine=Old acquaintance | Dream of the Endless=Rival
+Mister Mxyzptlk: | Superman=Favourite target, Supergirl
+Impulse: Flash=Grandfather, Iris West Allen=Grandmother, Red Robin=Friend | Professor Zoom
+Cheetah: Lex Luthor=Legion of Doom, Black Manta=Legion of Doom, Sinestro=Legion of Doom | Wonder Woman=Archenemy, Steve Trevor
+Dream of the Endless: John Constantine | Lucifer Morningstar=Rival
+Superboy-Prime: | Superman, Superboy=His victim, Kal-L=His victim
+Killer Frost: Vixen=Justice League, Batman=Second chance | Firestorm=Archenemy
+Red Robin: Batman=Mentor, Superboy=Best friend, Impulse=Friend | Ra's Al Ghul=Rival, Captain Boomerang=Killed his father, Joker
+Mister Zsasz: Black Mask=Boss | Batman, James Gordon
+Question: Huntress=Old love, Renee Montoya=Successor, Green Arrow | Lex Luthor
+Perry White: Lois Lane=Star reporter, Superman=Reporter, Jimmy Olsen=Photographer | Lex Luthor
+Jimmy Olsen: Superman=Best friend, Lois Lane=Reporter, Perry White=Boss | Lex Luthor
+Damian Wayne: Batman=Father, Talia al Ghul=Mother, Nightwing=Big brother | Ra's Al Ghul=Grandfather, Deathstroke
+Hawkman: Hawkgirl=Great love, Doctor Fate=Justice Society | Black Adam, Vandal Savage
+Thomas Wayne: Martha Wayne=Wife, Batman=Son, Alfred Pennyworth=Butler |
+Martha Wayne: Thomas Wayne=Husband, Batman=Son, Alfred Pennyworth=Butler |
+Amanda Waller: Rick Flag=Right hand, Deadshot=Suicide Squad, Harley Quinn=Suicide Squad | Batman, Lex Luthor
+Mera: Aquaman=Husband, Atlanna=Mother-in-law | Black Manta=Killed her son, Ocean Master
+Solomon Grundy: Lex Luthor=Legion of Doom, Bizarro=Legion of Doom | Batman, Superman
+Captain Boomerang: Captain Cold=Fellow Rogue, Deadshot=Suicide Squad, Harley Quinn=Suicide Squad | Flash=Archenemy, Red Robin
+Lucius Fox: Batman=Boss, Alfred Pennyworth=Old friend, James Gordon | Bane
+Man-Bat: Zatanna=Justice League Dark, Swamp Thing=Justice League Dark | Batman
+Talia al Ghul: Ra's Al Ghul=Father, Damian Wayne=Son, Bane | Batman=Old love, Catwoman=Rival
+Hippolyta: Wonder Woman=Daughter | Darkseid
+Jason Todd: Batman=Mentor, Nightwing=Brother, Bizarro=Fellow Outlaw | Joker=Killed him, Black Mask
+Plastic Man: Batman=Justice League, Superman=Justice League |
+Steel: Superman=Inspiration, Lana Lang=Old love, Supergirl | Metallo, Lex Luthor
+Katana: Batman=Outsider, Black Lightning=Outsider, Rick Flag=Suicide Squad |
+Lana Lang: Superman=First love, Martha Kent=Family, Lois Lane=Old rival | Lex Luthor
+Martha Kent: Superman=Son, Jonathan Kent=Husband, Lana Lang=Family |
+Jonathan Kent: Superman=Son, Martha Kent=Wife, Krypto=Family | Brainiac
+Jay Garrick: Flash=Followed him, Doctor Fate=Justice Society, Wildcat=Justice Society | Vandal Savage
+Jonah Hex: ~ John Constantine, Swamp Thing, Punisher
+Renee Montoya: Batwoman=Old love, James Gordon=Boss, Question (Sage)=Mentor | Two-Face
+Black Mask: Mister Zsasz=Right hand | Batman, Catwoman, Jason Todd
+Ocean Master: Black Manta, Atlanna=Mother | Aquaman=Half-brother, Mera
+Black Lightning: Lightning=Daughter, Batman=Outsider, Katana=Outsider |
+Doomsday: | Superman=Killed him, Wonder Woman, Supergirl
+Etrigan: Batman, Zatanna | Swamp Thing
+Guy Gardner: John Stewart=Fellow Lantern, Hal Jordan=Fellow Lantern, Kyle Rayner=Fellow Lantern | Batman=Knocked him out, Sinestro, Lobo
+Bizarro: Jason Todd=Fellow Outlaw, Lex Luthor=His maker, Solomon Grundy=Legion of Doom | Superman=His opposite
+Vixen: John Stewart=Old flame, Batman=Justice League, Animal Man=Friend |
+Freddy Freeman: Billy Batson=Foster brother, Superman=Idol, Uncle Marvel | Black Adam
+Batwoman: Batman=Cousin, Renee Montoya=Old love, Batgirl | Clayface (Karlo), Joker
+Iris West Allen: Flash=Husband, Impulse=Grandson, Kid Flash=Family | Professor Zoom=Killed her
+Hugo Strange: Ra's Al Ghul | Batman, Nightwing, Robin
+Vicki Vale: Batman=Old flame, Alfred Pennyworth=Friend | Joker
+Miss Martian: Martian Manhunter=Uncle, Superboy=Old love, Beast Boy=Adopted brother |
+
+# Disney
+Donald Duck: Daisy Duck=Sweetheart, Uncle Scrooge=Uncle, Mickey Mouse=Best friend | Pete, Chip, Dale
+Minnie Mouse: Mickey Mouse=Sweetheart, Daisy Duck=Best friend, Goofy=Friend | Pete
+Mickey Mouse: Minnie Mouse=Sweetheart, Donald Duck=Best friend, Pluto@Disney=Dog | Pete=Archenemy
+Goofy: Mickey Mouse=Best friend, Donald Duck=Best friend, Minnie Mouse=Friend | Pete=Neighbour
+Pluto@Disney: Mickey Mouse=Best friend, Minnie Mouse=Friend, Goofy=Friend | Chip, Dale
+Captain Jack Sparrow: Will Turner=Friend, Elizabeth Swann=Friend | Captain Barbossa=Old first mate
+Captain Barbossa: Elizabeth Swann, Will Turner | Captain Jack Sparrow=Rival captain
+Buzz Lightyear: Sheriff Woody=Best friend, Jessie@Disney=Sweetheart, Rex@Disney=Friend |
+Sheriff Woody: Buzz Lightyear=Best friend, Jessie@Disney=Family, Mr. Potato Head=Friend |
+Simba: Nala=Queen, Mufasa=Father, Timon=Friend | Scar=Uncle
+Scar: | Mufasa=Brother, Simba=Nephew, Nala
+Cruella De Vil: ~ Maleficent, Ursula, Jafar, Scar, Gaston
+Maleficent: ~ Cruella De Vil, Ursula, Scar, Jafar, Hela
+Stitch: Lilo=Best friend |
+Lilo: Stitch=Best friend |
+Daisy Duck: Donald Duck=Sweetheart, Minnie Mouse=Best friend, Uncle Scrooge=Family |
+Uncle Scrooge: Donald Duck=Nephew, Huey=Great-nephew, Launchpad McQuack=Pilot |
+Jiminy Cricket: Pinocchio=Best friend |
+Princess Jasmine: Aladdin=Husband, Genie=Friend | Jafar, Iago
+Ariel: | Ursula ~ Moana, Elsa, Tiana, Princess Jasmine
+Elsa: Anna=Sister, Olaf=Her snowman |
+Huey: Dewey=Brother, Louie=Brother, Donald Duck=Uncle |
+Dewey: Huey=Brother, Louie=Brother, Donald Duck=Uncle |
+Louie: Huey=Brother, Dewey=Brother, Donald Duck=Uncle |
+Roger Rabbit: Jessica Rabbit=Wife |
+Jessica Rabbit: Roger Rabbit=Husband |
+Timon: Pumbaa=Best friend, Simba=Friend, Nala=Friend | Scar
+Pumbaa: Timon=Best friend, Simba=Friend, Nala=Friend | Scar
+Elastigirl: Mr. Incredible=Husband, Violet Parr=Daughter, Dash=Son |
+Kim Possible: ~ Black Widow, Perry the Platypus, Batgirl, Lilo
+Dumbo: ~ Simba, Stitch, Babar, Jiminy Cricket
+Chip: Dale=Best friend | Donald Duck, Pluto@Disney
+Dale: Chip=Best friend | Donald Duck, Pluto@Disney
+Pete: | Mickey Mouse=Archenemy, Goofy=Neighbour, Donald Duck
+Big Bad Wolf: ~ Captain Hook, Cruella De Vil, Pete, Gargamel
+
+# Anime
+Goku: Chi Chi=Wife, Gohan=Son, Krillin=Best friend | Vegeta=Rival, Frieza=Archenemy, Cell
+Naruto Uzumaki: Sasuke Uchiha=Best friend, Kakashi Hatake=Teacher | Itachi Uchiha=Hunts him
+Vegeta: Bulma Briefs=Wife, Trunks=Son, Goku=Rival | Frieza=Old master, Majin Buu
+Bulma Briefs: Vegeta=Husband, Trunks=Son, Goku=Oldest friend | Frieza
+Krillin: Android 18=Wife, Marron=Daughter, Goku=Best friend | Frieza=Killed him, Nappa
+Gohan: Goku=Father, Piccolo=Mentor, Videl=Wife | Cell, Frieza, Majin Buu
+Sasuke Uchiha: Naruto Uzumaki=Best friend, Kakashi Hatake=Teacher | Itachi Uchiha=Brother
+Master Roshi: Goku=Student, Krillin=Student, Oolong=Housemate | Tien=Old rival
+Kakashi Hatake: Naruto Uzumaki=Student, Sasuke Uchiha=Student | Itachi Uchiha
+Monkey D. Luffy: Roronoa Zoro=Swordsman, Nami=Navigator, Shanks=Inspiration | Buggy the Clown, Crocodile, Donquixote Doflamingo
+Roronoa Zoro: Monkey D. Luffy=Captain, Vinsmoke Sanji=Rival, Nami=Crewmate | Tashigi=Rival swordsman
+Frieza: Recoome=Ginyu Force | Goku=Archenemy, Vegeta=Old soldier, Future Trunks=Cut him in two
+Ichigo Kurosaki: ~ Naruto Uzumaki, Tanjiro Kamado, Yuji Itadori, Goku
+Usopp: Monkey D. Luffy=Captain, Tony Tony Chopper=Best friend, Nami=Crewmate |
+Nami: Monkey D. Luffy=Captain, Nico Robin=Crewmate, Vinsmoke Sanji=Admirer | Buggy the Clown
+Tony Tony Chopper: Usopp=Best friend, Monkey D. Luffy=Captain, Nico Robin=Crewmate |
+Nico Robin: Monkey D. Luffy=Captain, Franky=Crewmate, Tony Tony Chopper=Crewmate | Crocodile=Old boss, Rob Lucci
+Vinsmoke Sanji: Monkey D. Luffy=Captain, Nami=His crush, Roronoa Zoro=Rival |
+Tanjiro Kamado: ~ Yuji Itadori, Izuku Midoriya, Naruto Uzumaki, Ichigo Kurosaki
+Izuku Midoriya: All Might=Mentor, Katsuki Bakugo=Rival |
+Satoru Gojo: Yuji Itadori=Student | ~ Kakashi Hatake, Killua Zoldyck
+Yuji Itadori: Satoru Gojo=Teacher | ~ Tanjiro Kamado, Izuku Midoriya
+Piccolo: Gohan=Student, Dende=Fellow Namekian, Goku=Old enemy | Cell, Frieza
+Saitama: ~ Goku, Superman, Izuku Midoriya, Monkey D. Luffy
+Android 18: Krillin=Husband, Marron=Daughter, Android 17=Twin brother | Cell=Absorbed her
+Light Yagami: ~ Lelouch, Walter White, Hannibal Lecter, Lex Luthor
+Eren Yeager: Mikasa Ackerman=Family, Levi Ackerman=Captain |
+Mikasa Ackerman: Eren Yeager=Family, Levi Ackerman=Captain |
+Edward Elric: ~ Monkey D. Luffy, Tanjiro Kamado, Izuku Midoriya, Sora
+
+# Myths and old stories
+Zeus: Hera=Wife, Poseidon=Brother, Perseus=Son | Cronos=Father, Typhon, Hades=Brother
+Pegasus: Poseidon=Father, Zeus, Perseus |
+Theseus: Poseidon=Father | King Minos
+Icarus: Daedalus=Father | King Minos=Jailed him
+Indra: ~ Zeus, Thor, Osiris, Parvati
+Osiris: | Seth=Brother
+Esmeralda: ~ Princess Jasmine, Tiana, Ariel
+Oedipus: Tiresias=Prophet |
+Sisyphus: | Zeus=Punished him, Thanatos=Outwitted, Hades=Outwitted
+Andromeda: Perseus=Husband | Poseidon=Sent the monster
+Igor: ~ Dracula, The Crypt-Keeper, Beaker
+King Minos: Daedalus=His builder, Pasiphae=Wife | Theseus, Icarus=His prisoner
+Peter Pan: | Captain Hook=Archenemy ~ Jiminy Cricket, Pinocchio, Aladdin
+
+# Star Wars
+Darth Vader: Emperor Palpatine=Master, Grand Moff Tarkin, Boba Fett=Hired him | Obi-Wan Kenobi=Old master, Luke Skywalker=Son, Ahsoka Tano=Old student
+Obi-Wan Kenobi: Qui-Gon Jinn=Master, Luke Skywalker=Student, Yoda | Darth Vader=Old student, Darth Maul=Nemesis, General Grievous
+R2-D2: C-3PO=Best friend, Luke Skywalker, Princess Leia | Darth Vader, Jabba The Hutt
+Han Solo: Chewbacca=Best friend, Princess Leia=Wife, Lando Calrissian=Old friend | Jabba The Hutt=Wants his money, Boba Fett, Kylo Ren=Son
+Princess Leia: Luke Skywalker=Twin brother, Han Solo=Husband, Chewbacca | Darth Vader=Father, Grand Moff Tarkin=Destroyed her world, Jabba The Hutt
+Luke Skywalker: Princess Leia=Twin sister, Obi-Wan Kenobi=Teacher, Han Solo=Best friend | Darth Vader=Father, Emperor Palpatine, Kylo Ren=Nephew
+Chewbacca: Han Solo=Best friend, Princess Leia, Rey=Friend | Boba Fett, Jabba The Hutt
+C-3PO: R2-D2=Best friend, Princess Leia, Luke Skywalker | Jabba The Hutt
+Yoda: Luke Skywalker=Last student, Obi-Wan Kenobi, Mace Windu | Emperor Palpatine=Archenemy, Count Dooku=Old student
+Boba Fett: Din Djarin, Jabba The Hutt=Client, Darth Vader=Client | Han Solo=His bounty, Mace Windu=Killed his father
+Jabba The Hutt: Boba Fett=Bounty hunter, Greedo=Bounty hunter | Han Solo=Owes him money, Princess Leia=Ended him, Luke Skywalker
+Kylo Ren: Darth Vader=Grandfather, Princess Leia=Mother | Rey=Nemesis, Luke Skywalker=Uncle, Han Solo=Father
+Din Djarin: Grogu=Adopted son, Boba Fett, Ahsoka Tano |
+Grogu: Din Djarin=Father, Luke Skywalker=Teacher, Ahsoka Tano |
+Rey: Luke Skywalker=Teacher, Princess Leia=Teacher, Chewbacca=Friend | Kylo Ren=Nemesis, Emperor Palpatine=Grandfather
+Lando Calrissian: Han Solo=Old friend, Lobot=Right hand, Chewbacca | Darth Vader=Broke their deal, Boba Fett
+Mace Windu: Yoda, Obi-Wan Kenobi, Qui-Gon Jinn | Emperor Palpatine=Killed him, Count Dooku, Boba Fett
+Qui-Gon Jinn: Obi-Wan Kenobi=Student, Yoda, Jar Jar Binks=Friend | Darth Maul=Killed him, Count Dooku=Old master
+Darth Maul: Emperor Palpatine=Old master | Obi-Wan Kenobi=Nemesis, Qui-Gon Jinn=His victim, Ahsoka Tano
+Jar Jar Binks: Qui-Gon Jinn=Saved him, Obi-Wan Kenobi, R2-D2 | Darth Maul
+Count Dooku: Emperor Palpatine=Master, General Grievous, Asajj Ventress=Apprentice | Yoda=Old master, Obi-Wan Kenobi, Mace Windu
+Ahsoka Tano: Obi-Wan Kenobi, Barriss Offee=Old friend, Grogu | Darth Vader=Old master, Darth Maul, Emperor Palpatine
+Grand Moff Tarkin: Emperor Palpatine=Emperor, Darth Vader | Princess Leia=His prisoner, Luke Skywalker, Han Solo
+General Grievous: Count Dooku, Emperor Palpatine=Master | Obi-Wan Kenobi=Killed him, Mace Windu
+Emperor Palpatine: Darth Vader=Apprentice, Count Dooku=Apprentice, Grand Moff Tarkin | Yoda=Archenemy, Luke Skywalker, Rey=Granddaughter
+
+# Games
+Pikachu: Ash Ketchum=Best friend, Misty=Friend, Brock=Friend | Meowth, Jessie@Pokémon, James@Pokémon
+Ash Ketchum: Pikachu=Best friend, Misty=Friend, Brock=Friend | Gary Oak=Rival, Jessie@Pokémon, James@Pokémon
+Meowth: Jessie@Pokémon=Team Rocket, James@Pokémon=Team Rocket, Giovanni=Boss | Pikachu, Ash Ketchum
+Brock: Ash Ketchum=Friend, Misty=Friend, Onix=Partner | Jessie@Pokémon, James@Pokémon
+Charizard: Ash Ketchum=Trainer, Charmeleon=Grew from, Charmander=Grew from | Blastoise=Rival, Venusaur=Rival
+Misty: Ash Ketchum=Friend, Psyduck=Partner, Togepi=From an egg | Jessie@Pokémon, James@Pokémon
+Bulbasaur: Ash Ketchum=Trainer, Ivysaur=Grows into, Venusaur=Grows into |
+Mewtwo: Mew=Cloned from | Giovanni=Had him made, Ash Ketchum
+Squirtle: Ash Ketchum=Trainer, Wartortle=Grows into, Blastoise=Grows into |
+Jigglypuff: Pikachu, Ash Ketchum, Misty | Meowth
+Mew: Lucario | Mewtwo=Its clone
+Psyduck: Misty=Trainer, Slowpoke, Togepi |
+Charmander: Ash Ketchum=Trainer, Charmeleon=Grows into, Charizard=Grows into |
+Eevee: Flareon=Grows into, Jolteon=Grows into, Espeon=Grows into |
+Snorlax: Ash Ketchum=Trainer, Pikachu |
+Mario: Luigi=Brother, Princess Peach=Sweetheart, Yoshi=Friend | Bowser=Archenemy, Wario=Rival, Donkey Kong=First rival
+Luigi: Mario=Brother, Princess Daisy=Sweetheart, Toad@Nintendo=Friend | Bowser, Waluigi=Rival
+Princess Peach: Mario=Sweetheart, Princess Daisy=Best friend, Toad@Nintendo=Loyal friend | Bowser=Kidnaps her
+Princess Zelda: Link=Her hero | Ganon=Archenemy
+Link: Princess Zelda | Ganon=Archenemy
+Donkey Kong: Diddy Kong=Best friend | Mario=Rival, Bowser
+Bowser: Bowser Jr.=Son | Mario=Archenemy, Luigi, Princess Peach=His captive
+Yoshi: Mario=Friend, Luigi=Friend, Princess Peach=Friend | Bowser, Bowser Jr.
+Samus Aran: ~ Master Chief, Ellen Ripley, Lara Croft, Doomguy
+Ryu: Ken=Best friend, Gouken=Master, Sakura@Capcom=Biggest fan | Akuma, Sagat=Rival, M. Bison
+Chun-Li: Guile=Friend, Cammy=Friend, Ryu | M. Bison=Killed her father, Vega, Balrog@Capcom
+M. Bison: Sagat=Shadaloo, Vega=Shadaloo, Balrog@Capcom=Shadaloo | Chun-Li, Guile, Ryu
+Ken: Ryu=Best friend, Guile=Brother-in-law, Gouken=Master | M. Bison, Akuma
+Claire Redfield: Chris Redfield=Brother, Leon S. Kennedy=Fellow survivor, Jill Valentine | Wesker
+Leon S. Kennedy: Claire Redfield=Fellow survivor, Ada Wong=It’s complicated, Chris Redfield |
+Scorpion: Raiden | Sub-Zero=Archenemy, Quan Chi=Killed his family, Noob Saibot
+Sub-Zero: Smoke@NetherRealm Studios=Best friend, Raiden, Cyrax=Clanmate | Scorpion=Archenemy, Noob Saibot=Brother, Shang Tsung
+Liu Kang: Kung Lao=Best friend, Kitana=Great love, Raiden=Mentor | Shang Tsung=Archenemy, Shao Kahn, Goro
+Shang Tsung: Shao Kahn=Emperor, Goro=Champion, Quan Chi | Liu Kang=Archenemy, Raiden, Johnny Cage
+Raiden: Liu Kang=Chosen one, Kung Lao=Chosen one, Sonya Blade | Shinnok, Shao Kahn, Quan Chi
+Johnny Cage: Sonya Blade=Ex-wife, Liu Kang=Friend, Jax=Friend | Goro, Shinnok, Shang Tsung
+Shao Kahn: Shang Tsung=Sorcerer, Sindel=Queen, Goro | Raiden, Liu Kang, Kitana=Stepdaughter
+Kitana: Liu Kang=Great love, Jade=Best friend, Sindel=Mother | Mileena=Her clone, Shao Kahn=Stepfather, Shang Tsung
+Sonya Blade: Johnny Cage=Ex-husband, Jax=Partner, Raiden | Kano=Nemesis, Shang Tsung
+Sonic: Tails=Best friend, Knuckles=Friend and rival, Amy Rose=Biggest fan | Dr. Robotnik=Archenemy
+Tails: Sonic=Best friend, Amy Rose=Friend, Knuckles=Friend | Dr. Robotnik
+Dr. Robotnik: | Sonic=Archenemy, Tails, Knuckles=Easily fooled
+Nathan Drake: ~ Indiana Jones, Lara Croft, Han Solo, Captain Jack Sparrow
+Atreus: Kratos=Father, Mimir=Friend, Freya=Friend |
+Kratos: Atreus=Son, Mimir=Friend, Freya | Zeus=Father, Poseidon, Hades
+Commander Shepard: Garrus Vakarian=Best friend | Illusive Man
+Geralt of Rivia: Ciri=Adopted daughter, Yennefer=Great love, Triss Merigold=Old flame |
+Solid Snake: | Big Boss=Cloned from him, Revolver Ocelot
+Master Chief: Arbiter=Old enemy | ~ Doomguy, Samus Aran, Commander Shepard
+Lara Croft: ~ Indiana Jones, Nathan Drake, Black Widow, Samus Aran
+Sora: Riku=Best friend, Donald Duck=Friend, Goofy=Friend | Maleficent
+
+# On screen and on the page
+Cookie Monster: Elmo=Friend, Big Bird=Friend, Grover=Friend |
+Elmo: Abby Cadabby=Friend, Cookie Monster=Friend, Big Bird=Friend |
+Big Bird: Elmo=Friend, Grover=Friend, Oscar the Grouch=Neighbour |
+Oscar the Grouch: Big Bird=Neighbour, Grover=Neighbour | ~ The Grinch, Uncle Scrooge
+Grover: Elmo=Friend, Cookie Monster=Friend, Big Bird=Friend |
+The Count: Grover=Friend, Ernie=Friend, Elmo=Friend | ~ Dracula
+Bert: Ernie=Best friend, Big Bird=Neighbour, The Count=Friend |
+Ernie: Bert=Best friend, Big Bird=Neighbour, Cookie Monster=Friend |
+Kermit the Frog: Miss Piggy=Sweetheart, Fozzie Bear=Best friend, Gonzo=Friend |
+Miss Piggy: Kermit the Frog=Sweetheart, Gonzo=Friend, Rowlf=Friend |
+Optimus Prime: Bumblebee=Loyal scout, Ironhide=Old friend, Ratchet=Medic | Megatron=Archenemy, Starscream, The Fallen
+Megatron: Starscream=Wants his job, Soundwave=Most loyal, Shockwave | Optimus Prime=Archenemy, Bumblebee
+Bumblebee: Optimus Prime=Leader, Sam Witwicky=Best friend, Arcee=Friend | Megatron, Starscream, Barricade
+Starscream: Megatron=Leader, Soundwave=Rival | Optimus Prime, Jetfire=Old friend, Bumblebee
+Soundwave: Megatron=Leader, Ravage=His spy, Starscream=Rival | Optimus Prime, Bumblebee
+Mr. Potato Head: Sheriff Woody=Friend, Buzz Lightyear=Friend, Rex@Disney=Friend |
+Snake Eyes: Scarlett=Great love | Cobra Commander
+Jon Snow: Arya Stark=Sister, Samwell Tarly=Best friend, Daenerys Targaryen=Great love | Night King, Ramsay Bolton, Cersei Lannister
+Tyrion Lannister: Jaime Lannister=Brother, Daenerys Targaryen=Queen, Bronn=Friend | Cersei Lannister=Sister, Tywin Lannister=Father, Joffrey Baratheon=Nephew
+Cersei Lannister: Jaime Lannister=Twin brother, Joffrey Baratheon=Son, Gregor Clegane=Bodyguard | Tyrion Lannister=Brother, Daenerys Targaryen, Eddard Stark
+Daenerys Targaryen: Jon Snow=Great love, Jorah Mormont=Most loyal, Drogon=Dragon | Cersei Lannister, Night King
+Arya Stark: Jon Snow=Brother, Sansa Stark=Sister, Jaqen H’ghar=Teacher | Night King=She killed him, Joffrey Baratheon, Walder Frey=She killed him
+Aang: Katara=Great love, Sokka=Best friend, Zuko=Old enemy | Princess Azula
+Katara: Sokka=Brother, Aang=Great love, Zuko=Friend | Princess Azula
+Sokka: Katara=Sister, Aang=Best friend, Zuko=Friend | Princess Azula
+Zuko: Uncle Iroh=Uncle, Aang=Friend, Katara=Friend | Princess Azula=Sister
+Bugs Bunny: Porky Pig=Friend, Speedy=Friend | Elmer Fudd=Hunts him, Yosemite Sam, Witch Hazel
+Porky Pig: Petunia Pig=Sweetheart, Bugs Bunny=Friend |
+Elmer Fudd: | Bugs Bunny=That wabbit
+Yosemite Sam: | Bugs Bunny=That varmint
+Speedy: Bugs Bunny=Friend, Porky Pig=Friend |
+James T. Kirk: Spock=Best friend, Leonard McCoy=Best friend, Montgomery Scott=Engineer |
+Spock: James T. Kirk=Best friend, Leonard McCoy=Sparring partner, Nyota Uhura=Friend |
+Jean-Luc Picard: Kathryn Janeway, Spock | Q=Puts him on trial
+Kathryn Janeway: Jean-Luc Picard | Q=Admirer
+Q: Jean-Luc Picard=Favourite human, Kathryn Janeway=Old crush |
+Bart Simpson: Homer Simpson=Father, Marge Simpson=Mother, Lisa Simpson=Sister |
+Lisa Simpson: Marge Simpson=Mother, Homer Simpson=Father, Bart Simpson=Brother |
+Marge Simpson: Homer Simpson=Husband, Bart Simpson=Son, Lisa Simpson=Daughter |
+Maggie Simpson: Marge Simpson=Mother, Homer Simpson=Father, Lisa Simpson=Sister |
+Homer Simpson: Marge Simpson=Wife, Bart Simpson=Son, Lisa Simpson=Daughter |
+Spawn: Wanda Fitzgerald=Great love, Sam Burke=Detective, Twitch Williams=Detective | Violator, Jason Wynn=Had him killed, Redeemer
+Rick Grimes: Michonne=Friend | Negan=Nemesis
+Invincible: Atom Eve=Great love | Omni-Man=Father, Battle Beast
+Omni-Man: Invincible=Son | Battle Beast
+Papa Smurf: Smurfette, Brainy Smurf, Clumsy Smurf | Gargamel=Archenemy, Azrael
+Smurfette: Papa Smurf=Leader, Hefty Smurf=Admirer, Vanity Smurf=Friend | Gargamel=Made her, Azrael
+Gargamel: Azrael=Cat | Papa Smurf=Archenemy, Smurfette=His creation
+Brainy Smurf: Clumsy Smurf=Best friend, Papa Smurf=Leader, Jokey Smurf | Gargamel, Azrael
+Fred Flintstone: Wilma Flintstone=Wife, Barney Rubble=Best friend, Pebbles Flintstone=Daughter |
+Wilma Flintstone: Fred Flintstone=Husband, Betty Rubble=Best friend, Pebbles Flintstone=Daughter |
+Barney Rubble: Betty Rubble=Wife, Fred Flintstone=Best friend, Dino=Neighbour |
+Sabrina Spellman: Salem=Cat, Aunt Hilda Spellman=Aunt, Aunt Zelda Spellman=Aunt |
+Archie Andrews: Jughead Jones=Best friend, Betty Cooper=Sweetheart, Veronica Lodge=Sweetheart | Hiram Lodge, Mr. Weatherbee=Principal
+Veronica Lodge: Archie Andrews=Sweetheart, Betty Cooper=Friend and rival, Hiram Lodge=Father |
+Leonardo: Michelangelo=Brother, Donatello=Brother, Splinter=Father |
+Raphael: Leonardo=Brother, Michelangelo=Brother, Splinter=Father |
+Donatello: Michelangelo=Brother, Leonardo=Brother, Splinter=Father |
+Michelangelo: Raphael=Brother, Donatello=Brother, Splinter=Father |
+Terminator: | T-1000=Archenemy, RoboCop, Predator
+T-1000: | Terminator=Archenemy ~ Xenomorph, Ultron
+He-Man: Battle Cat=Loyal friend, Teela=Captain, She-Ra=Twin sister | Skeletor=Archenemy, Beast-Man, Hordak
+Skeletor: Evil-Lyn=Right hand, Beast-Man=Henchman, Trap Jaw=Henchman | He-Man=Archenemy, She-Ra, The Sorceress
+Casper: Nightmare=Ghost horse, Hot Stuff=Friend, Richie Rich=Friend |
+Richie Rich: Cadbury=Butler, Gloria Glad=Sweetheart, Mr. Rich=Father | Reggie Van Dough=Cousin
+The Grinch: ~ Oscar the Grouch, Uncle Scrooge, Santa Claus, Gargamel
+Babar: ~ Dumbo, King Louie, Simba
+Godzilla: | King Kong=Rival ~ Smaug, Xenomorph
+King Kong: | Godzilla=Rival ~ King Louie, Gorilla Grodd
+Indiana Jones: ~ Lara Croft, Nathan Drake, Han Solo, James Bond
+Gandalf: Frodo Baggins=Old friend, Aragorn=Fellowship, Bilbo Baggins=Old friend | Saruman=Old friend, Smaug
+Frodo Baggins: Samwise Gamgee=Best friend, Gandalf=Mentor, Bilbo Baggins=Uncle | Gollum=Wants the ring, Saruman
+Gollum: | Frodo Baggins=Has his ring, Bilbo Baggins=Took his ring, Samwise Gamgee
+Aragorn: Legolas=Friend, Gimli=Friend, Gandalf=Mentor | Saruman
+Jason Voorhees: | Freddy Krueger ~ Michael Myers, Leatherface, Ghostface
+Freddy Krueger: | Jason Voorhees ~ Pennywise, Chucky, Ghostface
+Michael Myers: ~ Jason Voorhees, Ghostface, Leatherface, Freddy Krueger
+RoboCop: | Terminator ~ Judge Dredd, Iron Man, Cyborg
+Chucky: ~ Pennywise, Freddy Krueger, Ghostface, Pinhead
+Buffy: Angel@Buffy the Vampire Slayer=First love | Dracula
+Sherlock Holmes: ~ Batman, James Bond, Mister Fantastic, Mike Hammer
+Pennywise: ~ Freddy Krueger, Joker, Chucky, Hannibal Lecter
+Willy Wonka: ~ Mary Poppins, Genie, The Grinch, Captain Jack Sparrow
+Dracula: | Blade=Hunts him, Buffy ~ The Count, Pinhead
+Harry Potter: Ron Weasley=Best friend, Hermione Granger=Best friend, Albus Dumbledore=Mentor | Lord Voldemort=Archenemy, Draco Malfoy=Rival, Bellatrix Lestrange
+Hermione Granger: Harry Potter=Best friend, Ron Weasley=Great love, Minerva McGonagall=Teacher | Bellatrix Lestrange, Draco Malfoy
+Ron Weasley: Harry Potter=Best friend, Hermione Granger=Great love, Rubeus Hagrid=Friend | Draco Malfoy
+James Bond: ~ Ethan Hunt, Jason Bourne, John Wick, Black Widow
+Jason Bourne: ~ James Bond, Ethan Hunt, John Wick, Winter Soldier
+Ethan Hunt: ~ James Bond, Jason Bourne, John Wick, Black Widow
+Katniss Everdeen: ~ Hawkeye, Legolas, Green Arrow, Ellie, Arya Stark
+Conan: Red Sonja | Tsotha-Lanti ~ He-Man, Kratos
+Hellboy: Abe Sapien=Best friend, Elizabeth Sherman=Great love, Trevor Bruttenholm=Adoptive father |
+Judge Dredd: Chief Judge Hershey=Chief | Judge Rico=Clone brother, Predator
+Pinhead: ~ Freddy Krueger, Pennywise, Mephisto, Dracula
+Pippi Långstrump: ~ Lilo, Mary Poppins, Peter Pan
+Aslan: ~ Gandalf, Mufasa, Simba, Optimus Prime
+Homelander: The Deep=The Seven, A-Train=The Seven, Black Noir=The Seven | Billy Butcher=Archenemy, Starlight, Soldier Boy=Father
+Hannibal Lecter: ~ Walter White, Light Yagami, Dracula, Pennywise
+The Crypt-Keeper: The Vault-Keeper=Fellow host | ~ Pinhead, Igor
+Xenomorph: | Ellen Ripley=Archenemy, Predator=Hunts it
+Rocky Balboa: | Ivan Drago=Rival ~ John Rambo, Luke Cage
+John Rambo: ~ Rocky Balboa, John Wick, Terminator, Punisher
+Ghostface: ~ Michael Myers, Jason Voorhees, Freddy Krueger, Chucky
+Walter White: ~ Tony Montana, Light Yagami, Hannibal Lecter, Lex Luthor
+Sylar: Elle Bishop=Old flame | Claire Bennet=Has what he wants

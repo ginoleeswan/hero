@@ -1,6 +1,8 @@
 // The first screen: two sides nose to nose with a light between them, and one line about
-// what this is. Every face is somebody's page. Where they stand is lib/landing/crowd.
-import { useMemo, useRef, useState } from 'react';
+// what this is. Tap any of them and the next scene is about them. Their names come up one after
+// another to begin with, or nobody with a finger instead of a mouse would know that they can be.
+// Where they stand is lib/landing/crowd.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -16,6 +18,7 @@ import { COLORS, INK_TEXT, SURFACE } from '../../constants/colors';
 import type { BackAgain } from '../../hooks/useBackAgain';
 import { useInView } from '../../hooks/useInView';
 import { figureUrl } from '../../lib/game/figures';
+import { flameWidth } from '../../lib/game/fit';
 import { crowdLayout, type Head, type Somebody } from '../../lib/landing/crowd';
 import { boxStyle } from '../game/packet/GuessField';
 import { Text } from '../ui/Text';
@@ -37,6 +40,15 @@ const GLOW_UP = {
   animationTimingFunction: 'ease-out',
   animationFillMode: 'backwards',
 } as object;
+const POP = {
+  animationName: {
+    from: { opacity: 0, transform: [{ translateY: 8 }, { scale: 0.86 }] },
+    to: { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
+  },
+  animationDuration: 260,
+  animationTimingFunction: SPRING,
+  animationFillMode: 'backwards',
+} as object;
 /** There is more down there. */
 const NOD = {
   animationName: {
@@ -48,12 +60,20 @@ const NOD = {
   animationIterationCount: 'infinite',
   animationTimingFunction: 'ease-in-out',
 } as object;
+/** Until the first name comes up, once everybody is on, and how long each of them stays. */
+const NAMES = { after: 2300, each: 1500 };
+/** The middle of a name, over whoever it is, unless that is half off the screen. */
+function tagAt(name: string, x: number, width: number) {
+  const half = (flameWidth(name) * 18 + 47) / 2 + 12;
+  return Math.max(half, Math.min(width - half, x));
+}
 /** Whoever is nearest moves most, in points either way. */
 const DEPTH = 7;
 
+const ourCopy = (id: string) => `/backup/figure/${encodeURIComponent(id)}.avif`;
 /** Our own copy will do for a small one. Up close it has to be the big one. */
 export const pictureOf = (id: string, width: number) =>
-  width > 230 ? figureUrl(id, width) : `/backup/figure/${encodeURIComponent(id)}.avif`;
+  width > 230 ? figureUrl(id, width) : ourCopy(id);
 
 function Face({
   head,
@@ -104,6 +124,9 @@ function Face({
         >
           <Image
             source={{ uri: pictureOf(head.id, spot.w) }}
+            // On a slow connection a small one is there a second sooner than the big one.
+            placeholder={{ uri: ourCopy(head.id) }}
+            placeholderContentFit="fill"
             style={[StyleSheet.absoluteFill, spot.flip && styles.flip, !last && styles.worn]}
             contentFit="fill"
             accessible={false}
@@ -146,7 +169,19 @@ export function Crowd({
   const going = useInView(stage);
   const look = useSharedValue(0);
   const layout = useMemo(() => crowdLayout({ width, height, top }), [width, height, top]);
-  const lit = layout.heads.find((h) => h.id === over);
+  // Once round, from the middle outwards, and then the first of them keeps theirs where there
+  // is no mouse to find the others with.
+  const [turn, setTurn] = useState(-1);
+  const round = useMemo(() => [...layout.heads].sort((a, b) => a.place - b.place), [layout.heads]);
+  const showing = measured && going && !still && turn < round.length;
+  useEffect(() => {
+    if (!showing) return;
+    const wait = setTimeout(() => setTurn((n) => n + 1), turn < 0 ? NAMES.after : NAMES.each);
+    return () => clearTimeout(wait);
+  }, [showing, turn]);
+  const named =
+    round[turn] ?? (still || turn >= 0 ? (layout.wide ? undefined : round[0]) : undefined);
+  const lit = layout.heads.find((h) => h.id === over) ?? named;
   const { light } = layout;
   /** They know what this is, and there is something new for them. */
   const waiting = back.before && !back.opened;
@@ -185,7 +220,13 @@ export function Crowd({
       />
       <Embers height={layout.height} going={going} />
       {layout.heads.map((head) => (
-        <Face key={head.id} head={head} lit={over === head.id} still={still} look={look} />
+        <Face
+          key={head.id}
+          head={head}
+          lit={lit?.id === head.id && (over !== null || showing)}
+          still={still}
+          look={look}
+        />
       ))}
       {/* Away from the light it is dark, and nobody has a bottom edge. */}
       <View
@@ -231,8 +272,8 @@ export function Crowd({
       {layout.heads.map((head) => (
         <Pressable
           key={head.id}
-          role="link"
-          accessibilityLabel={`Meet ${head.name}`}
+          role="button"
+          accessibilityLabel={`${head.name}, and who they know`}
           onPress={() => onMeet(head)}
           onHoverIn={() => setOver(head.id)}
           onHoverOut={() => setOver((id) => (id === head.id ? null : id))}
@@ -262,11 +303,22 @@ export function Crowd({
         </Pressable>
       ) : null}
       {lit ? (
-        <View pointerEvents="none" style={[styles.tag, { left: lit.tag.x - 110, top: lit.tag.y }]}>
-          <Text style={styles.tagText} numberOfLines={1}>
-            {lit.name}
-          </Text>
-        </View>
+        <Animated.View
+          key={lit.id}
+          pointerEvents="none"
+          style={[
+            styles.tag,
+            { left: tagAt(lit.name, lit.tag.x, width) - 110, top: lit.tag.y },
+            still ? null : POP,
+          ]}
+        >
+          <View style={styles.name}>
+            <Text style={styles.tagText} numberOfLines={1}>
+              {lit.name}
+            </Text>
+            <Ionicons name="chevron-down" size={15} color={COLORS.deepNavy} />
+          </View>
+        </Animated.View>
       ) : null}
     </View>
   );
@@ -323,15 +375,23 @@ const styles = StyleSheet.create({
   },
   touch: { position: 'absolute', cursor: 'pointer', outlineStyle: 'none' } as object,
   tag: { position: 'absolute', width: 220, alignItems: 'center', zIndex: 61 },
-  tagText: {
-    overflow: 'hidden',
-    paddingHorizontal: 16,
+  name: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    maxWidth: 220,
+    paddingLeft: 16,
+    paddingRight: 11,
     paddingVertical: 6,
     borderRadius: 999,
+    backgroundColor: COLORS.beige,
+    boxShadow: '0 6px 20px rgba(11,24,32,0.5)',
+  } as object,
+  tagText: {
+    flexShrink: 1,
     fontFamily: 'Flame-Regular',
     fontSize: 18,
     lineHeight: 24,
     color: COLORS.deepNavy,
-    backgroundColor: COLORS.beige,
   },
 });

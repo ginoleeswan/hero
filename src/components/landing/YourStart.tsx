@@ -7,18 +7,26 @@ import { useCoverStar } from '../../hooks/useCoverStar';
 import { useKeptName } from '../../hooks/useKeptName';
 import { FLAME_LINE, fitLine } from '../../lib/game/fit';
 import { Text } from '../ui/Text';
-import { NOSE, YourHero } from './YourHero';
+import { NOSE, onstage, YourHero, type Onstage } from './YourHero';
 
 const NOBODY: never[] = [];
 
 /** Whether there is anything to carry on from. */
-export function useYourStart(): { id: string; name: string } | null {
+export function useYourStart(): { who: Onstage; name: string } | null {
   const { star } = useCoverStar(null, NOBODY, false);
   const { name } = useKeptName();
-  return star ? { id: star.id, name: name.trim() } : null;
+  return star ? { who: onstage(star), name: name.trim() } : null;
 }
 
-export function YourStart({ id, name, under = 0 }: { id: string; name: string; under?: number }) {
+export function YourStart({
+  who,
+  name,
+  under = 0,
+}: {
+  who: Onstage;
+  name: string;
+  under?: number;
+}) {
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 });
   const head = Math.min(h * 0.24, w * 0.23);
   // What is showing of it is above whatever comes up over the bottom.
@@ -33,7 +41,7 @@ export function YourStart({ id, name, under = 0 }: { id: string; name: string; u
     >
       {w > 0 ? (
         <>
-          <YourHero id={id} head={head} eyes={eyes} reach={[3, 2.1]} />
+          <YourHero who={who} width={w} head={head} eyes={eyes} reach={[3, 2.1]} />
           <View style={[styles.words, { left, top: eyes - size * FLAME_LINE }]}>
             <Text
               numberOfLines={1}

@@ -52,12 +52,15 @@ export function LandingFight({
   width,
   height,
   measured,
+  own,
   onMeet,
   onArena,
 }: {
   width: number;
   height: number;
   measured: boolean;
+  /** Their favourite against somebody, before any of the others. */
+  own: [MatchupHero, MatchupHero] | null;
   onMeet: (who: MatchupHero) => void;
   onArena: () => void;
 }) {
@@ -65,7 +68,11 @@ export function LandingFight({
   const near = useInViewOnce(ref, { rootMargin: '0px 0px -30% 0px', threshold: 0 });
   // A different one first each day, for whoever comes back.
   const [n, setN] = useState(() => Math.max(0, packetNumber(packetToday())));
-  const pair = LANDING_FIGHTS[n % LANDING_FIGHTS.length];
+  // A new favourite is a new first fight, whatever has been settled since the last one.
+  const [first, setFirst] = useState({ id: own?.[0].id, seen: false });
+  if (first.id !== own?.[0].id) setFirst({ id: own?.[0].id, seen: false });
+  const pair = own && !first.seen ? own : LANDING_FIGHTS[n % LANDING_FIGHTS.length];
+  const next = () => (own && !first.seen ? setFirst({ ...first, seen: true }) : setN((i) => i + 1));
   const top = width >= 900 ? 48 : 36;
   return (
     <View ref={ref} style={styles.scene}>
@@ -76,7 +83,7 @@ export function LandingFight({
           width={width}
           height={height}
           top={top}
-          onNext={() => setN((i) => i + 1)}
+          onNext={next}
           onMeet={onMeet}
           onArena={onArena}
         />

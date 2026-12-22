@@ -1,19 +1,22 @@
 // The last scene is the visitor's own. Everybody, then two of them, then one in disguise,
 // and then you: type a name, choose who is with it, and that is the start of a profile.
 // Both are kept on the device until they sign up.
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { COLORS, INK_TEXT } from '../../constants/colors';
-import { useCoverStar } from '../../hooks/useCoverStar';
+import type { CoverStar } from '../../hooks/useCoverStar';
 import { useKeptName } from '../../hooks/useKeptName';
 import { FLAME_LINE, fitLine } from '../../lib/game/fit';
+import { FAMOUS_STARS } from '../../lib/profile/star';
 import { LineUp } from '../profile/cover/ProfileCover';
-import { Text, TextInput } from '../ui/Text';
+import { Text } from '../ui/Text';
 import { CallButton } from './CallButton';
 import { INK } from './light';
-import { CHEST, FIRST, YourHero } from './YourHero';
+import { PillInput } from './PillInput';
+import { CHEST, onstage, YourHero } from './YourHero';
 
-const NOBODY: never[] = [];
+/** Storm, until they say otherwise. */
+const FIRST = FAMOUS_STARS.find((s) => s.id === '638') ?? FAMOUS_STARS[0];
 const ASK = 'Who are you?';
 /** From the words to the edge of the screen, and what everybody in a row comes to. */
 const EDGE = 64;
@@ -22,16 +25,17 @@ const ROW = 712;
 export function LandingYou({
   width,
   height: tall,
+  mine,
   onJoin,
 }: {
   width: number;
   /** The window's. */
   height: number;
+  /** Whoever they have named, further up or here. */
+  mine: CoverStar;
   onJoin: () => void;
 }) {
-  const mine = useCoverStar(null, NOBODY, false);
   const { name, setName } = useKeptName();
-  const [typing, setTyping] = useState(false);
   const wide = width >= 900;
   const roomy = width >= 600;
   const star = mine.star ?? FIRST;
@@ -76,19 +80,14 @@ export function LandingYou({
   );
   const form = (
     <View style={[styles.form, wide && styles.formWide]}>
-      <TextInput
+      <PillInput
         value={name}
         onChangeText={setName}
-        onFocus={() => setTyping(true)}
-        onBlur={() => setTyping(false)}
         onSubmitEditing={join}
         placeholder="Type your name"
-        placeholderTextColor="rgba(41,60,67,0.66)"
         accessibilityLabel="Your name, for your profile"
         maxLength={24}
-        autoCorrect={false}
-        autoComplete="off"
-        style={[styles.input, typing && styles.inputOn]}
+        style={styles.input}
       />
       <CallButton label="Make it mine" onPress={join} />
     </View>
@@ -108,7 +107,13 @@ export function LandingYou({
   return (
     <View>
       <View style={[styles.stage, { height: eyes + head * (CHEST + 0.04) }]}>
-        <YourHero id={star.id} head={head} eyes={eyes} reach={wide ? [3.7, 1.88] : [2.9, 2.35]} />
+        <YourHero
+          who={onstage(star)}
+          width={width}
+          head={head}
+          eyes={eyes}
+          reach={wide ? [3.7, 1.88] : [2.9, 2.35]}
+        />
         {wide ? (
           <View style={[styles.beside, { left, width: room }]}>
             <View>
@@ -157,19 +162,5 @@ const styles = StyleSheet.create({
   row: { width: '100%', maxWidth: ROW, alignSelf: 'center' },
   form: { gap: 10, width: '100%', maxWidth: 480, alignSelf: 'center' },
   formWide: { flexDirection: 'row', alignSelf: 'flex-start', marginBottom: 8 },
-  input: {
-    flexGrow: 1,
-    height: 52,
-    minWidth: 0,
-    paddingHorizontal: 22,
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    color: COLORS.deepNavy,
-    backgroundColor: COLORS.beige,
-    outlineStyle: 'none',
-  } as object,
-  inputOn: { borderColor: COLORS.orange },
+  input: { flexGrow: 1 },
 });

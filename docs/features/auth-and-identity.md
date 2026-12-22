@@ -60,7 +60,8 @@ layout, not the root itself** — it needs the router context (`useSegments` +
 screen, or on the root on native, is redirected via `postAuthTarget(returnTo)`;
 everyone else falls through (on web the root is the public landing page, see
 [`landing-page.md`](landing-page.md)). A name and hero chosen there are shown on the web
-sign-up page (`YourStart`) and put on the new account by `useProfile`.
+sign-up page (`YourStart`) and put on the new account by `useProfile`. Signed out, the web's
+`TopBar` says "Sign in" in words on every page and comes back to where you were.
 
 `?returnTo` is attacker-controllable, so it is only ever consumed through
 `src/lib/loginRedirect.ts`: `sanitizeReturnTo` requires a single-`/` internal

@@ -12,7 +12,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useGameSound } from './useGameSound';
 import { track } from '../lib/analytics';
-import { dailyRecordKey } from '../lib/bootSignal';
 import { recordDailyCompletion } from '../lib/db/dailies';
 import { getDailyDistribution, recordDailyResult } from '../lib/db/dailyStats';
 import { addToAlbum, parseAlbum, stickersIn, type Album } from '../lib/game/album';
@@ -28,6 +27,7 @@ import {
   type PacketData,
   type PacketHero,
 } from '../lib/game/packets';
+import { loadMoves, saveMoves } from '../lib/game/packetRecord';
 import {
   START,
   castOf,
@@ -50,11 +50,6 @@ import {
 } from '../lib/game/stats';
 import { applyResult, EMPTY_STREAK, type StreakState } from '../lib/game/streak';
 
-/** What is kept for a day. `status` is for the boot screen, which only wants to know if it is done. */
-interface SavedPacket {
-  moves: Move[];
-  status: PacketState['status'];
-}
 const recordedKey = (date: string) => `dh_rec_v1_${date}`;
 export const ALBUM_KEY = 'dh_album_v1';
 const STREAK_KEY = 'dh_streak_v1';
@@ -115,16 +110,15 @@ export function useDailyPacket(requested?: string) {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      const [packets, saved, streakNow, statsNow, albumNow] = await Promise.all([
+      const [packets, past, streakNow, statsNow, albumNow] = await Promise.all([
         loadPackets(),
-        read(dailyRecordKey(date)),
+        loadMoves(date),
         loadStreak(),
         loadStats(),
         loadAlbum(),
       ]);
       if (!active) return;
       const hero = heroForDate(packets, date);
-      const past = parse<Partial<SavedPacket>>(saved, {}).moves ?? [];
       const done = hero ? replay(past, hero.name).status !== 'playing' : false;
       setData(packets);
       setMoves(past);
@@ -203,7 +197,7 @@ export function useDailyPacket(requested?: string) {
       if (next === state) return null;
       const list = [...moves, move];
       setMoves(list);
-      void write(dailyRecordKey(date), { moves: list, status: next.status } satisfies SavedPacket);
+      void saveMoves(date, list, next.status);
       if (next.status !== 'playing') finish(next, hero);
       return next;
     },
