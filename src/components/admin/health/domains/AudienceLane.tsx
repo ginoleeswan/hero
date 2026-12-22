@@ -3,10 +3,13 @@
 // activity history, acquisition, community engagement, and the client-error
 // feed as sub-tabs of one read-only lane. Each sub-tab's query runs only while
 // it's active; query keys match the old page-level ones so nothing else changes.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useUrlTabState } from '../../../../hooks/useUrlTabState';
 import { useQuery } from '@tanstack/react-query';
 import { SubTabs } from '../SubTabs';
+import { Panel } from '../Panel';
+import { LoadFailed, PillGroup } from '../ui';
 import { TrafficDomain } from './TrafficDomain';
 import { VisitorsDomain } from './VisitorsDomain';
 import { ActivityHistoryDomain } from './ActivityHistoryDomain';
@@ -17,9 +20,19 @@ import { fetchTrafficOverview } from '../../../../lib/db/traffic';
 import { fetchCommunityOverview } from '../../../../lib/db/community';
 import { fetchClientErrorOverview } from '../../../../lib/db/clientErrors';
 import type { ActivityFilter } from '../../../../lib/db/activityFeed';
+import type { SessionFilters } from '../../../../lib/db/audience';
 
 export type AudienceSub =
   'traffic' | 'visitors' | 'activity' | 'acquisition' | 'community' | 'errors';
+
+const RANGES = [
+  { label: '7 days', value: 7 },
+  { label: '28 days', value: 28 },
+  { label: '90 days', value: 90 },
+];
+
+/** The sub-tabs a date range applies to. */
+const RANGED: AudienceSub[] = ['traffic', 'visitors', 'acquisition'];
 
 export function AudienceLane({
   narrow,
@@ -41,6 +54,8 @@ export function AudienceLane({
   ] as const);
   const [trafficDays, setTrafficDays] = useState(28);
   const [activityKind, setActivityKind] = useState<ActivityFilter>('all');
+  // Held here so a look at another sub-tab doesn't throw the filters away.
+  const [visitorFilters, setVisitorFilters] = useState<SessionFilters>({});
 
   // Traffic and Acquisition both read admin_traffic_overview() — one shared query
   // (same key) powers both sub-tabs, so switching between them is instant.
@@ -64,6 +79,25 @@ export function AudienceLane({
     staleTime: 60_000,
   });
 
+  // One range for the three pages that have one, held up here so it is on screen
+  // while they load and carries across when you switch between them.
+  const [visitorsUpdating, setVisitorsUpdating] = useState(false);
+  const range = RANGED.includes(sub) ? (
+    <PillGroup
+      label="Date range"
+      options={RANGES}
+      value={trafficDays}
+      onChange={setTrafficDays}
+      busy={sub === 'visitors' ? visitorsUpdating : trafficQ.isFetching && !!trafficQ.data}
+    />
+  ) : null;
+
+  const failed = (what: string, retry: () => unknown): ReactNode => (
+    <Panel>
+      <LoadFailed inPanel what={what} onRetry={() => void retry()} />
+    </Panel>
+  );
+
   return (
     <>
       <SubTabs<AudienceSub>
@@ -77,33 +111,45 @@ export function AudienceLane({
         ]}
         active={sub}
         onChange={setSub}
+        action={range}
       />
-      {sub === 'traffic' ? (
-        <TrafficDomain
-          data={trafficQ.data ?? null}
-          loading={trafficQ.isLoading}
-          narrow={narrow}
-          days={trafficDays}
-          onDaysChange={setTrafficDays}
-        />
+      {(sub === 'traffic' || sub === 'acquisition') && trafficQ.isError && !trafficQ.data
+        ? failed('the traffic figures', trafficQ.refetch)
+        : null}
+      {sub === 'traffic' && !trafficQ.isError ? (
+        <View style={trafficQ.isPlaceholderData && styles.updating}>
+          <TrafficDomain
+            data={trafficQ.data ?? null}
+            loading={trafficQ.isLoading}
+            narrow={narrow}
+          />
+        </View>
       ) : null}
       {sub === 'visitors' ? (
-        <VisitorsDomain narrow={narrow} days={trafficDays} onDaysChange={setTrafficDays} />
+        <VisitorsDomain
+          narrow={narrow}
+          days={trafficDays}
+          filters={visitorFilters}
+          onFiltersChange={setVisitorFilters}
+          onUpdating={setVisitorsUpdating}
+        />
       ) : null}
       {sub === 'activity' ? (
         <ActivityHistoryDomain narrow={narrow} kind={activityKind} onKindChange={setActivityKind} />
       ) : null}
-      {sub === 'acquisition' ? (
-        <AcquisitionDomain
-          data={trafficQ.data ?? null}
-          loading={trafficQ.isLoading}
-          narrow={narrow}
-          days={trafficDays}
-          onDaysChange={setTrafficDays}
-          onOpenPromote={onOpenPromote}
-        />
+      {sub === 'acquisition' && !trafficQ.isError ? (
+        <View style={trafficQ.isPlaceholderData && styles.updating}>
+          <AcquisitionDomain
+            data={trafficQ.data ?? null}
+            loading={trafficQ.isLoading}
+            narrow={narrow}
+            onOpenPromote={onOpenPromote}
+          />
+        </View>
       ) : null}
-      {sub === 'community' ? (
+      {sub === 'community' && communityQ.isError && !communityQ.data ? (
+        failed('the community figures', communityQ.refetch)
+      ) : sub === 'community' ? (
         <CommunityDomain
           data={communityQ.data ?? null}
           loading={communityQ.isLoading}
@@ -111,9 +157,15 @@ export function AudienceLane({
           onOpenReview={onOpenReview}
         />
       ) : null}
-      {sub === 'errors' ? (
+      {sub === 'errors' && errorsQ.isError && !errorsQ.data ? (
+        failed('the error feed', errorsQ.refetch)
+      ) : sub === 'errors' ? (
         <ErrorsDomain data={errorsQ.data ?? null} loading={errorsQ.isLoading} narrow={narrow} />
       ) : null}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  updating: { opacity: 0.5 },
+});

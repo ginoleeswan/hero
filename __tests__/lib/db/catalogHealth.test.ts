@@ -1,11 +1,15 @@
 import {
+  NO_PUBLISHER,
   countUnbrandedHeroes,
+  getCoverageGaps,
   listUnbrandedHeroes,
+  publisherLabel,
   refreshCatalogMetrics,
 } from '../../../src/lib/db/catalogHealth';
 
 const mockRpc = jest.fn();
 const mockSelect = jest.fn();
+const mockFilter = jest.fn();
 let mockResult: Record<string, unknown> = {};
 
 jest.mock('../../../src/lib/supabase', () => ({
@@ -15,8 +19,11 @@ jest.mock('../../../src/lib/supabase', () => ({
       const query: Record<string, unknown> = {
         then: (resolve: (value: unknown) => unknown) => Promise.resolve(mockResult).then(resolve),
       };
-      for (const step of ['eq', 'or', 'order', 'limit', 'neq', 'not', 'is']) {
-        query[step] = () => query;
+      for (const step of ['eq', 'or', 'order', 'limit', 'neq', 'not', 'is', 'range']) {
+        query[step] = (...args: unknown[]) => {
+          mockFilter(step, ...args);
+          return query;
+        };
       }
       query.select = (...args: unknown[]) => {
         mockSelect(...args);
@@ -30,6 +37,7 @@ jest.mock('../../../src/lib/supabase', () => ({
 beforeEach(() => {
   mockRpc.mockReset();
   mockSelect.mockReset();
+  mockFilter.mockReset();
 });
 
 describe('refreshCatalogMetrics', () => {
@@ -63,5 +71,19 @@ describe('heroes that need a universe', () => {
     mockResult = { data: [], error: null };
     await listUnbrandedHeroes();
     expect(mockSelect.mock.calls[0][0]).not.toContain('description');
+  });
+});
+
+describe('heroes with no publisher', () => {
+  it('has a readable name', () => {
+    expect(publisherLabel(NO_PUBLISHER)).toBe('No publisher');
+    expect(publisherLabel('Marvel')).toBe('Marvel');
+  });
+
+  it('filters on the missing value, not on the text "(none)"', async () => {
+    mockResult = { data: [], count: 0, error: null };
+    await getCoverageGaps('portrait', { publisher: NO_PUBLISHER });
+    expect(mockFilter).toHaveBeenCalledWith('is', 'publisher', null);
+    expect(mockFilter).not.toHaveBeenCalledWith('eq', 'publisher', NO_PUBLISHER);
   });
 });

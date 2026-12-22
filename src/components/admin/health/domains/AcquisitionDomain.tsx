@@ -9,16 +9,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
-import { EmptyState, PillGroup } from '../ui';
+import { EmptyState } from '../ui';
 import { TrafficSkeleton } from '../skeletons';
 import { TrafficKpi } from './traffic/TrafficKpi';
 import type { TrafficOverview, AcquisitionRow } from '../../../../lib/db/traffic';
-
-const RANGES = [
-  { label: '7d', value: 7 },
-  { label: '28d', value: 28 },
-  { label: '90d', value: 90 },
-];
 
 // Campaign row: label, a proportional visitor bar, and a "N signed in" caption —
 // the funnel from a marketing source to actual accounts.
@@ -47,15 +41,11 @@ export function AcquisitionDomain({
   data,
   loading,
   narrow,
-  days,
-  onDaysChange,
   onOpenPromote,
 }: {
   data: TrafficOverview | null;
   loading: boolean;
   narrow: boolean;
-  days: number;
-  onDaysChange: (d: number) => void;
   /** Jump to Publish → Promote — where ad links are built. */
   onOpenPromote?: () => void;
 }) {
@@ -114,11 +104,7 @@ export function AcquisitionDomain({
       </View>
 
       {/* The campaign leaderboard — sorted by visitors, with the signed-in count */}
-      <Panel
-        title="By campaign"
-        hint="First-touch source · UTM-tagged links"
-        action={<PillGroup options={RANGES} value={days} onChange={onDaysChange} />}
-      >
+      <Panel title="By campaign" hint="First-touch source · UTM-tagged links">
         {rows.length === 0 ? (
           <EmptyState text="No tagged campaigns yet. Build a tagged link in Publish → Promote and use it as the promote's destination URL." />
         ) : (

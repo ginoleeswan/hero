@@ -49,7 +49,18 @@ alert stack, and `NotificationBell`. Tab state is **URL-persisted** via
 `useUrlTabState` (`src/hooks/useUrlTabState.ts`): `?tab` selects the lane,
 `?sub` the sub-tab, so a refresh restores where you were. Switching lanes
 clears `?sub`; cross-lane deep jumps (`jumpTo`) land on a specific sub-tab —
-e.g. Acquisition → "Build ad links" → Publish › Promote and back.
+e.g. Acquisition → "Build ad links" → Publish › Promote and back. Filters that a
+jump sets live in the URL too: Coverage reads `?metric` and `?pub`.
+
+**The header says what is loading.** `LoadStatus.tsx` watches the query cache and
+`describeLoad.ts` (pure, tested) puts it in words: "Loading traffic and
+members…", "Couldn't load traffic" with a retry, "Updating…", or "Updated
+14:32" (the oldest figure on screen). A line under the header moves while
+anything is in flight. **A new query key needs a name in `LABELS`** or it loads
+without the header mentioning it; leave badge counts and pings out on purpose.
+
+Only Overview locks to the window height. Every other lane scrolls, and its
+panels are as tall as what is in them.
 
 ## The lanes
 
@@ -61,7 +72,7 @@ in `src/components/admin/health/domains/`.
 | ------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `command`     | —                                                           | `CommandHome` — vitals, live traffic/community pulse (20–30s polls), needs-you list, jump-offs                                                                                                                                           |
 | `catalog`     | coverage, distributions, hygiene, sources                   | `CatalogLane`, `SourcesDomain`, `IntegrityPanel`, `DuplicatesPanel`, `UniverseGapsPanel`                                                                                                                                                 |
-| `pipelines`   | add, enrich, generate, activity, runs, spend                | `PipelinesDomain`, `AddHeroesPanel`, `BuildBoard`, `RunHistory`, `CronList`, `SpendDomain`                                                                                                                                               |
+| `pipelines`   | add, enrich, generate, signals, activity, runs, spend       | `PipelinesDomain`, `build/EnrichTab`, `build/GenerateTab`, `SignalsPanel`, `AddHeroesPanel`, `BuildBoard`, `RunHistory`, `CronList`, `SpendDomain`                                                                                       |
 | `inbox`       | reports, review, comicvine                                  | `InboxLane`, `ReportsDomain`, `ReviewDomain` (contribution review), `ComicvineReview`                                                                                                                                                    |
 | `audience`    | traffic, visitors, activity, acquisition, community, errors | `AudienceLane`, `TrafficDomain`, `VisitorsDomain` (who/where/how/on-what + per-session drill-down), `ActivityHistoryDomain` (the full paged timeline), `AcquisitionDomain`, `CommunityDomain`, `ErrorsDomain` (the `client_errors` feed) |
 | `publish`     | social, promote, insights, campaigns, debate, og            | `PublishLane`, `SocialDomain`, `PromotePanel`, `SocialInsightsDomain`, `CampaignsDomain`, `DebatePickerPanel`, `OgCardsDomain`                                                                                                           |
@@ -96,8 +107,10 @@ job it belongs to.
   queries they took 13s and 45s against an 8s limit, so neither panel loaded.
 - **Vitals ribbon.** `VitalsBar.tsx` — backlog + ETA, ComicVine API budget
   (colour-coded against the hourly cap), active run with a universal Stop that
-  halts server drains _and_ the foreground `BuildBoard`, cron state, spend.
-  Shown on the pipelines lane.
+  halts server drains _and_ the foreground `BuildBoard`, cron state. Shown on
+  the pipelines lane. Its backlog and Overview's are the same number
+  (`actionableBacklog`): heroes ComicVine or Wikidata has no entry for are not
+  waiting for anything.
 - **Alerts.** `buildAlerts` (`format.ts`) derives problems (API down, failed
   rows, open reports…) into the `AlertStack`; the same alerts publish to the
   global TopBar bell via `CommandAlertsContext` so mobile — which has no
@@ -168,29 +181,41 @@ job it belongs to.
   generated, not hand-edited: `node scripts/admin/build-globe-dots.mjs`
   rewrites `globeDots.ts` from world-atlas 50m (~5.7k dots, 1.4° grid). On
   phones the globe stacks above the readout with fewer labels/rows.
-- **Loading.** Per-lane skeletons (`src/components/admin/health/skeletons/`)
-  driven by `useSkeletonTransition`, so a warm cache never flashes skeleton;
-  errors render `LoadFailed` (`src/components/admin/health/ui/`) with a retry.
+- **Loading, empty and failed are three different things.** Each panel says which
+  one it is in, so a page never shows a zero or "all clear" it hasn't earned.
+  - Data functions behind a panel **throw on error**. `null` means "not an
+    admin" and `[]` means there really are none. Returning `[]` or `0` on error
+    is how a timeout used to read as "No reports" and "Nothing pending".
+  - Panels draw their frame at once and wrap their contents in
+    `<Loaded load={toLoad(query)} what="the run history" skeleton={…}>`
+    (`ui/Loaded.tsx`): placeholder, then `LoadFailed` with a retry, then content.
+    Pages that arrive in one request (Traffic, Community, Errors, Sources) use a
+    whole-page skeleton from `skeletons/` instead.
+  - Anything summarising several requests waits for all of them. Overview's
+    "Needs attention" shows "Checking…" until its three answer, and says so if
+    one failed.
+- **Filters.** Use `PillGroup`; pass `busy` while the answer is on its way so
+  every tap is acknowledged, and keep the old rows on screen, dimmed
+  (`placeholderData: keepPreviousData`). Audience has **one** date range
+  (`AudienceLane`), shared by Traffic, Visitors and Acquisition. Visitors'
+  breakdown rows set filters for a list several screens below, so `FilterBar`
+  floats over the page with the match count, a chip per filter and a jump to the
+  list. "(none)" in the publisher breakdown means `publisher is null`
+  (`NO_PUBLISHER`), never the text.
 - **Mobile.** `usePullToRefresh` + `PullToRefreshIndicator` replace the
   desktop-only refresh button below 760px.
 
 ## The debate picker
 
 `domains/DebatePickerPanel.tsx` (Publish › Debate) selects the daily matchup
-debate. Writes go through the admin-gated `set_daily_debate` RPC via
+debate, beside the next seven days (`getDebateSchedule`), where a day nobody has
+set reads "Picked automatically". Writes go through the admin-gated `set_daily_debate` RPC via
 `src/lib/db/dailyDebate.ts` — never insert into the table directly.
 
 ## Known gaps
 
-- **Watched events have RPCs but no UI.** `admin_list_watched_events`,
-  `admin_set_watched_event_approval`, and `admin_set_watched_event_enabled`
-  exist in the database (see `src/types/database.generated.ts`) but nothing in
-  `src/` calls them — approval currently means SQL by hand. A Pulse/events
-  panel (likely an Inbox sub-tab) is the obvious home.
 - **`CommunityDomain.tsx` "active visitors" is a deliberate placeholder**
   (comment at ~line 302) until page-view-based presence lands.
-- The consolidation spec's follow-up — a deep design/UX polish pass — was
-  explicitly deferred and hasn't happened.
 
 ## History
 

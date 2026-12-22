@@ -92,6 +92,13 @@ export interface GapPage {
 
 export const GAP_PAGE_SIZE = 12;
 
+/** How catalog_health() labels heroes that have no publisher. */
+export const NO_PUBLISHER = '(none)';
+
+/** A publisher as shown to people. */
+export const publisherLabel = (publisher: string): string =>
+  publisher === NO_PUBLISHER ? 'No publisher' : publisher;
+
 /** Heroes that are renderable (enriched_at set) but missing `metric`, ordered by
  *  popularity so the most-visible gaps surface first. Paginated; `total` is the
  *  full gap count for the metric (+ optional publisher facet). */
@@ -111,7 +118,8 @@ export async function getCoverageGaps(
     .order('issue_count', { ascending: false, nullsFirst: false })
     .range(from, from + GAP_PAGE_SIZE - 1);
 
-  if (opts.publisher) q = q.eq('publisher', opts.publisher);
+  if (opts.publisher === NO_PUBLISHER) q = q.is('publisher', null);
+  else if (opts.publisher) q = q.eq('publisher', opts.publisher);
 
   const { data, error, count } = await q;
   if (error) throw error;
@@ -181,7 +189,8 @@ export async function getRecentlyEnriched(limit = 24): Promise<RecentlyEnriched[
     )
     .order('run_id', { ascending: false })
     .limit(limit);
-  if (error || !data) return [];
+  if (error) throw new Error(error.message);
+  if (!data) return [];
   type Row = {
     heroes: {
       id: string;
@@ -335,7 +344,8 @@ export async function getAmbiguousHeroes(limit = 25): Promise<AmbiguousHero[]> {
     .eq('wikidata_status', 'ambiguous')
     .order('issue_count', { ascending: false, nullsFirst: false })
     .limit(limit);
-  if (error || !data) return [];
+  if (error) throw new Error(error.message);
+  if (!data) return [];
   return (
     data as {
       id: string;
@@ -401,7 +411,8 @@ export async function getRunHeroes(runId: number): Promise<{ id: string; name: s
     .select('heroes ( id, name )')
     .eq('run_id', runId)
     .limit(200);
-  if (error || !data) return [];
+  if (error) throw new Error(error.message);
+  if (!data) return [];
   type Row = { heroes: { id: string; name: string } | null };
   return (data as unknown as Row[]).filter((r) => r.heroes !== null).map((r) => r.heroes!);
 }
@@ -511,7 +522,8 @@ export interface SourceCoverage {
 /** How much of the catalogue each external source accounts for + its health. */
 export async function fetchSourceCoverage(): Promise<SourceCoverage | null> {
   const { data, error } = await supabase.rpc('get_source_coverage');
-  if (error || !data) return null;
+  if (error) throw new Error(error.message);
+  if (!data) return null;
   return data as unknown as SourceCoverage;
 }
 
@@ -587,10 +599,7 @@ export async function listUnbrandedHeroes(limit = 300): Promise<UnbrandedHero[]>
     .or(UNBRANDED_FILTER)
     .order('issue_count', { ascending: false, nullsFirst: false })
     .limit(limit);
-  if (error) {
-    console.warn('[listUnbrandedHeroes] error:', error.message);
-    return [];
-  }
+  if (error) throw new Error(error.message);
   return (data ?? []).map((h) => ({
     id: h.id,
     name: h.name,

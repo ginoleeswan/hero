@@ -141,14 +141,11 @@ type OverviewJson = ({ authorized: false } | ({ authorized: true } & ClientError
 
 /**
  * Fetch the error overview for the last `days`. Returns `null` when the caller
- * isn't an admin or on error, so the UI shows a locked/empty state.
+ * isn't an admin; throws when the request fails.
  */
 export async function fetchClientErrorOverview(days = 7): Promise<ClientErrorOverview | null> {
   const { data, error } = await supabase.rpc('admin_recent_client_errors', { p_days: days });
-  if (error) {
-    console.warn('[fetchClientErrorOverview] error:', error.message);
-    return null;
-  }
+  if (error) throw new Error(error.message);
   const json = data as unknown as OverviewJson;
   if (!json || json.authorized !== true) return null;
   return {

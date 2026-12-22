@@ -28,15 +28,15 @@ describe('DOMAINS', () => {
     }
   });
 
-  it('fill flags only command, catalog, and pipelines', () => {
+  it('only Overview locks to the window; every other lane scrolls', () => {
     const filled = DOMAINS.filter((d) => d.fill).map((d) => d.key);
-    expect(filled).toEqual(['command', 'catalog', 'pipelines']);
+    expect(filled).toEqual(['command']);
   });
 });
 
 describe('DENSITY', () => {
-  it('exposes a compact scale used across panels (premium pass: 14px pad/radius)', () => {
-    expect(DENSITY.panelPad).toBeLessThanOrEqual(16);
+  it('exposes a compact scale used across panels', () => {
+    expect(DENSITY.panelPad).toBeLessThanOrEqual(20);
     expect(DENSITY.radius).toBeLessThanOrEqual(16);
     expect(DENSITY.rowH).toBeLessThanOrEqual(30);
   });

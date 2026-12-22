@@ -8,7 +8,8 @@ import { Text } from '../../../ui/Text';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
-import { HeroThumb, EmptyState } from '../ui';
+import { HeroThumb, EmptyState, LoadFailed } from '../ui';
+import { SkRows } from '../skeletons';
 import { relTime, withAlpha } from '../format';
 import { getRecentlyAddedHeroes } from '../../../../lib/db/build';
 import { STAGE_BADGE } from '../AddHeroesPanel.constants';
@@ -16,7 +17,7 @@ import { STAGE_BADGE } from '../AddHeroesPanel.constants';
 export function RecentlyAddedPanel() {
   const router = useRouter();
   const recentQ = useQuery({
-    queryKey: ['admin', 'recently-added'],
+    queryKey: ['recentlyAdded'],
     queryFn: () => getRecentlyAddedHeroes(8),
     staleTime: 60_000,
   });
@@ -24,7 +25,11 @@ export function RecentlyAddedPanel() {
 
   return (
     <Panel title="Recently added" hint="Newest catalogue entries and how far the build took them">
-      {recentQ.isSuccess && heroes.length === 0 ? (
+      {recentQ.isLoading ? (
+        <SkRows n={8} />
+      ) : recentQ.isError && !recentQ.data ? (
+        <LoadFailed inPanel what="the newest characters" onRetry={() => void recentQ.refetch()} />
+      ) : heroes.length === 0 ? (
         <EmptyState text="Nothing yet — search above to add your first." />
       ) : (
         <View style={s.rows}>

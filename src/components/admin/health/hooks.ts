@@ -123,7 +123,8 @@ export function useCatalogQueries({
   const spendQ = useQuery({
     queryKey: ['geminiSpend'],
     queryFn: getGeminiSpend,
-    enabled: enabled && (onHome || (onBuild && buildSub === 'spend')),
+    // Generate needs it too: it is what stops paid work at the monthly limit.
+    enabled: enabled && (onHome || (onBuild && (buildSub === 'spend' || buildSub === 'generate'))),
     staleTime: 5 * 60_000,
   });
   const ambiguousQ = useQuery({

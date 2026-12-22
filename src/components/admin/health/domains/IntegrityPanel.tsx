@@ -3,60 +3,56 @@
 // audit, watched forever instead of rediscovered by hand: green at zero, orange
 // with the top offenders when something regresses. Read-only — fixes happen in
 // the sibling panels (Duplicates, ComicVine review) or via re-enrichment.
-import { useCallback, useEffect, useState } from 'react';
-import { View, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { InfoTip } from '../InfoTip';
-import { fetchDataQuality, type DataQualityReport } from '../../../../lib/db/dataQuality';
+import { IconButton, LoadFailed } from '../ui';
+import { SkRows } from '../skeletons';
+import { fetchDataQuality } from '../../../../lib/db/dataQuality';
 
 export function IntegrityPanel() {
-  const [report, setReport] = useState<DataQualityReport | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setReport(await fetchDataQuality());
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
-  }, [load]);
-
+  // A heavy scan, so it is kept for a while; Refresh re-runs it on demand.
+  const q = useQuery({
+    queryKey: ['dataQuality'],
+    queryFn: fetchDataQuality,
+    staleTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+  const report = q.data;
   const dirty = report?.checks.filter((c) => c.count > 0).length ?? 0;
 
   return (
     <Panel
       title="Integrity"
       hint={
-        loading
-          ? 'Running checks…'
-          : report
-            ? dirty === 0
-              ? 'All invariants hold'
+        !report
+          ? 'Checks the whole catalogue for data problems'
+          : q.isFetching
+            ? 'Running the checks again…'
+            : dirty === 0
+              ? 'Every check passes'
               : `${dirty} check${dirty === 1 ? '' : 's'} need attention`
-            : 'Unavailable'
       }
       action={
         <View style={styles.actions}>
           <InfoTip text="Continuous invariant checks over the catalogue: stale enrichments (marked done but empty — they never re-fetch), cross-franchise collision drift (should stay zero; growth means the publisher gate leaked), gaps on famous characters, and same-name-same-publisher duplicates. Green means the invariant holds; tap refresh after fixing." />
-          <Pressable onPress={load} disabled={loading} accessibilityLabel="Re-run integrity checks">
-            <Ionicons name="refresh" size={16} color={loading ? COLORS.grey : COLORS.navy} />
-          </Pressable>
+          <IconButton
+            icon="refresh"
+            onPress={() => void q.refetch()}
+            disabled={q.isFetching}
+            accessibilityLabel="Run the integrity checks again"
+          />
         </View>
       }
     >
-      {loading && !report ? (
-        <ActivityIndicator color={COLORS.orange} style={styles.spin} />
+      {q.isLoading ? (
+        <SkRows n={5} thumb={false} />
       ) : !report ? (
-        <Text style={styles.unavailable}>Couldn’t load the integrity report.</Text>
+        <LoadFailed inPanel what="the integrity checks" onRetry={() => void q.refetch()} />
       ) : (
         <View style={styles.list}>
           {report.checks.map((c) => {
@@ -93,8 +89,6 @@ export function IntegrityPanel() {
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  spin: { marginVertical: 10 },
-  unavailable: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: COLORS.grey },
   list: { gap: 2 },
   row: {
     flexDirection: 'row',

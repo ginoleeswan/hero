@@ -8,18 +8,28 @@ export function StatTile({
   label,
   value,
   tint = COLORS.navy,
+  ofFour = false,
   style,
 }: {
   label: string;
   value: string;
   tint?: string;
+  /** One of a set of four: two by two on a phone, not three and a leftover. */
+  ofFour?: boolean;
   style?: ViewStyle | ViewStyle[];
 }) {
   // Mobile: a smaller basis so three tiles stay on one row (down to 375px-wide
   // phones) instead of wrapping 2-then-1; flexGrow still fills the row evenly.
   const narrow = useWindowDimensions().width < 760;
   return (
-    <View style={[styles.tile, narrow && styles.tileNarrow, style as ViewStyle]}>
+    <View
+      style={[
+        styles.tile,
+        narrow && styles.tileNarrow,
+        narrow && ofFour && styles.tileHalf,
+        style as ViewStyle,
+      ]}
+    >
       <Text style={[styles.value, { color: tint }]}>{value}</Text>
       <Text style={styles.label}>{label}</Text>
     </View>
@@ -41,6 +51,7 @@ const styles = StyleSheet.create({
   },
   // 3-up on mobile: 3×96 + 2×8 gap = 320 ≤ the ~315px tile area of a 375px phone.
   tileNarrow: { flexBasis: 96, minWidth: 88, paddingHorizontal: 11 },
+  tileHalf: { flexBasis: '40%' },
   // Tabular figures so KPI rows don't shimmy as values tick.
   value: {
     fontFamily: 'Flame-Regular',

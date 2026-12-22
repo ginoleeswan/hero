@@ -338,10 +338,7 @@ export async function getReviewQueue(limit = 50, offset = 0): Promise<ReviewItem
     p_limit: limit,
     p_offset: offset,
   });
-  if (error) {
-    console.warn('[getReviewQueue] error:', error.message);
-    return [];
-  }
+  if (error) throw new Error(error.message);
   return (data ?? []) as unknown as ReviewItem[];
 }
 

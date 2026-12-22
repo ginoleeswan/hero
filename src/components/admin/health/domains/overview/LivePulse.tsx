@@ -28,43 +28,55 @@ export function LivePulse({
   todayViews,
   yesterdayViews,
   attention,
+  unchecked,
   onSnapshot,
   snapshotting,
   narrow,
 }: {
-  activeNow: number;
+  /** Null until the traffic figures land. */
+  activeNow: number | null;
   onlineMembers: number;
-  todayVisitors: number;
+  todayVisitors: number | null;
   todayViews: number;
   yesterdayViews: number;
-  /** Count of things needing a human (inbox + failed + review). 0 = nominal. */
-  attention: number;
+  /** Count of things needing a human (inbox + failed + review). 0 = nominal,
+   *  null = still finding out. */
+  attention: number | null;
+  /** Some of what `attention` counts didn't load, so zero proves nothing. */
+  unchecked: boolean;
   onSnapshot: () => void;
   snapshotting: boolean;
   narrow: boolean;
 }) {
   ensurePulseKeyframes();
+  const live = (activeNow ?? 0) > 0;
   // Apply the CSS animation straight to the DOM node (house pattern, see
   // PulseTicker). Putting `animation` in a StyleSheet trips RNW's style
   // validation ("Invalid style property of animation") at module load.
   const applyPulseAnim = useCallback((node: View | null) => {
     const el = node as unknown as HTMLElement | null;
-    if (el) el.style.animation = 'ccLivePulse 1.8s ease-out infinite';
+    // Without it the ring rests at the dot's own size: a plain steady dot.
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (el && !still) el.style.animation = 'ccLivePulse 1.8s ease-out infinite';
   }, []);
   const delta =
     yesterdayViews > 0 ? Math.round(((todayViews - yesterdayViews) / yesterdayViews) * 100) : null;
   const up = (delta ?? 0) >= 0;
-  const nominal = attention === 0;
+  const nominal = attention === 0 && !unchecked;
 
   return (
     <View style={[styles.band, narrow && styles.bandNarrow]}>
       {/* Left: the live presence readout. */}
       <View style={styles.live}>
         <View style={styles.dotWrap}>
-          <View style={[styles.dot, activeNow === 0 && styles.dotIdle]} />
-          {activeNow > 0 ? <View ref={applyPulseAnim} style={styles.pulse} /> : null}
+          <View style={[styles.dot, !live && styles.dotIdle]} />
+          {live ? <View ref={applyPulseAnim} style={styles.pulse} /> : null}
         </View>
-        <Text style={styles.liveNum}>{activeNow}</Text>
+        {activeNow === null ? (
+          <View style={styles.pending} />
+        ) : (
+          <Text style={styles.liveNum}>{activeNow}</Text>
+        )}
         <Text style={styles.liveLabel}>
           on the app now
           {onlineMembers > 0 ? ` · ${onlineMembers} member${onlineMembers === 1 ? '' : 's'}` : ''}
@@ -74,7 +86,11 @@ export function LivePulse({
       {/* Middle: today's audience + delta. */}
       <View style={styles.todayCol}>
         <View style={styles.todayRow}>
-          <Text style={styles.todayNum}>{todayVisitors.toLocaleString()}</Text>
+          {todayVisitors === null ? (
+            <View style={styles.pending} />
+          ) : (
+            <Text style={styles.todayNum}>{todayVisitors.toLocaleString()}</Text>
+          )}
           <Text style={styles.todayLabel}>visitors today</Text>
           {delta != null ? (
             <View style={[styles.delta, up ? styles.deltaUp : styles.deltaDown]}>
@@ -93,16 +109,26 @@ export function LivePulse({
 
       {/* Right: system status + snapshot. */}
       <View style={styles.statusCol}>
-        <View style={[styles.statusChip, nominal ? styles.statusOk : styles.statusWarn]}>
-          <Ionicons
-            name={nominal ? 'shield-checkmark' : 'alert-circle'}
-            size={13}
-            color={nominal ? COLORS.green : COLORS.orange}
-          />
-          <Text style={[styles.statusText, { color: nominal ? COLORS.green : COLORS.orange }]}>
-            {nominal ? 'Systems nominal' : `${attention} need${attention === 1 ? 's' : ''} you`}
-          </Text>
-        </View>
+        {attention === null ? (
+          <View style={[styles.statusChip, styles.statusChecking]}>
+            <Text style={[styles.statusText, styles.statusCheckingText]}>Checking…</Text>
+          </View>
+        ) : (
+          <View style={[styles.statusChip, nominal ? styles.statusOk : styles.statusWarn]}>
+            <Ionicons
+              name={nominal ? 'shield-checkmark' : 'alert-circle'}
+              size={13}
+              color={nominal ? COLORS.green : COLORS.orange}
+            />
+            <Text style={[styles.statusText, { color: nominal ? COLORS.green : COLORS.orange }]}>
+              {nominal
+                ? 'Nothing needs you'
+                : attention === 0
+                  ? 'Couldn’t check'
+                  : `${attention.toLocaleString()} need${attention === 1 ? 's' : ''} you`}
+            </Text>
+          </View>
+        )}
         {!narrow ? (
           <Pressable onPress={onSnapshot} disabled={snapshotting} style={styles.snap} hitSlop={6}>
             <Ionicons
@@ -177,7 +203,7 @@ const styles = StyleSheet.create({
   deltaDown: { backgroundColor: 'rgba(209,80,63,0.16)' },
   deltaText: { fontFamily: 'Nunito_700Bold', fontSize: 11 },
 
-  statusCol: { alignItems: 'flex-end', gap: 6 },
+  statusCol: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   statusChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -186,6 +212,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
+  statusChecking: { backgroundColor: 'rgba(255,255,255,0.08)' },
+  statusCheckingText: { color: 'rgba(255,255,255,0.72)' },
+  // A number on its way, on the dark band where the paper skeleton tint glares.
+  pending: { width: 34, height: 18, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.14)' },
   statusOk: { backgroundColor: 'rgba(63,157,106,0.14)' },
   statusWarn: { backgroundColor: 'rgba(231,115,51,0.16)' },
   statusText: { fontFamily: 'Nunito_700Bold', fontSize: 12 },

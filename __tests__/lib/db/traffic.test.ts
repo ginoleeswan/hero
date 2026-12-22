@@ -45,8 +45,8 @@ describe('fetchTrafficOverview', () => {
     expect(await fetchTrafficOverview()).toBeNull();
   });
 
-  it('returns null on RPC error', async () => {
+  it('throws on RPC error', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
-    expect(await fetchTrafficOverview()).toBeNull();
+    await expect(fetchTrafficOverview()).rejects.toThrow('boom');
   });
 });

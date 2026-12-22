@@ -34,8 +34,8 @@ describe('fetchDataQuality', () => {
     await expect(fetchDataQuality()).resolves.toBeNull();
   });
 
-  it('returns null on RPC error', async () => {
+  it('throws on RPC error', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
-    await expect(fetchDataQuality()).resolves.toBeNull();
+    await expect(fetchDataQuality()).rejects.toThrow('boom');
   });
 });

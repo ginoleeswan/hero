@@ -9,13 +9,14 @@
 // Pick a hero (and an optional opponent) to preview the character/VS/debate
 // cards; the brand card always shows. Open ↗ or copy the URL for each.
 import { useEffect, useState } from 'react';
-import { View, Image, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, View, Image, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Panel } from '../Panel';
 import { COLORS } from '../../../../constants/colors';
 import { getHeroesByIds, type HeroSearchResult } from '../../../../lib/db/heroes';
 import { getDailyDebate, todayIso } from '../../../../lib/db/dailyDebate';
-import { HeroField } from './DebatePickerPanel';
+import { Bento } from '../Bento';
+import { CardGrid, HeroPicker } from '../ui';
 
 // Same-origin relative paths resolve against the deployed site; the absolute
 // form (window.origin) is only needed for copy-to-clipboard / open-in-tab.
@@ -24,6 +25,7 @@ const abs = (path: string) => `${origin()}${path}`;
 
 function OgPreview({ label, hint, path }: { label: string; hint: string; path: string }) {
   const [failed, setFailed] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const copy = () => {
@@ -41,45 +43,55 @@ function OgPreview({ label, hint, path }: { label: string; hint: string; path: s
   };
 
   return (
-    <View style={s.card}>
-      <View style={s.cardHead}>
-        <Text style={s.cardLabel}>{label}</Text>
-        <Text style={s.cardHint} numberOfLines={1}>
-          {hint}
-        </Text>
-      </View>
-      {failed ? (
-        // No inline render (e.g. /api/og is deploy-only) — collapse to a slim
-        // strip instead of holding the full 1200:630 frame as a dead dark box
-        // (three of those buried the mobile page in ~550px of empty ink).
-        <View style={s.fallbackRow}>
-          <Text style={s.fallbackText}>
-            Preview can’t render inline — Open ↗ shows the live card.
+    <Panel>
+      <View style={s.card}>
+        <View style={s.cardHead}>
+          <Text style={s.cardLabel}>{label}</Text>
+          <Text style={s.cardHint} numberOfLines={1}>
+            {hint}
           </Text>
         </View>
-      ) : (
-        <View style={s.frame}>
-          <Image
-            // 1200×630 OG canvas, scaled to the frame width.
-            source={{ uri: path }}
-            style={s.img}
-            resizeMode="cover"
-            onError={() => setFailed(true)}
-          />
+        {failed ? (
+          // No inline render (e.g. /api/og is deploy-only) — collapse to a slim
+          // strip instead of holding the full 1200:630 frame as a dead dark box
+          // (three of those buried the mobile page in ~550px of empty ink).
+          <View style={s.fallbackRow}>
+            <Text style={s.fallbackText}>
+              Preview can’t render inline — Open ↗ shows the live card.
+            </Text>
+          </View>
+        ) : (
+          <View style={s.frame}>
+            <Image
+              // 1200×630 OG canvas, scaled to the frame width.
+              source={{ uri: path }}
+              style={s.img}
+              resizeMode="cover"
+              onLoad={() => setDrawn(true)}
+              onError={() => setFailed(true)}
+            />
+            {/* The server draws these on demand, so the first one takes a moment. */}
+            {drawn ? null : (
+              <View style={s.drawing}>
+                <ActivityIndicator size="small" color={COLORS.orange} />
+                <Text style={s.fallbackText}>Drawing the card…</Text>
+              </View>
+            )}
+          </View>
+        )}
+        <View style={s.actions}>
+          <Pressable onPress={open} style={s.actionBtn}>
+            <Text style={s.actionText}>Open ↗</Text>
+          </Pressable>
+          <Pressable onPress={copy} style={s.actionBtn}>
+            <Text style={s.actionText}>{copied ? 'Copied ✓' : 'Copy URL'}</Text>
+          </Pressable>
+          <Text style={s.pathText} numberOfLines={1}>
+            {path}
+          </Text>
         </View>
-      )}
-      <View style={s.actions}>
-        <Pressable onPress={open} style={s.actionBtn}>
-          <Text style={s.actionText}>Open ↗</Text>
-        </Pressable>
-        <Pressable onPress={copy} style={s.actionBtn}>
-          <Text style={s.actionText}>{copied ? 'Copied ✓' : 'Copy URL'}</Text>
-        </Pressable>
-        <Text style={s.pathText} numberOfLines={1}>
-          {path}
-        </Text>
       </View>
-    </View>
+    </Panel>
   );
 }
 
@@ -109,16 +121,18 @@ export function OgCardsDomain() {
   }, []);
 
   return (
-    <Panel
-      title="OG share cards"
-      hint="Live preview of every Open Graph card /api/og renders for shared links — seeded with today's debate pair. Change the hero or opponent to preview any card."
-    >
-      <View style={s.formGrid}>
-        <HeroField label="Hero" picked={heroA} onPick={setHeroA} />
-        <HeroField label="Opponent (optional)" picked={heroB} onPick={setHeroB} />
-      </View>
+    <Bento>
+      <Panel
+        title="Share cards"
+        hint="The picture people see when they share a Mythique link. Starts with today's debate; change either hero to see theirs."
+      >
+        <View style={s.formGrid}>
+          <HeroPicker label="Hero" picked={heroA} onPick={setHeroA} />
+          <HeroPicker label="Opponent (optional)" picked={heroB} onPick={setHeroB} />
+        </View>
+      </Panel>
 
-      <View style={s.gallery}>
+      <CardGrid min={420}>
         <OgPreview
           label="Brand card"
           hint="Site-wide default · shared links with no hero"
@@ -130,6 +144,7 @@ export function OgCardsDomain() {
         {heroA ? (
           <OgPreview
             label="Character card"
+            key={`character-${heroA.id}`}
             hint={heroA.name}
             path={`/api/og?hero=${encodeURIComponent(heroA.id)}`}
           />
@@ -138,11 +153,13 @@ export function OgCardsDomain() {
         {heroA && heroB && heroA.id !== heroB.id ? (
           <>
             <OgPreview
+              key={`versus-${heroA.id}-${heroB.id}`}
               label="Versus card"
               hint={`${heroA.name} vs ${heroB.name}`}
               path={`/api/og?a=${encodeURIComponent(heroA.id)}&b=${encodeURIComponent(heroB.id)}`}
             />
             <OgPreview
+              key={`debate-${heroA.id}-${heroB.id}`}
               label="Debate card"
               hint={`${heroA.name} vs ${heroB.name} · live split + top take`}
               path={`/api/og?type=debate&a=${encodeURIComponent(heroA.id)}&b=${encodeURIComponent(
@@ -151,15 +168,14 @@ export function OgCardsDomain() {
             />
           </>
         ) : null}
-      </View>
-    </Panel>
+      </CardGrid>
+    </Bento>
   );
 }
 
 const s = StyleSheet.create({
-  formGrid: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginBottom: 6 },
-  gallery: { gap: 16, marginTop: 4 },
-  card: { gap: 8, maxWidth: 560 },
+  formGrid: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  card: { gap: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   cardLabel: {
     fontFamily: 'Nunito_700Bold',
@@ -179,6 +195,12 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(20,32,40,0.12)',
     backgroundColor: '#0b1820',
+  },
+  drawing: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   img: { width: '100%', height: '100%' },
   fallbackRow: {

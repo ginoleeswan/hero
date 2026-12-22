@@ -94,6 +94,49 @@ export async function getDailyDebate(date: string): Promise<DailyDebate | null> 
   return { heroAId: row.hero_a_id, heroBId: row.hero_b_id, hookText: row.hook_text };
 }
 
+export interface DebateSide {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
+export interface ScheduledDebate {
+  date: string;
+  hook: string | null;
+  a: DebateSide;
+  b: DebateSide;
+}
+
+interface ScheduleRow {
+  debate_date: string;
+  hook_text: string | null;
+  a: { id: string; name: string; image_url: string | null; portrait_url: string | null } | null;
+  b: ScheduleRow['a'];
+}
+
+/** What is already set for a run of dates, soonest first, for the command
+ *  center. Throws when the read fails, so a gap always means "nothing set". */
+export async function getDebateSchedule(from: string, to: string): Promise<ScheduledDebate[]> {
+  const { data, error } = await supabase
+    .from('daily_debate')
+    .select(
+      'debate_date, hook_text, a:heroes!daily_debate_hero_a_id_fkey(id, name, image_url, portrait_url), b:heroes!daily_debate_hero_b_id_fkey(id, name, image_url, portrait_url)',
+    )
+    .gte('debate_date', from)
+    .lte('debate_date', to)
+    .order('debate_date', { ascending: true })
+    .limit(31);
+  if (error) throw new Error(error.message);
+  const side = (h: NonNullable<ScheduleRow['a']>): DebateSide => ({
+    id: h.id,
+    name: h.name,
+    image: h.portrait_url ?? h.image_url,
+  });
+  return ((data ?? []) as unknown as ScheduleRow[]).flatMap((r) =>
+    r.a && r.b ? [{ date: r.debate_date, hook: r.hook_text, a: side(r.a), b: side(r.b) }] : [],
+  );
+}
+
 /** The pairs for a run of dates, both ends included. Empty when the read fails. */
 export async function getDebatesBetween(
   from: string,

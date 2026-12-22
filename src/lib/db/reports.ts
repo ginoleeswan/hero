@@ -111,10 +111,7 @@ export async function fetchReportsQueue(
     p_limit: 100,
     p_offset: 0,
   });
-  if (error) {
-    console.warn('[fetchReportsQueue] error:', error.message);
-    return [];
-  }
+  if (error) throw new Error(error.message);
   return (data ?? []) as unknown as ReportRow[];
 }
 

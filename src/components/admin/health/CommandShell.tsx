@@ -12,6 +12,8 @@ import { CC, DOMAINS, type DomainDef, type DomainKey } from './format';
 import { Gauge } from './charts';
 import { type Alert } from './AlertStack';
 import { NotificationBell } from './NotificationBell';
+import { LoadLine, LoadStatusText, useLoadStatus } from './LoadStatus';
+import { DISPLAY, LABEL } from '../../../design/type';
 
 export const CHROME_TOP = '#10242e'; // matches the retired Masthead gradient start
 
@@ -29,7 +31,13 @@ function RailItem({
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.railItem, on && styles.railItemOn]}
+      style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.railItem,
+        hovered && !on && styles.railItemHover,
+        on && styles.railItemOn,
+      ]}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: on }}
       accessibilityLabel={def.label}
     >
       <Ionicons name={def.icon} size={20} color={on ? '#fff' : 'rgba(255,255,255,0.6)'} />
@@ -74,6 +82,7 @@ export function CommandShell({
   // Lock the shell to a real pixel viewport height (RN-web drops '100dvh'), so the
   // content area can divide that height instead of growing the page.
   const { height: winH } = useWindowDimensions();
+  const status = useLoadStatus();
 
   return (
     <View style={[styles.page, !narrow && { height: winH, overflow: 'hidden', minHeight: 0 }]}>
@@ -93,21 +102,39 @@ export function CommandShell({
           <View style={styles.bandSeam} />
           <View style={styles.topInner}>
             <View style={styles.brandCol}>
-              <Text style={styles.kicker}>MYTHIQUE · COMMAND CENTER</Text>
-              <Text style={styles.brand}>{DOMAINS.find((d) => d.key === domain)?.label}</Text>
+              <Text style={styles.brand}>{def?.label}</Text>
+              <Text style={styles.blurb}>{def?.blurb}</Text>
             </View>
             <View style={styles.topRight}>
-              <NotificationBell alerts={alerts} />
-              <Pressable onPress={onRefresh} hitSlop={8} style={styles.refresh}>
+              <LoadStatusText status={status} onRetry={onRefresh} />
+              <Pressable
+                onPress={onRefresh}
+                disabled={refreshing}
+                hitSlop={8}
+                style={styles.refresh}
+                accessibilityRole="button"
+                accessibilityLabel="Refresh this page"
+              >
                 {refreshing ? (
                   <ActivityIndicator size="small" color="rgba(255,255,255,0.85)" />
                 ) : (
                   <Ionicons name="refresh" size={15} color="rgba(255,255,255,0.85)" />
                 )}
               </Pressable>
-              {overall != null && <Gauge value={overall} size={46} />}
+              <NotificationBell alerts={alerts} />
+              {overall != null && (
+                <View
+                  style={styles.gauge}
+                  accessible
+                  accessibilityLabel={`Catalogue ${overall}% complete`}
+                >
+                  <Gauge value={overall} size={46} />
+                  <Text style={styles.gaugeLabel}>{'catalog\ncomplete'}</Text>
+                </View>
+              )}
             </View>
           </View>
+          <LoadLine active={status.state === 'loading'} />
         </LinearGradient>
       )}
 
@@ -138,6 +165,13 @@ export function CommandShell({
               !narrow && (fill ? styles.noScroll : styles.scrollY),
             ]}
           >
+            {narrow ? (
+              <View style={styles.narrowHead}>
+                <Text style={styles.brand}>{def?.label}</Text>
+                <LoadStatusText status={status} onRetry={onRefresh} />
+                <LoadLine active={status.state === 'loading'} />
+              </View>
+            ) : null}
             {ribbon}
             {children}
           </View>
@@ -151,7 +185,14 @@ export function CommandShell({
             const on = domain === d.key;
             const badge = badgeFor(d);
             return (
-              <Pressable key={d.key} onPress={() => onDomain(d.key)} style={styles.btabItem}>
+              <Pressable
+                key={d.key}
+                onPress={() => onDomain(d.key)}
+                style={styles.btabItem}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={d.label}
+              >
                 <View style={[styles.btabIconWrap, on && styles.btabIconWrapOn]}>
                   <Ionicons name={d.icon} size={22} color={on ? COLORS.orange : '#fff'} />
                   {badge != null && badge > 0 && (
@@ -183,7 +224,7 @@ const styles = StyleSheet.create({
   minH0: { minHeight: 0 },
   // Work tabs: the content region scrolls inside itself. Dashboard (fill) tabs:
   // no scroll — the bento divides the height and any list scrolls within a panel.
-  scrollY: { minHeight: 0, overflow: 'scroll' },
+  scrollY: { minHeight: 0, overflow: 'auto', paddingBottom: 24 } as object,
   noScroll: { minHeight: 0, overflow: 'hidden' },
   top: {
     width: '100%',
@@ -201,11 +242,19 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 16,
   },
-  brandCol: { gap: 1 },
-  // 11px is the house floor for tracked uppercase kickers (colors.ts EYEBROW).
-  kicker: { fontFamily: 'Nunito_700Bold', fontSize: 11, letterSpacing: 2, color: COLORS.orange },
-  brand: { fontFamily: 'Flame-Regular', fontSize: 19, color: '#fff', lineHeight: 23 },
-  topRight: { flexDirection: 'row', alignItems: 'center', gap: 12, zIndex: 100 },
+  brandCol: { flexShrink: 0 },
+  brand: { ...DISPLAY.sm, color: '#fff' },
+  blurb: { ...LABEL.regular, color: 'rgba(255,255,255,0.62)' },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 14, zIndex: 100, flexShrink: 1 },
+  gauge: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  gaugeLabel: { ...LABEL.xs, color: 'rgba(255,255,255,0.62)' },
+  narrowHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingBottom: 6,
+  },
   refresh: {
     width: 30,
     height: 30,
@@ -241,8 +290,8 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
     flexDirection: 'row',
-    gap: 14,
-    padding: 16,
+    gap: 18,
+    padding: 18,
     alignItems: 'flex-start',
   },
   // Desktop: body fills the locked viewport height and stretches the rail +
@@ -256,7 +305,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   rail: {
-    width: 84,
+    width: 92,
     backgroundColor: 'rgba(0,0,0,0.25)',
     borderRadius: 16,
     paddingVertical: 10,
@@ -271,13 +320,14 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
     borderRadius: 11,
   },
+  railItemHover: { backgroundColor: 'rgba(255,255,255,0.08)' },
   // Jewel state for the active lane: warm gradient + bevel + bloom.
   railItemOn: {
     backgroundColor: COLORS.orange,
     backgroundImage: CC.railOn,
     boxShadow: CC.railOnShadow,
   } as object,
-  railLabel: { fontFamily: 'Nunito_700Bold', fontSize: 10, color: 'rgba(255,255,255,0.6)' },
+  railLabel: { ...LABEL.xs, color: 'rgba(255,255,255,0.72)' },
   railLabelOn: { color: '#fff' },
   railBadge: {
     position: 'absolute',
@@ -289,8 +339,8 @@ const styles = StyleSheet.create({
     minWidth: 16,
     alignItems: 'center',
   },
-  railBadgeText: { fontFamily: 'Nunito_700Bold', fontSize: 9, color: '#fff' },
-  content: { flex: 1, gap: 12, minWidth: 0 },
+  railBadgeText: { fontFamily: 'Nunito_700Bold', fontSize: 10, color: '#fff' },
+  content: { flex: 1, gap: 14, minWidth: 0 },
   contentNarrow: {
     width: '100%',
     paddingBottom: `calc(env(safe-area-inset-bottom) + 84px)` as unknown as number,
@@ -327,5 +377,5 @@ const styles = StyleSheet.create({
     minWidth: 16,
     alignItems: 'center',
   },
-  btabBadgeText: { fontFamily: 'Nunito_700Bold', fontSize: 9, color: '#fff' },
+  btabBadgeText: { fontFamily: 'Nunito_700Bold', fontSize: 10, color: '#fff' },
 });

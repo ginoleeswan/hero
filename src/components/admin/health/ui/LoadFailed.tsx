@@ -7,11 +7,26 @@ import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
 
-export function LoadFailed({ what, onRetry }: { what: string; onRetry: () => void }) {
+export function LoadFailed({
+  what,
+  onRetry,
+  inPanel = false,
+}: {
+  what: string;
+  onRetry: () => void;
+  /** Inside a paper panel rather than on the dark stage. */
+  inPanel?: boolean;
+}) {
   return (
-    <View style={styles.wrap}>
-      <Ionicons name="cloud-offline-outline" size={22} color="rgba(255,255,255,0.45)" />
-      <Text style={styles.text}>Couldn’t load {what}. The database may be busy — try again.</Text>
+    <View style={[styles.wrap, inPanel && styles.wrapPanel]} accessibilityRole="alert">
+      <Ionicons
+        name="cloud-offline-outline"
+        size={22}
+        color={inPanel ? COLORS.grey : 'rgba(255,255,255,0.45)'}
+      />
+      <Text style={[styles.text, inPanel && styles.textPanel]}>
+        Couldn’t load {what}. The database may be busy — try again.
+      </Text>
       <Pressable onPress={onRetry} style={styles.btn} accessibilityRole="button">
         <Ionicons name="refresh" size={14} color="#fff" />
         <Text style={styles.btnText}>Retry</Text>
@@ -27,6 +42,7 @@ const styles = StyleSheet.create({
     paddingVertical: 48,
     paddingHorizontal: 24,
   },
+  wrapPanel: { paddingVertical: 24 },
   text: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 13.5,
@@ -34,6 +50,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 420,
   },
+  textPanel: { color: COLORS.navy },
   btn: {
     flexDirection: 'row',
     alignItems: 'center',
