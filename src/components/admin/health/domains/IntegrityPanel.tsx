@@ -7,7 +7,8 @@ import { View, StyleSheet } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { Panel } from '../Panel';
 import { InfoTip } from '../InfoTip';
 import { IconButton, LoadFailed } from '../ui';
@@ -103,9 +104,9 @@ const styles = StyleSheet.create({
   count: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 12.5,
-    color: COLORS.green,
+    color: ACCENT_INK.green,
     fontVariant: ['tabular-nums'],
   },
-  countBad: { color: COLORS.orange },
-  sample: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey, lineHeight: 15 },
+  countBad: { color: ACCENT_INK.orange },
+  sample: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted, lineHeight: 15 },
 });

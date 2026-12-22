@@ -49,18 +49,21 @@ export function InboxLane({ flash }: { flash: (msg: string, tone?: LogTone) => v
           {
             key: 'reports',
             label: 'Reports',
+            blurb: 'Things people flagged as wrong',
             icon: 'flag-outline',
             badge: reportsQ.data?.length ?? 0,
           },
           {
             key: 'review',
             label: 'Review',
+            blurb: 'Edits and facts members suggested',
             icon: 'shield-checkmark-outline',
             badge: reviewQ.data?.length ?? 0,
           },
           {
             key: 'comicvine',
             label: 'Collisions',
+            blurb: 'Characters ComicVine could not tell apart',
             icon: 'git-compare-outline',
             badge: cvReviewQ.data ?? 0,
           },

@@ -4,7 +4,8 @@
 import { View, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../constants/colors';
+import { CC } from './format';
 import { HeroThumb } from './atoms';
 import type { CvCharacterDetail } from '../../../lib/db/cvIngest';
 
@@ -127,7 +128,7 @@ function TagRow({ label, tags, max }: { label: string; tags: string[]; max: numb
 const styles = StyleSheet.create({
   center: { paddingVertical: 16, alignItems: 'center' },
   wrap: { gap: 10, paddingTop: 4, paddingBottom: 12, paddingLeft: 42, paddingRight: 4 },
-  muted: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: COLORS.grey },
+  muted: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: CC.muted },
 
   top: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   facts: { flex: 1, minWidth: 0, gap: 3 },
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
     width: 86,
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
   },
@@ -154,7 +155,7 @@ const styles = StyleSheet.create({
   tagLabel: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
   },
@@ -165,8 +166,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  tagText: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: COLORS.orange },
-  tagMore: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: COLORS.grey },
+  tagText: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: ACCENT_INK.orange },
+  tagMore: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: CC.muted },
 
   addBtn: {
     flexDirection: 'row',
@@ -180,6 +181,6 @@ const styles = StyleSheet.create({
   },
   addBtnIn: { backgroundColor: COLORS.green + '1a' },
   addBtnText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: '#fff' },
-  addBtnTextIn: { color: COLORS.green },
+  addBtnTextIn: { color: ACCENT_INK.green },
   dim: { opacity: 0.5 },
 });

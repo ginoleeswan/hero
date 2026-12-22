@@ -28,6 +28,8 @@ export interface ActivityEvent {
   runId: number | null;
   runStatus: string | null;
   runDone: number | null;
+  /** The admin did this themself. Absent before visitor_labels(). */
+  you?: boolean | null;
   /** Contribution detail ("edited alignment") or the run type. */
   text: string | null;
 }
@@ -41,9 +43,8 @@ export interface ActivityPage {
 type FeedJson = ({ authorized: false } | { authorized: true; items: ActivityEvent[] }) | null;
 
 /**
- * Fetch one page of the activity timeline. Returns `null` when the caller isn't
- * an admin or the RPC isn't deployed yet, so the overview can fall back to its
- * merged-streams feed instead of erroring.
+ * Fetch one page of the activity timeline. Throws on error, so a timeout never
+ * reads as "quiet right now"; `null` means the caller isn't an admin.
  */
 export async function fetchActivityFeed({
   before = null,
@@ -59,10 +60,7 @@ export async function fetchActivityFeed({
     p_limit: limit,
     p_kind: kind,
   });
-  if (error) {
-    console.warn('[fetchActivityFeed] error:', error.message);
-    return null;
-  }
+  if (error) throw new Error(error.message);
   const json = data as unknown as FeedJson;
   if (!json || json.authorized !== true) return null;
   const items = json.items ?? [];

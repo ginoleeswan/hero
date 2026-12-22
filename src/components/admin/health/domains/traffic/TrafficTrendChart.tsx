@@ -8,6 +8,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../../ui/Text';
 import Svg, { Rect, Line, Polyline, Circle } from 'react-native-svg';
 import { COLORS } from '../../../../../constants/colors';
+import { CC } from '../../format';
 import type { TrafficSeriesPoint } from '../../../../../lib/db/traffic';
 
 const VIEWS = COLORS.blue;
@@ -34,6 +35,11 @@ export function TrafficTrendChart({
   const [w, setW] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
 
+  // Clearly-people where that is known, else everyone who isn't a bot.
+  const known = series.some((d) => d.people != null);
+  const count = (d: TrafficSeriesPoint) => (known ? (d.people ?? 0) : d.visitors);
+  const countLabel = known ? 'People' : 'Visitors';
+
   const n = series.length;
   const maxV = Math.max(1, ...series.map((d) => d.views));
   const plotH = height - PAD_T - PAD_B;
@@ -58,7 +64,7 @@ export function TrafficTrendChart({
 
   const gridVals = [0, 0.5, 1].map((f) => Math.round(maxV * f));
   const visitorLine = series
-    .map((d, i) => `${xCenter(i).toFixed(1)},${yOf(d.visitors).toFixed(1)}`)
+    .map((d, i) => `${xCenter(i).toFixed(1)},${yOf(count(d)).toFixed(1)}`)
     .join(' ');
   const hv = hover != null ? series[hover] : null;
 
@@ -72,7 +78,7 @@ export function TrafficTrendChart({
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: VISITORS }]} />
-          <Text style={styles.legendText}>Visitors</Text>
+          <Text style={styles.legendText}>{countLabel}</Text>
         </View>
       </View>
 
@@ -127,7 +133,7 @@ export function TrafficTrendChart({
               <Circle
                 key={i}
                 cx={xCenter(i)}
-                cy={yOf(d.visitors)}
+                cy={yOf(count(d))}
                 r={hover === i ? 3.5 : 2}
                 fill={VISITORS}
               />
@@ -172,8 +178,8 @@ export function TrafficTrendChart({
             </View>
             <View style={styles.tipRow}>
               <View style={[styles.legendDot, { backgroundColor: VISITORS }]} />
-              <Text style={styles.tipMetric}>Visitors</Text>
-              <Text style={styles.tipVal}>{hv.visitors.toLocaleString()}</Text>
+              <Text style={styles.tipMetric}>{countLabel}</Text>
+              <Text style={styles.tipVal}>{count(hv).toLocaleString()}</Text>
             </View>
           </View>
         )}
@@ -198,15 +204,15 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', gap: 14, marginBottom: 2 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 8, height: 8, borderRadius: 999 },
-  legendText: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.grey },
+  legendText: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: CC.muted },
   yLabel: {
     position: 'absolute',
     left: 0,
     width: PAD_L - 6,
     textAlign: 'right',
     fontFamily: 'Nunito_700Bold',
-    fontSize: 9.5,
-    color: COLORS.grey,
+    fontSize: 11,
+    color: CC.muted,
   },
   captureRow: {
     position: 'absolute',
@@ -247,7 +253,7 @@ const styles = StyleSheet.create({
     width: 54,
     textAlign: 'center',
     fontFamily: 'Nunito_700Bold',
-    fontSize: 9.5,
-    color: COLORS.grey,
+    fontSize: 11,
+    color: CC.muted,
   },
 });

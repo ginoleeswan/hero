@@ -1,14 +1,21 @@
-// Sub-tab pill strip for splitting a dense domain into focused, no-scroll bento
-// views. Sits on the dark content background, above the active sub-view.
+// A lane's pages. On a wide screen they are listed in the sidebar under the lane,
+// and the page's name and controls go in the header (see ShellSlots). Between
+// phone and wide they are a strip above the page; on a phone, a scrolling one.
 import { useEffect, useRef, type ReactNode } from 'react';
 import { View, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { createPortal } from 'react-dom';
 import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/colors';
+import { LABEL } from '../../../design/type';
+import { PageTitle } from './PageTitle';
+import { useShellSlots } from './ShellSlots';
 
 export interface SubTab<T extends string> {
   key: T;
   label: string;
+  /** What the page is for, under its name in the header. */
+  blurb?: string;
   icon?: keyof typeof Ionicons.glyphMap;
   badge?: number;
 }
@@ -31,6 +38,8 @@ export function SubTabs<T extends string>({
   // no world. Pills keep their intrinsic width; the strip carries any overflow.
   const { width } = useWindowDimensions();
   const narrow = width < 760;
+  const slots = useShellSlots();
+  const current = tabs.find((t) => t.key === active);
 
   // A phone shows four or five tabs at once; bring the current one into view, or
   // a link straight to Spend opens with no tab looking selected.
@@ -42,6 +51,28 @@ export function SubTabs<T extends string>({
       block: 'nearest',
     });
   }, [active, narrow]);
+
+  const title =
+    slots.title && current
+      ? createPortal(<PageTitle title={current.label} blurb={current.blurb} />, slots.title)
+      : null;
+
+  if (slots.sidebar) {
+    return (
+      <>
+        {title}
+        {slots.pages
+          ? createPortal(
+              tabs.map((t) => (
+                <SidebarPage key={t.key} tab={t} on={t.key === active} onPress={onChange} />
+              )),
+              slots.pages,
+            )
+          : null}
+        {action && slots.controls ? createPortal(action, slots.controls) : null}
+      </>
+    );
+  }
 
   const pills = tabs.map((t) => {
     const on = t.key === active;
@@ -59,7 +90,8 @@ export function SubTabs<T extends string>({
           on && styles.pillOn,
         ]}
       >
-        {t.icon && !narrow ? (
+        {/* Beside a control there is no room for them on one line. */}
+        {t.icon && !narrow && !action ? (
           <Ionicons name={t.icon} size={14} color={on ? '#fff' : 'rgba(255,255,255,0.65)'} />
         ) : null}
         <Text
@@ -70,9 +102,7 @@ export function SubTabs<T extends string>({
         </Text>
         {t.badge != null && t.badge > 0 ? (
           <View style={[styles.badge, on && styles.badgeOn]}>
-            <Text style={[styles.badgeText, on && styles.badgeTextOn]}>
-              {t.badge > 99 ? '99+' : t.badge}
-            </Text>
+            <Text style={[styles.badgeText, on && styles.badgeTextOn]}>{badgeText(t.badge)}</Text>
           </View>
         ) : null}
       </Pressable>
@@ -97,6 +127,7 @@ export function SubTabs<T extends string>({
   }
   return (
     <View style={styles.bar}>
+      {title}
       <View style={styles.row} accessibilityRole="tablist">
         {pills}
       </View>
@@ -105,7 +136,54 @@ export function SubTabs<T extends string>({
   );
 }
 
+const badgeText = (n: number) => (n > 99 ? '99+' : `${n}`);
+
+function SidebarPage<T extends string>({
+  tab,
+  on,
+  onPress,
+}: {
+  tab: SubTab<T>;
+  on: boolean;
+  onPress: (k: T) => void;
+}) {
+  return (
+    <Pressable
+      onPress={() => onPress(tab.key)}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: on }}
+      style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.page,
+        hovered && !on && styles.pageHover,
+        on && styles.pageOn,
+      ]}
+    >
+      <Text style={[styles.pageText, on && styles.pageTextOn]} numberOfLines={1}>
+        {tab.label}
+      </Text>
+      {tab.badge != null && tab.badge > 0 ? (
+        <Text style={[styles.pageCount, on && styles.pageTextOn]}>{badgeText(tab.badge)}</Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  // Sidebar: text only, hanging off the lane's icon column.
+  page: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 34,
+    paddingLeft: 14,
+    paddingRight: 10,
+    borderRadius: 9,
+  },
+  pageHover: { backgroundColor: 'rgba(255,255,255,0.07)' },
+  pageOn: { backgroundColor: 'rgba(255,255,255,0.13)' },
+  pageText: { ...LABEL.md, flex: 1, color: 'rgba(255,255,255,0.72)' },
+  pageTextOn: { color: '#fff' },
+  pageCount: { ...LABEL.sm, color: 'rgba(255,255,255,0.72)', fontVariant: ['tabular-nums'] },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
   row: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   actionNarrow: { alignSelf: 'flex-start' },

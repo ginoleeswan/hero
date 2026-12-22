@@ -13,6 +13,7 @@ import { ActivityIndicator, View, Image, Pressable, StyleSheet } from 'react-nat
 import { Text } from '../../../ui/Text';
 import { Panel } from '../Panel';
 import { COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { getHeroesByIds, type HeroSearchResult } from '../../../../lib/db/heroes';
 import { getDailyDebate, todayIso } from '../../../../lib/db/dailyDebate';
 import { Bento } from '../Bento';
@@ -184,7 +185,7 @@ const s = StyleSheet.create({
     textTransform: 'uppercase',
     color: COLORS.navy,
   },
-  cardHint: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey },
+  cardHint: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted },
   // 1200:630 aspect canvas; explicit width:100% keeps WebKit from collapsing the
   // aspect-ratio box to 0 height.
   frame: {
@@ -229,6 +230,6 @@ const s = StyleSheet.create({
     flex: 1,
     fontFamily: 'Nunito_400Regular',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
   },
 });

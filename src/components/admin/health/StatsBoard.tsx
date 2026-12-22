@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, Animated, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../constants/colors';
+import { CC } from './format';
 import { HeroThumb } from './atoms';
 import {
   getStatsHeroes,
@@ -289,7 +290,7 @@ const styles = StyleSheet.create({
   } as object,
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { fontFamily: 'Flame-Regular', fontSize: 18, color: COLORS.black },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: COLORS.grey, marginTop: 2 },
+  sub: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: CC.muted, marginTop: 2 },
   headBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
   barLabel: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -345,7 +346,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
     letterSpacing: 0.8,
-    color: COLORS.orange,
+    color: ACCENT_INK.orange,
   },
   spotName: { fontFamily: 'Flame-Regular', fontSize: 17, color: COLORS.black, marginBottom: 4 },
   dials: { gap: 5 },
@@ -354,7 +355,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
     letterSpacing: 0.5,
-    color: COLORS.grey,
+    color: CC.muted,
     width: 28,
   },
   dialTrack: {

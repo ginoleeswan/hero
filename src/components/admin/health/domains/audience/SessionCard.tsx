@@ -8,8 +8,9 @@ import { Text } from '../../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { COLORS } from '../../../../../constants/colors';
-import { relTime, CC } from '../../format';
+import { relTime, CC, paperInk } from '../../format';
 import { Chip } from '../../ui';
+import { groupOf, whyText } from './who';
 import { countryName, type AudienceSession } from '../../../../../lib/db/audience';
 
 const DEVICE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -46,21 +47,21 @@ function stepLabel(path: string, name: string | null) {
   return path;
 }
 
-export function SessionCard({
-  session: s,
-  defaultOpen = false,
-}: {
-  session: AudienceSession;
-  defaultOpen?: boolean;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
+export function SessionCard({ session: s, narrow }: { session: AudienceSession; narrow: boolean }) {
+  const [open, setOpen] = useState(false);
   const router = useRouter();
-  const who = s.signedIn ? (s.displayName ?? 'Member') : 'Guest';
+  const who = s.signedIn ? (s.displayName ?? 'Member') : s.kind === 'bot' ? 'Bot' : 'Guest';
+  const group = groupOf(s.kind);
+  const tint = group?.tint ?? (s.signedIn ? COLORS.orange : COLORS.blue);
   const deviceIcon = DEVICE_ICON[s.device ?? ''] ?? 'globe-outline';
   const minutes = Math.max(
     0,
     Math.round((new Date(s.lastAt).getTime() - new Date(s.firstAt).getTime()) / 60000),
   );
+
+  const why = group ? (
+    <Chip bg={tint + '26'} fg={tint} text={whyText(s.why) || group.label} />
+  ) : null;
 
   return (
     <View style={st.card}>
@@ -69,16 +70,11 @@ export function SessionCard({
         style={st.head}
         accessibilityLabel={`${who} from ${sessionPlace(s)}, ${s.views} pages`}
       >
-        <View
-          style={[
-            st.iconWrap,
-            { backgroundColor: (s.signedIn ? COLORS.orange : COLORS.blue) + '1a' },
-          ]}
-        >
+        <View style={[st.iconWrap, { backgroundColor: tint + '26' }]}>
           <Ionicons
-            name={s.signedIn ? 'person' : 'person-outline'}
+            name={group?.icon ?? (s.signedIn ? 'person' : 'person-outline')}
             size={15}
-            color={s.signedIn ? COLORS.orange : COLORS.blue}
+            color={paperInk(tint)}
           />
         </View>
         <View style={st.headText}>
@@ -93,18 +89,24 @@ export function SessionCard({
           <Text style={st.sub} numberOfLines={1}>
             {s.views} {s.views === 1 ? 'page' : 'pages'}
             {minutes > 0 ? ` · ${minutes} min` : ''} · via {sessionArrival(s)}
+            {group ? (s.returning ? ' · been before' : ' · first visit') : ''}
           </Text>
+          {group && narrow ? <View style={st.whyRow}>{why}</View> : null}
         </View>
         <View style={st.right}>
           <Text style={st.time}>{relTime(s.lastAt)}</Text>
           <View style={st.badges}>
-            {s.returning ? (
+            {group ? (
+              narrow ? null : (
+                why
+              )
+            ) : s.returning ? (
               <Chip bg="rgba(41,60,67,0.08)" fg={COLORS.navy} text="returning" />
             ) : (
               <Chip bg="rgba(76,175,80,0.14)" fg={COLORS.green} text="new" />
             )}
-            <Ionicons name={deviceIcon} size={14} color={COLORS.grey} />
-            <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={COLORS.grey} />
+            <Ionicons name={deviceIcon} size={14} color={CC.muted} />
+            <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={CC.muted} />
           </View>
         </View>
       </Pressable>
@@ -164,7 +166,7 @@ export function SessionCard({
 function Fact({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
   return (
     <View style={st.fact}>
-      <Ionicons name={icon} size={13} color={COLORS.grey} />
+      <Ionicons name={icon} size={13} color={CC.muted} />
       <Text style={st.factText} numberOfLines={2}>
         {text}
       </Text>
@@ -190,11 +192,19 @@ const st = StyleSheet.create({
   },
   headText: { flex: 1, gap: 2, minWidth: 0 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4, minWidth: 0 },
-  who: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black },
+  // Beside the name there is no room for it on a phone.
+  whyRow: { flexDirection: 'row', marginTop: 3 },
+  who: {
+    flexShrink: 0,
+    maxWidth: '70%',
+    fontFamily: 'Nunito_700Bold',
+    fontSize: 13,
+    color: COLORS.black,
+  },
   place: { flexShrink: 1, fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey },
+  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: CC.muted },
   right: { alignItems: 'flex-end', gap: 4 },
-  time: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey },
+  time: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: CC.muted },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   body: {
     paddingHorizontal: 12,
@@ -213,7 +223,7 @@ const st = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
-    color: COLORS.grey,
+    color: CC.muted,
     marginBottom: 4,
   },
   step: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
@@ -223,5 +233,5 @@ const st = StyleSheet.create({
   stem: { position: 'absolute', top: '50%', bottom: -12, width: 1, backgroundColor: CC.hairline },
   stepText: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.navy },
   stepLink: { fontFamily: 'Nunito_700Bold' },
-  stepTime: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: COLORS.grey },
+  stepTime: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: CC.muted },
 });

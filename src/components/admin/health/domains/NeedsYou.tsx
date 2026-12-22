@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { InfoTip } from '../InfoTip';
 import { HeroThumb, LoadMore, EmptyState, Loaded, type Load } from '../ui';
 import { SkRows } from '../skeletons';
-import { withAlpha, type LogTone } from '../format';
+import { CC, withAlpha, type LogTone } from '../format';
 import { fetchWikidataEntities, type WikidataSummary } from '../../../../lib/api';
 import type { AmbiguousHero } from '../../../../lib/db/catalogHealth';
 
@@ -119,7 +119,7 @@ export function NeedsYou({
                         <HeroThumb uri={info.image} width={30} height={40} radius={6} />
                       ) : (
                         <View style={styles.candNoImg}>
-                          <Ionicons name="image-outline" size={14} color={COLORS.grey} />
+                          <Ionicons name="image-outline" size={14} color={CC.muted} />
                         </View>
                       )}
                       <View style={styles.candText}>
@@ -157,7 +157,7 @@ export function NeedsYou({
                 disabled={!!busy}
                 style={[styles.noneBtn, !!busy && styles.dim]}
               >
-                <Ionicons name="close-circle-outline" size={14} color={COLORS.grey} />
+                <Ionicons name="close-circle-outline" size={14} color={CC.muted} />
                 <Text style={styles.noneText}>None of these</Text>
               </Pressable>
               <View style={styles.manualBox}>
@@ -166,7 +166,7 @@ export function NeedsYou({
                   onChangeText={(t) => setManualQid((prev) => ({ ...prev, [hero.id]: t }))}
                   placeholder="Q12345"
                   accessibilityLabel={`Wikidata ID for ${hero.name}`}
-                  placeholderTextColor={COLORS.grey}
+                  placeholderTextColor={CC.muted}
                   autoCapitalize="characters"
                   style={[styles.manualInput, { outlineStyle: 'none' }] as object}
                 />
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   who: { flexDirection: 'row', alignItems: 'center', gap: 9, minWidth: 0 },
   meta: { flex: 1, minWidth: 0 },
   name: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: COLORS.black },
-  pub: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
+  pub: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted },
   candidates: { gap: 5 },
   cand: { flexDirection: 'row', alignItems: 'stretch', gap: 1 },
   candMainBtn: {
@@ -264,10 +264,10 @@ const styles = StyleSheet.create({
   candScore: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
-  candDesc: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey, lineHeight: 15 },
+  candDesc: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted, lineHeight: 15 },
   chipLink: {
     backgroundColor: withAlpha(COLORS.navy, 0.05),
     borderTopRightRadius: 9,
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     marginBottom: 4,
   },
-  bulkText: { fontFamily: 'Nunito_700Bold', fontSize: 12.5, color: COLORS.green },
+  bulkText: { fontFamily: 'Nunito_700Bold', fontSize: 12.5, color: ACCENT_INK.green },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7, flexWrap: 'wrap' },
   noneBtn: {
     flexDirection: 'row',
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 4,
   },
-  noneText: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: COLORS.grey },
+  noneText: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: CC.muted },
   manualBox: {
     flexDirection: 'row',
     alignItems: 'stretch',

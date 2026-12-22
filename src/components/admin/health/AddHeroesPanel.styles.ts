@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { COLORS } from '../../../constants/colors';
-import { DENSITY } from './format';
+import { ACCENT_INK, COLORS } from '../../../constants/colors';
+import { CC, DENSITY } from './format';
 
 export const styles = StyleSheet.create({
   // contentContainerStyle for a horizontal ScrollView — single no-wrap row of chips.
@@ -34,14 +34,14 @@ export const styles = StyleSheet.create({
   popularHint: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 12.5,
-    color: COLORS.grey,
+    color: CC.muted,
     lineHeight: 18,
   },
   loadMore: { alignItems: 'center', justifyContent: 'center', paddingVertical: 12, marginTop: 4 },
   loadMoreText: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 12.5,
-    color: COLORS.orange,
+    color: ACCENT_INK.orange,
     textDecorationLine: 'underline',
   },
   dim: { opacity: 0.4 },
@@ -49,7 +49,7 @@ export const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, flexWrap: 'wrap' },
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, flex: 1, minWidth: 0 },
   backText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.navy, flexShrink: 1 },
-  countText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.grey },
+  countText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: CC.muted },
   miniToggle: {
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -63,7 +63,7 @@ export const styles = StyleSheet.create({
   linkText: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 12,
-    color: COLORS.orange,
+    color: ACCENT_INK.orange,
     textDecorationLine: 'underline',
   },
   addBtn: {
@@ -115,11 +115,11 @@ export const styles = StyleSheet.create({
   },
   meta: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: COLORS.black },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey },
+  sub: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   memberBody: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   memberName: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 13, color: COLORS.black },
-  empty: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: COLORS.grey, marginTop: 12 },
+  empty: { fontFamily: 'Nunito_400Regular', fontSize: 13, color: CC.muted, marginTop: 12 },
 
   cb: {
     width: 19,

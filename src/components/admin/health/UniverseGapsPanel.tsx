@@ -11,7 +11,8 @@ import { useMemo, useState } from 'react';
 import { View, Pressable, ActivityIndicator, Linking, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, PAPER_TEXT } from '../../../constants/colors';
+import { ACCENT_INK, COLORS, PAPER_TEXT } from '../../../constants/colors';
+import { CC } from './format';
 import { Panel } from './Panel';
 import { InfoTip } from './InfoTip';
 import { HeroThumb } from './atoms';
@@ -73,7 +74,7 @@ function CvLink({ id }: { id: string | null }) {
           hitSlop={6}
           accessibilityLabel="Open in ComicVine"
         >
-          <Ionicons name="open-outline" size={13} color={COLORS.grey} />
+          <Ionicons name="open-outline" size={13} color={CC.muted} />
         </Pressable>
       ) : null}
     </>
@@ -121,7 +122,7 @@ function ClusterCard({
           value={value}
           onChangeText={setValue}
           placeholder="Universe…"
-          placeholderTextColor={COLORS.grey}
+          placeholderTextColor={CC.muted}
           style={styles.clusterInput}
           editable={!busy}
           onSubmitEditing={() => canApply && onApply(selectedIds, value)}
@@ -216,7 +217,7 @@ function LooseRow({
           value={value}
           onChangeText={setValue}
           placeholder="Universe…"
-          placeholderTextColor={COLORS.grey}
+          placeholderTextColor={CC.muted}
           style={styles.input}
           editable={!busy}
           onSubmitEditing={place}
@@ -472,7 +473,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   undoBarText: { flex: 1, fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.navy },
-  undoText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: COLORS.orange },
+  undoText: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: ACCENT_INK.orange },
 
   copyBtn: {
     flexDirection: 'row',
@@ -537,7 +538,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   memberName: { flex: 1, fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: COLORS.black },
-  memberOff: { color: COLORS.grey, textDecorationLine: 'line-through' },
+  memberOff: { color: CC.muted, textDecorationLine: 'line-through' },
 
   // Loose rows
   looseHeading: {
@@ -545,7 +546,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: COLORS.grey,
+    color: CC.muted,
     marginTop: 4,
     marginBottom: 4,
   },
@@ -562,10 +563,10 @@ const styles = StyleSheet.create({
   cv: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     fontVariant: ['tabular-nums'],
   },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
+  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted },
   subEmpty: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 11.5,

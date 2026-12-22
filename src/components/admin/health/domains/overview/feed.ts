@@ -19,6 +19,8 @@ export interface FeedItem {
   meta?: string;
   /** Set when the row can deep-link to a character. */
   heroId?: string | null;
+  /** The admin did this themself. */
+  you?: boolean;
 }
 
 const runItem = (r: EnrichmentRun): FeedItem => {
@@ -125,6 +127,7 @@ export function eventToFeedItem(e: ActivityEvent): FeedItem {
         meta:
           [meta || null, e.signedIn ? 'signed in' : null].filter(Boolean).join(' · ') || undefined,
         heroId: e.heroId,
+        ...(e.you ? { you: true } : null),
       };
     }
     case 'run': {
@@ -149,6 +152,7 @@ export function eventToFeedItem(e: ActivityEvent): FeedItem {
         text: `${m?.verb ?? 'Did'} ${e.heroName ?? ''}`.trim(),
         meta: e.text ?? undefined,
         heroId: e.heroId,
+        ...(e.you ? { you: true } : null),
       };
     }
   }

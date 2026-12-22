@@ -43,9 +43,14 @@ which renders only when `useCachedAdminFlag` says so. The gate has two tiers:
 
 ## The shell
 
-`src/components/admin/health/CommandShell.tsx` renders a left rail on desktop
-and a bottom tab bar on mobile, with badges (catalog backlog, inbox count), the
-alert stack, and `NotificationBell`. Tab state is **URL-persisted** via
+`src/components/admin/health/CommandShell.tsx` draws three layouts: from 1100px a
+sidebar that lists the lanes and, under the open one, its pages; from 760px a
+narrow icon rail with the pages in a strip above the content; below that a bottom
+tab bar with the same strip. Badges (catalog backlog, inbox count), the alert
+stack and `NotificationBell` are in all three. A lane hands its pages to
+`SubTabs`, which puts them where the layout wants them: `ShellSlots.ts` gives it
+the sidebar, title and controls elements to draw into. **Every page needs a
+`blurb`**, the one line under its title in the header. Tab state is **URL-persisted** via
 `useUrlTabState` (`src/hooks/useUrlTabState.ts`): `?tab` selects the lane,
 `?sub` the sub-tab, so a refresh restores where you were. Switching lanes
 clears `?sub`; cross-lane deep jumps (`jumpTo`) land on a specific sub-tab —
@@ -59,7 +64,8 @@ members…", "Couldn't load traffic" with a retry, "Updating…", or "Updated
 anything is in flight. **A new query key needs a name in `LABELS`** or it loads
 without the header mentioning it; leave badge counts and pings out on purpose.
 
-Only Overview locks to the window height. Every other lane scrolls, and its
+Only Overview locks to the window height: who is here (`LivePulse`), one figure
+per lane (`VitalsCluster`), then what needs doing beside what has been happening. Every other lane scrolls, and its
 panels are as tall as what is in them.
 
 ## The lanes
@@ -70,7 +76,7 @@ in `src/components/admin/health/domains/`.
 
 | Lane (`?tab`) | Sub-tabs (`?sub`)                                           | Backing components                                                                                                                                                                                                                       |
 | ------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `command`     | —                                                           | `CommandHome` — vitals, live traffic/community pulse (20–30s polls), needs-you list, jump-offs                                                                                                                                           |
+| `command`     | —                                                           | `CommandHome` — who is here, one figure per lane, needs attention, who the visitors were, live activity                                                                                                                                  |
 | `catalog`     | coverage, distributions, hygiene, sources                   | `CatalogLane`, `SourcesDomain`, `IntegrityPanel`, `DuplicatesPanel`, `UniverseGapsPanel`                                                                                                                                                 |
 | `pipelines`   | add, enrich, generate, signals, activity, runs, spend       | `PipelinesDomain`, `pipelines/EnrichTab`, `pipelines/GenerateTab`, `SignalsPanel`, `AddHeroesPanel`, `BuildBoard`, `RunHistory`, `CronList`, `SpendDomain`                                                                               |
 | `inbox`       | reports, review, comicvine                                  | `InboxLane`, `ReportsDomain`, `ReviewDomain` (contribution review), `ComicvineReview`                                                                                                                                                    |
@@ -124,13 +130,10 @@ job it belongs to.
   (`src/lib/db/activityFeed.ts`): page views · favourites · votes ·
   contributions · enrichment runs in one newest-first timeline, 40 rows a page,
   keyset on `at`. The first page polls every 20s as the live tick; "Load older
-  activity" appends in place. If the RPC isn't deployed the hook reports
-  `unavailable` and the overview falls back to `mergeActivityFeed` (the old
-  three-stream merge), so nothing breaks between deploying the app and applying
-  the migration.
+  activity" appends in place. An error throws, so a timeout never reads as
+  "quiet right now".
 - **Audience enrichment.** `page_views` carries `country/region/city/timezone`
-  (from `/api/geo`, which echoes Vercel's `x-vercel-ip-*` headers — no IP is
-  stored), `browser/os` (parsed client-side by `parseUserAgent` in
+  (from `/api/geo`, which echoes Vercel's `x-vercel-ip-*` headers), `browser/os` (parsed client-side by `parseUserAgent` in
   `src/lib/visitorContext.ts`), `lang`, and `screen_w/h`. Geo is fetched once
   per browser and cached for a day; a slow first answer means the first row
   goes out without geo rather than delaying the write. Two admin RPCs read it
@@ -171,10 +174,32 @@ job it belongs to.
   hourly pass catches counts for up to an hour, and rows from before the
   2026-09-15 classifier have no user agent, so period-over-period deltas that
   reach back that far still include that crawl.
+- **Who a visitor was.** A visitor is **not** an account: someone signed in counts
+  once, a guest counts once per browser. `visitor_labels(p_since)` in the database
+  puts each one in a group with a reason, and every audience figure reads it:
+  - **People**: signed in, touched the page, or opened two or more pages.
+  - **Can't tell**: one page and no sign of a person. Never counted as people.
+  - **You**: the admin's own account, or a guest on the admin's connection that
+    day (`note_own_sessions`, kept in `visitor_own_sessions` as session ids, since
+    IPs are purged after 30 days).
+  - **Bots and tests**: rows marked `is_bot`, including our own test tools and
+    Claude's browser (`test-tool`).
+  - "Touched" comes from `visitor_signals`: the first tap, key, wheel or finger
+    drag sends one row holding the browser's random id and nothing else
+    (`src/lib/visitorSignal.ts`). The table can be added to but not read by the site.
+  - `domains/audience/who.ts` holds the words for groups and reasons. A new reason
+    code in the database needs a line in `WHY`.
+  - `who` and `groups` are null until the database has these functions; every
+    panel then shows plain visitor counts and hides the group controls.
+  - Visitors reads `?who` and shows only that group. It is not one of the page's
+    filters: "Clear all" keeps it.
+- **Readable colours on paper.** Small text on the cream cards uses `CC.muted`,
+  and coloured text or icons go through `paperInk(tint)`. The plain palette
+  (`COLORS.grey`, `yellow`, `green`…) is for fills there: as text it is about 2:1.
 - **Visits that are never sent.** `isSomebody` (`src/lib/visitorContext.ts`) keeps local
   copies of the site, automated browsers and windows that are exactly square out of
   `page_views`. Local copies do not record errors either.
-- **Audience atlas.** Visitors opens with `AudienceGlobe` — a three.js
+- **Audience atlas.** Visitors has `AudienceGlobe` — a three.js
   dot-matrix globe (`domains/audience/globeScene.ts`) where each land dot
   carries its country, so the countries breakdown colours land directly
   (log-scaled heat, spike per active country). Beacons pulse for sessions
@@ -217,8 +242,10 @@ set reads "Picked automatically". Writes go through the admin-gated `set_daily_d
 
 ## Known gaps
 
-- **`CommunityDomain.tsx` "active visitors" is a deliberate placeholder**
-  (comment at ~line 302) until page-view-based presence lands.
+- **`admin_events_health` can be called by any signed-in member**, not only an
+  admin.
+- A crawler that opens two pages in a normal window, slowly, still counts as a
+  person.
 
 ## History
 

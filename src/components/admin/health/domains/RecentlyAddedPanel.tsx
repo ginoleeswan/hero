@@ -10,7 +10,7 @@ import { COLORS } from '../../../../constants/colors';
 import { Panel } from '../Panel';
 import { HeroThumb, EmptyState, LoadFailed } from '../ui';
 import { SkRows } from '../skeletons';
-import { relTime, withAlpha } from '../format';
+import { paperInk, CC, relTime, withAlpha } from '../format';
 import { getRecentlyAddedHeroes } from '../../../../lib/db/build';
 import { STAGE_BADGE } from '../AddHeroesPanel.constants';
 
@@ -47,7 +47,7 @@ export function RecentlyAddedPanel() {
                   </Text>
                 </View>
                 <View style={[s.badge, { backgroundColor: withAlpha(badge.color, 0.14) }]}>
-                  <Text style={[s.badgeText, { color: badge.color }]}>{badge.label}</Text>
+                  <Text style={[s.badgeText, { color: paperInk(badge.color) }]}>{badge.label}</Text>
                 </View>
               </Pressable>
             );
@@ -68,7 +68,7 @@ const s = StyleSheet.create({
   },
   main: { flex: 1, minWidth: 0 },
   name: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: COLORS.black },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: COLORS.grey },
+  sub: { fontFamily: 'Nunito_400Regular', fontSize: 11, color: CC.muted },
   badge: {
     borderRadius: 999,
     paddingHorizontal: 9,

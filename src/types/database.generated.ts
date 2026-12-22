@@ -2928,6 +2928,22 @@ export type Database = {
         }
         Relationships: []
       }
+      visitor_signals: {
+        Row: {
+          first_at: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          first_at?: string
+          session_id: string
+        }
+        Update: {
+          first_at?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
       watched_events: {
         Row: {
           accent: string | null
@@ -3105,7 +3121,10 @@ export type Database = {
           id: string
         }[]
       }
-      admin_audience_breakdown: { Args: { p_days?: number }; Returns: Json }
+      admin_audience_breakdown: {
+        Args: { p_days?: number; p_who?: string }
+        Returns: Json
+      }
       admin_audience_sessions: {
         Args: {
           p_before?: string
@@ -3115,6 +3134,7 @@ export type Database = {
           p_device?: string
           p_limit?: number
           p_source?: string
+          p_who?: string
         }
         Returns: Json
       }

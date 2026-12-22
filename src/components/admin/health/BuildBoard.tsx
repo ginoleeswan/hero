@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { Text } from '../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../constants/colors';
+import { CC } from './format';
 import { HeroThumb } from './atoms';
 import { resolveHeroQid } from '../../../lib/db/catalogHealth';
 import {
@@ -291,9 +292,9 @@ export function BuildBoard({
                 <Text
                   style={[
                     styles.stageText,
-                    h.stage === 'done' && { color: COLORS.green },
+                    h.stage === 'done' && { color: ACCENT_INK.green },
                     h.stage === 'failed' && { color: COLORS.red },
-                    h.stage === 'review' && { color: COLORS.yellow },
+                    h.stage === 'review' && { color: ACCENT_INK.gold },
                   ]}
                   numberOfLines={1}
                 >
@@ -396,7 +397,7 @@ const styles = StyleSheet.create({
   } as object,
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { fontFamily: 'Flame-Regular', fontSize: 18, color: COLORS.black },
-  sub: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: COLORS.grey, marginTop: 2 },
+  sub: { fontFamily: 'Nunito_400Regular', fontSize: 12.5, color: CC.muted, marginTop: 2 },
   headBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -415,7 +416,7 @@ const styles = StyleSheet.create({
   barLabel: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -449,7 +450,7 @@ const styles = StyleSheet.create({
   stageText: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 11.5,
-    color: COLORS.grey,
+    color: CC.muted,
     width: 110,
     textAlign: 'right',
   },
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
   // Inline Wikidata review picker (review-stage rows).
   review: { marginTop: 8, marginLeft: 41, gap: 6 },
   reviewLabel: { fontFamily: 'Nunito_700Bold', fontSize: 11.5, color: COLORS.navy },
-  reviewEmpty: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: COLORS.grey },
+  reviewEmpty: { fontFamily: 'Nunito_400Regular', fontSize: 11.5, color: CC.muted },
   cands: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   cand: { flexDirection: 'row', alignItems: 'stretch', gap: 1 },
   chip: {

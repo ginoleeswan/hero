@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useUrlTabState } from '../../../../hooks/useUrlTabState';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { SubTabs } from '../SubTabs';
 import { Panel } from '../Panel';
@@ -20,7 +21,7 @@ import { fetchTrafficOverview } from '../../../../lib/db/traffic';
 import { fetchCommunityOverview } from '../../../../lib/db/community';
 import { fetchClientErrorOverview } from '../../../../lib/db/clientErrors';
 import type { ActivityFilter } from '../../../../lib/db/activityFeed';
-import type { SessionFilters } from '../../../../lib/db/audience';
+import type { SessionFilters, VisitorGroup } from '../../../../lib/db/audience';
 
 export type AudienceSub =
   'traffic' | 'visitors' | 'activity' | 'acquisition' | 'community' | 'errors';
@@ -52,6 +53,16 @@ export function AudienceLane({
     'community',
     'errors',
   ] as const);
+  const router = useRouter();
+  // Whose visits Visitors shows. In the URL so other pages can link to a group.
+  const [group, setGroup] = useUrlTabState<VisitorGroup | 'audience'>('who', 'audience', [
+    'audience',
+    'people',
+    'unsure',
+    'you',
+    'bots',
+  ] as const);
+  const openVisitors = (who: VisitorGroup) => router.setParams({ sub: 'visitors', who });
   const [trafficDays, setTrafficDays] = useState(28);
   const [activityKind, setActivityKind] = useState<ActivityFilter>('all');
   // Held here so a look at another sub-tab doesn't throw the filters away.
@@ -102,12 +113,42 @@ export function AudienceLane({
     <>
       <SubTabs<AudienceSub>
         tabs={[
-          { key: 'traffic', label: 'Traffic', icon: 'trending-up-outline' },
-          { key: 'visitors', label: 'Visitors', icon: 'earth-outline' },
-          { key: 'activity', label: 'Activity', icon: 'time-outline' },
-          { key: 'acquisition', label: 'Acquisition', icon: 'magnet-outline' },
-          { key: 'community', label: 'Community', icon: 'people-outline' },
-          { key: 'errors', label: 'Errors', icon: 'bug-outline' },
+          {
+            key: 'traffic',
+            label: 'Traffic',
+            blurb: 'How many people came, and what they looked at',
+            icon: 'trending-up-outline',
+          },
+          {
+            key: 'visitors',
+            label: 'Visitors',
+            blurb: 'Who came, from where, and how we know',
+            icon: 'earth-outline',
+          },
+          {
+            key: 'activity',
+            label: 'Activity',
+            blurb: 'Everything that happened, newest first',
+            icon: 'time-outline',
+          },
+          {
+            key: 'acquisition',
+            label: 'Acquisition',
+            blurb: 'Which links and campaigns brought people in',
+            icon: 'magnet-outline',
+          },
+          {
+            key: 'community',
+            label: 'Community',
+            blurb: 'Members, and what they do here',
+            icon: 'people-outline',
+          },
+          {
+            key: 'errors',
+            label: 'Errors',
+            blurb: 'What broke for visitors in the last week',
+            icon: 'bug-outline',
+          },
         ]}
         active={sub}
         onChange={setSub}
@@ -122,6 +163,7 @@ export function AudienceLane({
             data={trafficQ.data ?? null}
             loading={trafficQ.isLoading}
             narrow={narrow}
+            onOpenVisitors={openVisitors}
           />
         </View>
       ) : null}
@@ -129,6 +171,8 @@ export function AudienceLane({
         <VisitorsDomain
           narrow={narrow}
           days={trafficDays}
+          group={group}
+          onGroup={setGroup}
           filters={visitorFilters}
           onFiltersChange={setVisitorFilters}
           onUpdating={setVisitorsUpdating}

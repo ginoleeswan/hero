@@ -7,6 +7,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../../constants/colors';
+import { CC } from '../format';
 import { Panel } from '../Panel';
 import { Bento } from '../Bento';
 import { EmptyState } from '../ui';
@@ -56,7 +57,7 @@ export function AcquisitionDomain({
     return (
       <Panel title="Acquisition">
         <View style={s.locked}>
-          <Ionicons name="lock-closed-outline" size={26} color={COLORS.grey} />
+          <Ionicons name="lock-closed-outline" size={26} color={CC.muted} />
           <Text style={s.lockedText}>
             Acquisition analytics are admin-only, or no page views have been recorded yet.
           </Text>
@@ -127,7 +128,7 @@ export function AcquisitionDomain({
 
 const s = StyleSheet.create({
   kpiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  kpiFoot: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.grey },
+  kpiFoot: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: CC.muted },
   barList: { gap: 8 },
   barRow: { gap: 4 },
   barLabelWrap: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
@@ -135,7 +136,7 @@ const s = StyleSheet.create({
   barVal: { fontFamily: 'Flame-Regular', fontSize: 13, color: COLORS.navy },
   barTrack: { height: 6, borderRadius: 999, backgroundColor: '#efe6d6', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 999, backgroundColor: COLORS.orange },
-  acqCap: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: COLORS.grey },
+  acqCap: { fontFamily: 'Nunito_400Regular', fontSize: 10.5, color: CC.muted },
   promoteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -153,7 +154,7 @@ const s = StyleSheet.create({
   lockedText: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 13,
-    color: COLORS.grey,
+    color: CC.muted,
     textAlign: 'center',
     maxWidth: 360,
   },

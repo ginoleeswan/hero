@@ -7,6 +7,7 @@ import { Text, TextInput } from '../../ui/Text';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../../constants/colors';
+import { CC } from './format';
 import { Panel } from './Panel';
 import { Chip, HeroThumb } from './atoms';
 import { EmptyState, LoadFailed } from './ui';
@@ -39,13 +40,13 @@ export function HeroConsole({
   return (
     <Panel title="Hero console" hint="Find any hero and re-fetch its ComicVine data on demand">
       <View style={styles.searchBox}>
-        <Ionicons name="search" size={16} color={COLORS.grey} />
+        <Ionicons name="search" size={16} color={CC.muted} />
         <TextInput
           value={text}
           onChangeText={setText}
           accessibilityLabel="Search heroes by name"
           placeholder="Search heroes by name…"
-          placeholderTextColor={COLORS.grey}
+          placeholderTextColor={CC.muted}
           style={[styles.searchInput, { outlineStyle: 'none' }] as object}
         />
         {text.length > 0 && (
@@ -55,7 +56,7 @@ export function HeroConsole({
             accessibilityRole="button"
             accessibilityLabel="Clear search"
           >
-            <Ionicons name="close-circle" size={16} color={COLORS.grey} />
+            <Ionicons name="close-circle" size={16} color={CC.muted} />
           </Pressable>
         )}
       </View>
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: 4, minWidth: 0 },
   name: { fontFamily: 'Nunito_700Bold', fontSize: 14, color: COLORS.black },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  pub: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: COLORS.grey, maxWidth: 150 },
+  pub: { fontFamily: 'Nunito_400Regular', fontSize: 12, color: CC.muted, maxWidth: 150 },
   flag: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.red },
   btn: {
     flexDirection: 'row',

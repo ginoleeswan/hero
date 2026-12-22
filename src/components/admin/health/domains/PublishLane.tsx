@@ -27,12 +27,42 @@ export function PublishLane({ onOpenAcquisition }: { onOpenAcquisition?: () => v
     <>
       <SubTabs<PublishSub>
         tabs={[
-          { key: 'social', label: 'Social', icon: 'share-social-outline' },
-          { key: 'promote', label: 'Promote', icon: 'rocket-outline' },
-          { key: 'insights', label: 'Insights', icon: 'stats-chart-outline' },
-          { key: 'campaigns', label: 'Campaigns', icon: 'megaphone-outline' },
-          { key: 'debate', label: 'Debate', icon: 'flash-outline' },
-          { key: 'og', label: 'Share cards', icon: 'image-outline' },
+          {
+            key: 'social',
+            label: 'Social',
+            blurb: 'What to post today',
+            icon: 'share-social-outline',
+          },
+          {
+            key: 'promote',
+            label: 'Promote',
+            blurb: 'Links for ads and profiles',
+            icon: 'rocket-outline',
+          },
+          {
+            key: 'insights',
+            label: 'Insights',
+            blurb: 'What your posts earned',
+            icon: 'stats-chart-outline',
+          },
+          {
+            key: 'campaigns',
+            label: 'Campaigns',
+            blurb: 'Moments shown at the top of Explore',
+            icon: 'megaphone-outline',
+          },
+          {
+            key: 'debate',
+            label: 'Debate',
+            blurb: 'The Arena’s featured pair, day by day',
+            icon: 'flash-outline',
+          },
+          {
+            key: 'og',
+            label: 'Share cards',
+            blurb: 'The picture people see when they share a link',
+            icon: 'image-outline',
+          },
         ]}
         active={sub}
         onChange={setSub}

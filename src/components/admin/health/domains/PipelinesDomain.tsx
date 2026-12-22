@@ -118,23 +118,45 @@ export function PipelinesDomain({
     <Bento>
       <SubTabs
         tabs={[
-          { key: 'add', label: 'Add', icon: 'add-circle-outline' },
+          {
+            key: 'add',
+            label: 'Add',
+            blurb: 'Bring new characters in',
+            icon: 'add-circle-outline',
+          },
           {
             key: 'enrich',
             label: 'Enrich',
+            blurb: 'Fill in what is missing, step by step',
             icon: 'construct-outline',
             badge: data.progress.data?.ambiguous,
           },
           {
             key: 'generate',
             label: 'Generate',
+            blurb: 'Powerstats and portraits made with AI',
             icon: 'sparkles-outline',
             badge: (data.statsPending.data ?? 0) + (data.portraitsPending.data ?? 0),
           },
-          { key: 'signals', label: 'Signals', icon: 'radio-outline' },
-          { key: 'activity', label: 'Activity', icon: 'pulse-outline' },
-          { key: 'runs', label: 'Runs', icon: 'time-outline' },
-          { key: 'spend', label: 'Spend', icon: 'cash-outline' },
+          {
+            key: 'signals',
+            label: 'Signals',
+            blurb: 'Events and channels the site is watching',
+            icon: 'radio-outline',
+          },
+          {
+            key: 'activity',
+            label: 'Activity',
+            blurb: 'Scheduled jobs and what they just did',
+            icon: 'pulse-outline',
+          },
+          { key: 'runs', label: 'Runs', blurb: 'Every batch, newest first', icon: 'time-outline' },
+          {
+            key: 'spend',
+            label: 'Spend',
+            blurb: 'What the AI work has cost',
+            icon: 'cash-outline',
+          },
         ]}
         active={sub}
         onChange={setSub}

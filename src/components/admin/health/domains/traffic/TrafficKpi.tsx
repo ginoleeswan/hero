@@ -6,7 +6,8 @@ import { useEffect, type ReactNode, useState } from 'react';
 import { View, Animated, StyleSheet, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Text } from '../../../../ui/Text';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../../../../../constants/colors';
+import { ACCENT_INK, COLORS } from '../../../../../constants/colors';
+import { CC, paperInk } from '../../format';
 import { Sparkline } from './Sparkline';
 
 /** Percent change of `cur` vs `prev`; null when there's no prior baseline. */
@@ -21,7 +22,7 @@ function DeltaChip({ delta }: { delta: number }) {
   return (
     <View style={[styles.chip, { backgroundColor: c + '1a' }]}>
       <Ionicons name={up ? 'arrow-up' : 'arrow-down'} size={10} color={c} />
-      <Text style={[styles.chipText, { color: c }]}>{Math.abs(delta)}%</Text>
+      <Text style={[styles.chipText, { color: paperInk(c) }]}>{Math.abs(delta)}%</Text>
     </View>
   );
 }
@@ -78,7 +79,7 @@ export function TrafficKpi({
                 <Text style={styles.liveLabel}>LIVE</Text>
               </View>
             ) : null}
-            <Text style={[styles.value, { color: tint }]} numberOfLines={1}>
+            <Text style={[styles.value, { color: paperInk(tint) }]} numberOfLines={1}>
               {value}
             </Text>
           </View>
@@ -123,7 +124,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 10.5,
     letterSpacing: 0.4,
-    color: COLORS.grey,
+    color: CC.muted,
     textTransform: 'uppercase',
   },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -142,6 +143,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 9,
     letterSpacing: 1.5,
-    color: COLORS.green,
+    color: ACCENT_INK.green,
   },
 });

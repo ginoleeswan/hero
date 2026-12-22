@@ -5,7 +5,7 @@ import { Text } from '../../ui/Text';
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { COLORS } from '../../../constants/colors';
 import type { HealthSnapshot } from '../../../lib/db/catalogHealth';
-import { healthColor } from './format';
+import { paperInk, CC, healthColor } from './format';
 
 // ── Completeness gauge ────────────────────────────────────────────────────────
 export function Gauge({ value, size = 150 }: { value: number; size?: number }) {
@@ -53,7 +53,7 @@ export function Gauge({ value, size = 150 }: { value: number; size?: number }) {
             <Text style={[styles.gaugePct, { fontSize: Math.round(numSize * 0.42) }]}>%</Text>
           )}
         </View>
-        {!small && <Text style={[styles.gaugeCaption, { color: tint }]}>complete</Text>}
+        {!small && <Text style={[styles.gaugeCaption, { color: paperInk(tint) }]}>complete</Text>}
       </View>
     </View>
   );
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   donutNum: { fontFamily: 'Flame-Regular', fontSize: 26, color: COLORS.black, lineHeight: 28 },
-  donutLabel: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: COLORS.grey },
+  donutLabel: { fontFamily: 'Nunito_700Bold', fontSize: 11, color: CC.muted },
   barRow: { gap: 8, paddingVertical: 6 },
   barHead: {
     flexDirection: 'row',
