@@ -108,14 +108,12 @@ export function publisherGrid(width: number) {
   };
 }
 
-/** TodaysMatchup — the glass card carrying two 96pt portraits. */
+/** TodaysMatchup — the two of them face to face, over the vote. */
 export const MATCHUP_CARD = {
   hMargin: FEED_H_PAD,
   radius: 18,
-  portrait: 96,
-  paddingVertical: 20,
-  /** Portraits + vertical padding + the vote row beneath them. */
-  approxHeight: 206,
+  /** The 268pt picture, then the names, the question and the vote row. */
+  approxHeight: 406,
 } as const;
 
 /**

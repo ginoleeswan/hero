@@ -445,9 +445,10 @@ export function FightStage({
                 style={[
                   styles.name,
                   {
-                    top: name.y - panel.y,
+                    // From the floor up, so a name that turns out to fit on one line
+                    // still stands level with the other.
+                    bottom: panel.y + panel.h - name.y - name.h,
                     width: name.w,
-                    height: name.h,
                     lineHeight: Math.floor(name.h / layout.nameLines[i]),
                     fontSize: layout.nameSize,
                     textAlign: side === 'a' ? 'left' : 'right',

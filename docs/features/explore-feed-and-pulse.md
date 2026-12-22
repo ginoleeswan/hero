@@ -481,9 +481,9 @@ heights that were fine at a phone's width and absurd at 1312pt:
   `CONTENT_MAX_WIDTH` and left-aligned. The plate comes back to roughly square
   (1.09:1 at 834pt, 0.95:1 at 1376pt), and the rows stop putting 1300pt between
   a name and its publisher.
-- `FeaturedRivalry` is 240pt tall and would be a **5.5:1** strip in which both
-  faces are foreheads. Capped at `CONTENT_MAX_WIDTH` and 320pt tall above 700pt
-  — 2.8:1, the shape the two 50%-wide face crops were composed for.
+- `FeaturedRivalry` stacks its picture over its words on a phone and puts them
+  side by side above 700pt, capped at `CONTENT_MAX_WIDTH`. Either way the picture
+  is a `FaceOff` close to 4:3, so it is never a strip of foreheads.
 
 **A grid over a closed set needs a column count that divides it.**
 `BROWSE_PODS` is twelve tiles and its own comment promises the grid never

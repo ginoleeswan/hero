@@ -84,9 +84,12 @@ coincidence), and it runs to **27 February 2028**, then starts over. The old
 Sticker art is on Cloudinary under `game-stickers/clue/<name>` and
 `game-stickers/hero/<heroId>`. To add heroes: cut them out of their portraits,
 `scripts/game/cut-stickers.mjs`, then `scripts/game/upload-stickers.mjs`, then
-`scripts/game/list-stickers.mjs`, which adds them to `src/lib/game/stickers.json`:
-everyone who has a sticker, with its shape and the colour of the light behind it.
-Ask it with `stickerOf(id)`.
+`scripts/game/list-figures.mjs`, which adds them to `src/lib/game/figures.json`:
+everyone who has been cut out, with their shape and the colour of the light behind
+them. Ask it with `figureOf(id)`.
+
+A sticker is something you win. Everywhere else a character is their painting, or
+the figure cut from it with no border (`figureUrl(id)`).
 
 ### What is saved
 
