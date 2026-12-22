@@ -1,6 +1,6 @@
 // Everything the profile page knows and can do, on every platform. The screens in
 // app/(tabs)/profile only decide what it scrolls in.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import type { Ionicons } from '@expo/vector-icons';
 import type { ConfirmRequest } from '../components/ui/ConfirmSheet';
@@ -142,6 +142,14 @@ export function useProfilePage() {
   /** Whoever is on the cover, if they could be saved and have not been. */
   const unsaved =
     user && star && !loading && !favourites.some((h) => h.id === star.id) ? star : null;
+  // One heart tapped on and off quickly is two requests. The second waits for the
+  // first, or they could arrive the other way round and leave the wrong answer.
+  const lastWrite = useRef<Promise<unknown>>(Promise.resolve());
+  const inTurn = (write: () => Promise<unknown>) => {
+    const next = lastWrite.current.then(write);
+    lastWrite.current = next.catch(() => {});
+    return next;
+  };
   const save = (who: Star) => {
     if (!user) return;
     const hero: FavouriteHero = {
@@ -150,9 +158,9 @@ export function useProfilePage() {
       image_url: who.image_url ?? null,
       portrait_url: who.portrait_url ?? null,
     };
-    setFavourites((all) => [hero, ...all]);
+    setFavourites((all) => (all.some((h) => h.id === hero.id) ? all : [hero, ...all]));
     showToast(`Saved ${hero.name}`);
-    addFavourite(user.id, hero.id)
+    inTurn(() => addFavourite(user.id, hero.id))
       .then(() => refreshExplore(user.id))
       .catch(() => {
         setFavourites((all) => all.filter((h) => h.id !== hero.id));
@@ -168,7 +176,7 @@ export function useProfilePage() {
     if (!user) return;
     setFavourites((all) => all.filter((h) => h.id !== hero.id));
     showToast(`Removed ${hero.name}`);
-    removeFavourite(user.id, hero.id)
+    inTurn(() => removeFavourite(user.id, hero.id))
       .then(() => refreshExplore(user.id))
       .catch(() => {
         // Back again, or it would say one thing here and another everywhere else.
