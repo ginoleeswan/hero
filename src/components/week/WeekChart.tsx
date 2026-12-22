@@ -5,7 +5,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
-import { COLORS, PAPER_TEXT } from '../../constants/colors';
+import { COLORS, ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
 import { clueStickerUrl } from '../../lib/game/packets';
 import { GAMES, type Game, type WeekDay } from '../../lib/week/week';
 import { Text } from '../ui/Text';
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   dayTall: { width: LABELS, alignItems: 'center' },
   dayName: { fontFamily: 'Flame-Regular', fontSize: 15, lineHeight: 20, color: PAPER_TEXT.primary },
   dayNameWide: { fontSize: 18, lineHeight: 24 },
-  dayToday: { color: COLORS.orange },
+  dayToday: { color: ORANGE_INK },
   date: { fontFamily: 'Nunito_700Bold', fontSize: 11, lineHeight: 16, color: PAPER_TEXT.muted },
   trophy: { width: 30, height: 30, marginTop: 4, transform: [{ rotate: '-6deg' }] },
   trophyWide: {
