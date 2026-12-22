@@ -101,11 +101,16 @@ one size. Traps:
   of their hair to `COLLAR`, 87% of the way down their painting, because every
   chin in every painting is above that. Do not use the eyes in `faces.json` for
   this: some are wrong, and those people lost their chins.
-- The light is one oval (`cover/Halo.tsx`), and the painting over it is cut to an
-  oval of its own. Fading the painting along its four sides instead leaves a
-  straight edge beside the face, where its background stops.
-- A figure that was painted off the edge of its picture has a straight side.
-  Where that is not at the edge of the screen it is faded (`cropped`, `short`).
+- The light (`cover/Halo.tsx`) is one oval in front of the face, and it is dark behind
+  the head. Four in five were painted off that side, so there is a straight edge there.
+  Faded over a light they looked like ghosts; in the dark it reads as shadow.
+- The painting over the light is cut to an oval of its own. Fading it along its four
+  sides instead leaves a straight edge beside the face, where its background stops.
+- That shadow is curved, round the back of a head (`InShadow`), and tall, so the top
+  of the head stays solid: the name is behind it and would show through.
+- The middle of what you see of a head is under the middle of the name, on every
+  screen (`NOSE`). They are not stood against the side they were painted off, even
+  though that hides it: the name is centred, so it left one half of a phone empty.
 - `radial-gradient` sizes are in px. Chrome refuses `max()` there, and the whole
   declaration is dropped without a word.
 - A bright yellow light fades to olive on ink, so `tintOf` turns it to amber.

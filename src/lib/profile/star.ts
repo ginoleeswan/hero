@@ -79,8 +79,12 @@ const EDGE = 0.03;
 const COLLAR = 0.87;
 /** The top of a head nobody has cut out. */
 const CROWN = 0.05;
-/** From the middle of the screen to the end of a nose, for the height of what is shown. */
-const NOSE = 0.4;
+/**
+ * From the middle of the screen to the end of a nose, for the height of what is shown.
+ * It puts the middle of what you see of them under the middle of the name. Measured on
+ * all of the cut-outs: that is 0.31 to 0.36 for half of them, and 0.3 for the famous.
+ */
+const NOSE = 0.31;
 
 export interface TitleSpot {
   size: number;
@@ -167,13 +171,10 @@ export function starSpot(
     width,
     title,
     collar,
-    flush,
   }: {
     width: number;
     title: TitleSpot;
     collar: number;
-    /** Against the side they were painted off, instead of in the middle. */
-    flush: boolean;
   },
 ): StarSpot {
   const face = FACES[id];
@@ -182,7 +183,6 @@ export function starSpot(
   const nose = mirror ? 1 + at : at;
   const cut = figureOf(id) && face ? CUTOUTS[id]?.map((v) => v / 1000) : undefined;
   if (cut && mirror) cut[0] = 1 - cut[0] - cut[2];
-  const trim = (face?.[5] ?? 0) / 1000 || TRIM.x;
   // Without a cut-out nothing can be in front of the name, so they stand below it.
   const over = cut ? crownAt(title) : title.base + title.size * 0.1;
   const crown = cut ? cut[1] : CROWN;
@@ -190,8 +190,7 @@ export function starSpot(
   const w = shape * h;
   const cropped = { left: !!cut && cut[0] < EDGE, right: !!cut && cut[0] + cut[2] > 1 - EDGE };
   const y = over - crown * h;
-  const middle = width / 2 + NOSE * (collar - over) - nose * w;
-  const x = flush && cropped.left ? Math.min(-trim * w, middle) : middle;
+  const x = width / 2 + NOSE * (collar - over) - nose * w;
   return {
     painting: { x, y, w, h },
     figure: cut ? { x: x + cut[0] * w, y: y + cut[1] * h, w: cut[2] * w, h: cut[3] * h } : null,

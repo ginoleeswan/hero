@@ -32,13 +32,20 @@ const EASE = [
   [1, 0],
 ] as const;
 
-const css = ({ x, y, across, down }: Oval, rgb: string) =>
-  `radial-gradient(ellipse ${Math.round(across)}px ${Math.round(down)}px at ${Math.round(x)}px ${Math.round(y)}px, ${EASE.map(([at, much]) => `rgba(${rgb},${much}) ${at * 100}%`).join(', ')})`;
+/** The same, with all of it there for the first `solid` of the way. */
+const ease = (solid: number) => EASE.map(([at, much]) => [solid + at * (1 - solid), much] as const);
+
+const css = ({ x, y, across, down }: Oval, rgb: string, solid = 0) =>
+  `radial-gradient(ellipse ${Math.round(across)}px ${Math.round(down)}px at ${Math.round(x)}px ${Math.round(y)}px, ${ease(
+    solid,
+  )
+    .map(([at, much]) => `rgba(${rgb},${much}) ${(at * 100).toFixed(2)}%`)
+    .join(', ')})`;
 
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
 
 /** The same in the app, where a style cannot be a gradient. */
-function Drawn({ oval, color }: { oval: Oval; color: string }) {
+function Drawn({ oval, color, solid = 0 }: { oval: Oval; color: string; solid?: number }) {
   // Two with one name in the same tree, and one of them silently wins.
   const id = `halo${useId().replace(/:/g, '')}`;
   return (
@@ -54,7 +61,7 @@ function Drawn({ oval, color }: { oval: Oval; color: string }) {
           fx={oval.x}
           fy={oval.y}
         >
-          {EASE.map(([at, much]) => (
+          {ease(solid).map(([at, much]) => (
             <Stop key={at} offset={at} stopColor={color} stopOpacity={much} />
           ))}
         </RadialGradient>
@@ -77,9 +84,17 @@ export function Halo({ oval, color, depth = 1 }: { oval: Oval; color: string; de
   );
 }
 
-export function InHalo({ oval, children }: { oval: Oval; children: ReactNode }) {
+export function InHalo({
+  oval,
+  solid,
+  children,
+}: {
+  oval: Oval;
+  solid?: number;
+  children: ReactNode;
+}) {
   if (Platform.OS === 'web') {
-    const maskImage = css(oval, '0,0,0');
+    const maskImage = css(oval, '0,0,0', solid);
     return (
       <View style={[styles.fill, { maskImage, WebkitMaskImage: maskImage } as object]}>
         {children}
@@ -91,7 +106,7 @@ export function InHalo({ oval, children }: { oval: Oval; children: ReactNode }) 
       style={styles.fill}
       maskElement={
         <View style={styles.fill}>
-          <Drawn oval={oval} color="#000000" />
+          <Drawn oval={oval} color="#000000" solid={solid} />
         </View>
       }
     >

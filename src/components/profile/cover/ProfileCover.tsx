@@ -111,7 +111,6 @@ export function ProfileCover({
         height={height}
         floor={wide ? 150 : 124}
         collar={collar}
-        flush={!wide && !tablet}
         still={still}
         depth={depth}
       />

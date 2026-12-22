@@ -1,3 +1,4 @@
+import faces from '../../../src/lib/debate/faces.json';
 import {
   benchOf,
   crownAt,
@@ -67,7 +68,7 @@ describe('starSpot', () => {
   const at = (width: number) => {
     const phone = width < 600;
     const title = titleSpot('Gino', { width: width - 48, top: 74, largest: phone ? 118 : 240, worth: 1.15 }); // prettier-ignore
-    return { width, title, collar: Math.round(crownAt(title) + (phone ? 350 : 436)), flush: phone };
+    return { width, title, collar: Math.round(crownAt(title) + (phone ? 350 : 436)) };
   };
   it.each([320, 390, 1440])('shows everybody from their hair to their collar at %spx', (width) => {
     const cover = at(width);
@@ -78,10 +79,15 @@ describe('starSpot', () => {
       expect(figure!.y).toBeCloseTo(crownAt(cover.title), 0);
     }
   });
-  it('never shows the straight edge somebody was painted off, on a phone', () => {
+  it.each([320, 390, 1440])('stands all of them on one line, under the name, at %spx', (width) => {
+    const cover = at(width);
+    const tall = cover.collar - crownAt(cover.title);
     for (const star of FAMOUS_STARS) {
-      const { cropped, short } = starSpot(star.id, at(390));
-      if (cropped.left) expect(short.left).toBe(false);
+      const { painting, mirror } = starSpot(star.id, cover);
+      const face = Number((faces as unknown as Record<string, number[]>)[star.id][0]) / 1000;
+      const nose = painting.x + (mirror ? 1 + face : face) * painting.w;
+      expect(nose - width / 2).toBeCloseTo(tall * 0.31, 0);
+      expect(nose).toBeLessThan(width);
     }
   });
 });

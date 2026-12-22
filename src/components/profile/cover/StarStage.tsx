@@ -1,7 +1,7 @@
 // The picture on the cover: a painting, a name across it, and the same person again in
 // front of the name. Tap somebody else and they walk on while the light changes to
 // theirs. With nobody chosen it is a shape in the dark that keeps being somebody new.
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -22,7 +22,6 @@ import {
 import { HeroMonogram } from '../../HeroImage';
 import { Text } from '../../ui/Text';
 import { Halo, InHalo } from './Halo';
-import { Melt } from './Melt';
 
 const isWeb = Platform.OS === 'web';
 const EXPO = cubicBezier(0.16, 1, 0.3, 1);
@@ -74,33 +73,35 @@ export interface StageProps {
   floor: number;
   /** Where their collar is. Their chin is above it. */
   collar: number;
-  /** They stand against the side they were painted off, instead of in the middle. */
-  flush: boolean;
   still: boolean;
   depth: Depth;
 }
 
-type Part = Pick<StageProps, 'width' | 'height' | 'collar' | 'flush' | 'still'> & {
+type Part = Pick<StageProps, 'width' | 'height' | 'collar' | 'still'> & {
   star: Star;
   spot: TitleSpot;
 };
 
-/** Their colour, behind where every head is. It is the same place for all of them. */
+/**
+ * Their colour. It comes from in front of the face, and there is none behind the head:
+ * nearly all of them were painted off that side, and in the dark that edge is not there.
+ * Faded over a light it was, and they looked like ghosts.
+ */
 const Light = memo(function Light({
   star,
   spot,
   width,
   height,
   collar,
-  flush,
   still,
 }: Omit<Part, 'star'> & { star: Star | null }) {
   const top = crownAt(spot);
+  const tall = collar - top;
   const oval = {
-    x: width * (flush ? 0.42 : 0.49),
-    y: top + (collar - top) * 0.46,
-    across: flush ? width * 0.86 : Math.max(width * 0.36, 340),
-    down: height * 0.56,
+    x: width / 2 + tall * 0.27,
+    y: top + tall * 0.5,
+    across: tall * 0.68,
+    down: tall * 0.86,
   };
   return (
     <Animated.View style={[styles.fill, styles.ink, enter(FADE, 700, still)]}>
@@ -109,8 +110,8 @@ const Light = memo(function Light({
   );
 });
 
-const Painting = memo(function Painting({ star, spot, width, collar, flush, still }: Part) {
-  const { painting, mirror } = starSpot(star.id, { width, title: spot, collar, flush });
+const Painting = memo(function Painting({ star, spot, width, collar, still }: Part) {
+  const { painting, mirror } = starSpot(star.id, { width, title: spot, collar });
   const uri = paintingOf(
     { art: star.portrait_url ?? star.image_url ?? null },
     paintingWidth(painting.w),
@@ -119,7 +120,7 @@ const Painting = memo(function Painting({ star, spot, width, collar, flush, stil
   const { w, h } = painting;
   return (
     <Animated.View style={[at(painting), enter(FADE, 700, still, 60)]}>
-      <InHalo oval={{ x: w / 2, y: h * 0.47, across: w / 2, down: h * 0.47 }}>
+      <InHalo oval={{ x: w * 0.62, y: h * 0.47, across: w * 0.38, down: h * 0.47 }}>
         <Image
           source={{ uri }}
           style={[styles.fill, mirror && styles.mirror]}
@@ -133,23 +134,49 @@ const Painting = memo(function Painting({ star, spot, width, collar, flush, stil
   );
 });
 
-const Figure = memo(function Figure({ star, spot, width, collar, flush, still }: Part) {
+/**
+ * The side they were painted off, in shadow, which goes round the back of a head: a
+ * straight one is an edge, however soft it is. It is tall, so that the top of the head
+ * stays solid: the name is behind that, and must not show through.
+ */
+function InShadow({
+  figure: { w, h },
+  left,
+  right,
+  children,
+}: {
+  figure: { w: number; h: number };
+  left: boolean;
+  right: boolean;
+  children: ReactNode;
+}) {
+  if (!left && !right) return <>{children}</>;
+  const across = left && right ? w / 2 : w * 0.94;
+  return (
+    <InHalo
+      oval={{ x: left ? across : w - across, y: h * 0.5, across, down: h * 1.25 }}
+      solid={0.64}
+    >
+      {children}
+    </InHalo>
+  );
+}
+
+const Figure = memo(function Figure({ star, spot, width, collar, still }: Part) {
   const { figure, mirror, cropped, short } = starSpot(star.id, {
     width,
     title: spot,
     collar,
-    flush,
   });
   if (figure) {
     return (
       <Animated.View
         style={[at(figure), styles.stand, isWeb && styles.shadow, enter(WALK_ON, 760, still)]}
       >
-        <Melt
-          edges={{
-            left: cropped.left && short.left ? 0.3 : 0,
-            right: cropped.right && short.right ? 0.2 : 0,
-          }}
+        <InShadow
+          figure={figure}
+          left={cropped.left && short.left}
+          right={cropped.right && short.right}
         >
           <Image
             source={figureUrl(star.id, figure.w)}
@@ -158,7 +185,7 @@ const Figure = memo(function Figure({ star, spot, width, collar, flush, still }:
             priority="high"
             accessible={false}
           />
-        </Melt>
+        </InShadow>
       </Animated.View>
     );
   }
@@ -174,21 +201,19 @@ const Figure = memo(function Figure({ star, spot, width, collar, flush, still }:
   );
 });
 
-const Shape = memo(function Shape({ star, spot, width, collar, flush, still }: Part) {
+const Shape = memo(function Shape({ star, spot, width, collar, still }: Part) {
   const { figure, mirror, cropped, short } = starSpot(star.id, {
     width,
     title: spot,
     collar,
-    flush,
   });
   if (!figure) return null;
   return (
     <Animated.View style={[at(figure), enter(FADE, 520, still)]}>
-      <Melt
-        edges={{
-          left: cropped.left && short.left ? 0.3 : 0,
-          right: cropped.right && short.right ? 0.2 : 0,
-        }}
+      <InShadow
+        figure={figure}
+        left={cropped.left && short.left}
+        right={cropped.right && short.right}
       >
         <Image
           source={figureUrl(star.id, figure.w)}
@@ -197,7 +222,7 @@ const Shape = memo(function Shape({ star, spot, width, collar, flush, still }: P
           tintColor={SHAPE}
           accessible={false}
         />
-      </Melt>
+      </InShadow>
     </Animated.View>
   );
 });
@@ -241,11 +266,10 @@ function Lines({ spot, front = false }: { spot: TitleSpot; front?: boolean }) {
 }
 
 export const StarStage = memo(function StarStage(props: StageProps) {
-  const { star, shapes, turn, title, spot, width, height, floor, collar, flush, still, depth } =
-    props;
+  const { star, shapes, turn, title, spot, width, height, floor, collar, still, depth } = props;
   const stars = useBoth(star);
   const shape = star ? null : shapes[turn % Math.max(1, shapes.length)];
-  const part = { spot, width, height, collar, flush, still };
+  const part = { spot, width, height, collar, still };
 
   // The further back something is, the less it moves. The name sinks behind the head as
   // the page goes up.
