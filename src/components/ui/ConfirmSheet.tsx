@@ -9,7 +9,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { Text } from './Text';
 import { Sheet } from './Sheet';
 import { COLORS, PAPER_TEXT } from '../../constants/colors';
-import { RADIUS } from '../../design';
+import { BODY, DISPLAY, LABEL, RADIUS } from '../../design';
 
 export interface ConfirmRequest {
   title: string;
@@ -62,16 +62,13 @@ export function ConfirmSheet({ request, onClose }: Props) {
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 24, alignItems: 'center' },
   title: {
-    fontFamily: 'Flame-Regular',
-    fontSize: 24,
+    ...DISPLAY.sm,
     color: COLORS.navy,
     marginBottom: 8,
     textAlign: 'center',
   },
   message: {
-    fontFamily: 'Nunito_400Regular',
-    fontSize: 14,
-    lineHeight: 21,
+    ...BODY.md,
     color: PAPER_TEXT.muted,
     textAlign: 'center',
     marginBottom: 20,
@@ -84,6 +81,6 @@ const styles = StyleSheet.create({
   },
   danger: { backgroundColor: COLORS.red },
   pressed: { opacity: 0.85 },
-  dangerText: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: 'white' },
-  cancelText: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: COLORS.navy },
+  dangerText: { ...LABEL.lg, color: 'white' },
+  cancelText: { ...LABEL.lg, color: COLORS.navy },
 });
