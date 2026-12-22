@@ -203,6 +203,7 @@ export default function FightScreen() {
                   <OnPaper
                     fighters={pair.fighters}
                     rounds={pair.rounds}
+                    open={fight.open}
                     says={fight.says}
                     wide={wide}
                     onHero={openHero}

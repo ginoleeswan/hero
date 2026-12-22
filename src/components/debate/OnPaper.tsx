@@ -1,22 +1,50 @@
-// The two of them in numbers: every test, what each scored, and the way to
-// their pages or to somebody else in their place.
+// How each round went: every test, what each of them scored and who took it, as one
+// bar split between their two colours, the way the picture above it is. Until a side
+// has been picked it holds its place and gives nothing away.
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { COLORS, ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
 import type { Fighter } from '../../lib/clash/clash';
-import type { Round } from '../../lib/debate/debate';
+import { leader, winsFor, type Round } from '../../lib/debate/debate';
 import type { MatchupSide } from '../../lib/home/matchupVote';
-import { HeroMonogram } from '../HeroImage';
-import { TEST_ART, faceUrl, testIcon } from '../clash/clashArt';
+import { groundOf } from '../../lib/profile/star';
+import { TEST_ART, testIcon } from '../clash/clashArt';
 import { PaperCard } from '../ui/PaperCard';
 import { Text } from '../ui/Text';
 
 const SIDES: MatchupSide[] = ['a', 'b'];
+/** However one-sided it was, the other is still on the bar. */
+const LEAST = 6;
+const SETTLE = cubicBezier(0.22, 1.2, 0.36, 1);
 
-function Bar({ value, won, side }: { value: number; won: boolean; side: MatchupSide }) {
+/** Both scores on one bar. Whoever lost the round is the paler of the two. */
+function Split({ round, colours }: { round: Round | null; colours: Record<MatchupSide, string> }) {
+  const reduced = useReducedMotion();
+  const share = round && round.a + round.b > 0 ? (round.a / (round.a + round.b)) * 100 : 50;
+  const at = `${Math.max(LEAST, Math.min(100 - LEAST, share))}%` as const;
+  const moving = (property: string) =>
+    ({
+      transitionProperty: property,
+      transitionDuration: reduced ? 0 : 620,
+      transitionTimingFunction: SETTLE,
+    }) as object;
+  const half = (side: MatchupSide) => [
+    styles.half,
+    {
+      backgroundColor: colours[side],
+      opacity: round ? (round.to === null || round.to === side ? 1 : 0.28) : 0.14,
+    },
+  ];
   return (
-    <View style={[styles.track, side === 'a' && styles.trackLeft]}>
-      <View style={[styles.fill, won && styles.fillWon, { width: `${value}%` }]} />
+    <View style={styles.track}>
+      <Animated.View style={[{ width: at }, moving('width')]}>
+        <View style={half('a')} />
+      </Animated.View>
+      <View style={styles.rest}>
+        <View style={half('b')} />
+      </View>
+      <Animated.View style={[styles.edge, { left: at }, moving('left')]} />
     </View>
   );
 }
@@ -24,6 +52,7 @@ function Bar({ value, won, side }: { value: number; won: boolean; side: MatchupS
 export function OnPaper({
   fighters,
   rounds,
+  open,
   says,
   wide,
   onHero,
@@ -31,55 +60,52 @@ export function OnPaper({
 }: {
   fighters: Record<MatchupSide, Fighter>;
   rounds: Round[];
+  /** The numbers can be shown. */
+  open: boolean;
   says: string;
   wide: boolean;
   onHero: (side: MatchupSide) => void;
   onSwap: (side: MatchupSide) => void;
 }) {
+  const colours = { a: groundOf(fighters.a.id), b: groundOf(fighters.b.id) };
+  const won = open ? leader(rounds) : null;
   return (
     <View style={styles.section}>
       <View style={styles.words}>
         <Text role="heading" aria-level={2} style={[styles.title, wide && styles.titleWide]}>
-          On paper
+          Round by round
         </Text>
         {says ? <Text style={styles.says}>{says}</Text> : null}
       </View>
       <PaperCard style={[styles.card, wide && styles.cardWide]}>
         <View style={styles.heads}>
           {SIDES.map((side) => {
-            const f = fighters[side];
-            const face = faceUrl(f);
+            const { name } = fighters[side];
+            const end = side === 'b' && styles.right;
             return (
-              <View key={side} style={styles.head}>
+              <View key={side} style={[styles.head, side === 'b' && styles.headRight]}>
                 <Pressable
                   onPress={() => onHero(side)}
                   role="link"
-                  accessibilityLabel={`${f.name}’s page`}
-                  style={({ pressed }) => [styles.who, pressed && styles.pressed]}
+                  accessibilityLabel={`${name}’s page`}
+                  style={({ pressed }) => pressed && styles.pressed}
                 >
-                  {face ? (
-                    <Image
-                      source={{ uri: face }}
-                      style={[wide ? styles.faceWide : styles.face, side === 'b' && styles.turned]}
-                      contentFit="cover"
-                      contentPosition="top"
-                      accessible={false}
-                    />
-                  ) : (
-                    <HeroMonogram
-                      seed={f.id}
-                      name={f.name}
-                      style={wide ? styles.faceWide : styles.face}
-                    />
-                  )}
-                  <Text style={[styles.name, wide && styles.nameWide]} numberOfLines={2}>
-                    {f.name}
+                  <Text
+                    style={[
+                      styles.name,
+                      wide && styles.nameWide,
+                      end,
+                      won !== null && won !== side && styles.lost,
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {name}
                   </Text>
                 </Pressable>
                 <Pressable
                   onPress={() => onSwap(side)}
                   role="link"
-                  accessibilityLabel={`Swap ${f.name} for somebody else`}
+                  accessibilityLabel={`Swap ${name} for somebody else`}
                   style={({ pressed }) => [styles.swap, pressed && styles.pressed]}
                 >
                   <Text style={styles.swapText}>Swap</Text>
@@ -87,33 +113,40 @@ export function OnPaper({
               </View>
             );
           })}
+          <Text style={[styles.score, wide && styles.scoreWide]}>
+            {open ? `${winsFor(rounds, 'a')}–${winsFor(rounds, 'b')}` : 'vs'}
+          </Text>
         </View>
-        {rounds.map(({ test, a, b, to }) => {
+        {rounds.map((round) => {
+          const { test, a, b, to } = round;
           const label = test === 'skill' ? 'Skill' : TEST_ART[test].label;
           return (
             <View
               key={test}
               accessible
-              accessibilityLabel={`${label}: ${fighters.a.name} ${a}, ${fighters.b.name} ${b}`}
+              accessibilityLabel={
+                open ? `${label}: ${fighters.a.name} ${a}, ${fighters.b.name} ${b}` : label
+              }
               style={styles.row}
             >
-              <Text style={[styles.number, to === 'b' && styles.numberLost]}>{a}</Text>
-              <Bar value={a} won={to !== 'b'} side="a" />
-              <View style={[styles.test, wide && styles.testWide]}>
-                <Image
-                  source={{ uri: testIcon(test, wide ? 48 : 38) }}
-                  style={wide ? styles.iconWide : styles.icon}
-                  contentFit="contain"
-                  accessible={false}
-                />
-                <Text style={styles.label} numberOfLines={1}>
-                  {label}
+              <View style={styles.facts}>
+                <Text style={[styles.number, to === 'b' && styles.lost]}>{open ? a : ''}</Text>
+                <View style={styles.test}>
+                  <Image
+                    source={{ uri: testIcon(test, 30) }}
+                    style={styles.icon}
+                    contentFit="contain"
+                    accessible={false}
+                  />
+                  <Text style={styles.label} numberOfLines={1}>
+                    {label}
+                  </Text>
+                </View>
+                <Text style={[styles.number, styles.right, to === 'a' && styles.lost]}>
+                  {open ? b : ''}
                 </Text>
               </View>
-              <Bar value={b} won={to !== 'a'} side="b" />
-              <Text style={[styles.number, styles.numberRight, to === 'a' && styles.numberLost]}>
-                {b}
-              </Text>
+              <Split round={open ? round : null} colours={colours} />
             </View>
           );
         })}
@@ -133,53 +166,66 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: PAPER_TEXT.muted,
   },
-  card: { gap: 10, paddingVertical: 20, borderRadius: 20 },
-  cardWide: { gap: 14, paddingVertical: 32, paddingHorizontal: 36, borderRadius: 24 },
-  heads: { flexDirection: 'row', gap: 16, marginBottom: 6 },
-  head: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  who: { alignItems: 'center', gap: 8 },
-  face: { width: 76, height: 96, borderRadius: 12, overflow: 'hidden' },
-  faceWide: { width: 108, height: 136, borderRadius: 16, overflow: 'hidden' },
-  turned: { transform: [{ scaleX: -1 }] },
-  name: {
+  card: { gap: 18, paddingTop: 18, paddingBottom: 24, paddingHorizontal: 18, borderRadius: 20 },
+  cardWide: {
+    gap: 24,
+    paddingTop: 28,
+    paddingBottom: 36,
+    paddingHorizontal: 36,
+    borderRadius: 24,
+  },
+  heads: { flexDirection: 'row', justifyContent: 'space-between' },
+  /** Leaves the middle for the score, which is laid over it. */
+  head: { width: '38%', alignItems: 'flex-start' },
+  headRight: { alignItems: 'flex-end' },
+  name: { fontFamily: 'Flame-Regular', fontSize: 18, lineHeight: 24, color: COLORS.navy },
+  nameWide: { fontSize: 23, lineHeight: 30 },
+  right: { textAlign: 'right' },
+  lost: { color: PAPER_TEXT.faint },
+  score: {
+    position: 'absolute',
+    left: '38%',
+    right: '38%',
+    top: -7,
     fontFamily: 'Flame-Regular',
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: 30,
+    lineHeight: 38,
     color: COLORS.navy,
     textAlign: 'center',
   },
-  nameWide: { fontSize: 23, lineHeight: 30 },
-  swap: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' },
+  scoreWide: { fontSize: 38, lineHeight: 47, top: -8 },
+  swap: { minHeight: 44, justifyContent: 'center' },
   swapText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13, color: ORANGE_INK },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  row: { gap: 6 },
+  facts: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   number: {
-    width: 44,
+    width: 56,
     fontFamily: 'Flame-Regular',
     fontSize: 23,
     lineHeight: 30,
     color: COLORS.navy,
   },
-  numberRight: { textAlign: 'right' },
-  numberLost: { color: PAPER_TEXT.faint },
+  test: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  icon: { width: 30, height: 30 },
+  label: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13.5, lineHeight: 20, color: COLORS.navy },
   track: {
-    flex: 1,
-    height: 12,
+    height: 14,
+    flexDirection: 'row',
     borderRadius: 999,
     overflow: 'hidden',
     backgroundColor: 'rgba(41,60,67,0.06)',
   },
-  trackLeft: { alignItems: 'flex-end' },
-  fill: { height: '100%', borderRadius: 999, backgroundColor: 'rgba(41,60,67,0.24)' },
-  fillWon: { backgroundColor: COLORS.navy },
-  test: { width: 72, alignItems: 'center' },
-  testWide: { width: 104 },
-  icon: { width: 38, height: 38 },
-  iconWide: { width: 48, height: 48 },
-  label: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 12,
-    lineHeight: 16,
-    color: PAPER_TEXT.muted,
+  rest: { flex: 1 },
+  half: { flex: 1 },
+  /** The same slant as the edge between the paintings. */
+  edge: {
+    position: 'absolute',
+    top: -1,
+    bottom: -1,
+    width: 4,
+    marginLeft: -2,
+    backgroundColor: '#fff',
+    transform: [{ skewX: '-9deg' }],
   },
   pressed: { opacity: 0.6 },
 });

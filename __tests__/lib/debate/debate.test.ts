@@ -5,6 +5,8 @@ import {
   fighterOf,
   contender,
   judge,
+  leader,
+  shareAfter,
   winsFor,
   type Round,
 } from '../../../src/lib/debate/debate';
@@ -48,18 +50,25 @@ it('leaves out a test one of them has no number for, and calls level ones level'
 describe('what it says back', () => {
   const rounds = judge(cap, magneto);
 
-  it('goes by the numbers until there is a crowd', () => {
+  it('says who won, and whether you called it', () => {
     expect(debateWords('b', names, rounds, nobody)).toEqual({
-      title: 'The numbers agree',
-      line: 'Magneto takes 4 of 6 on paper.',
+      title: 'Magneto wins',
+      line: 'You called it.',
     });
-    expect(debateWords('a', names, rounds, nobody).title).toBe('You like an underdog');
+    expect(debateWords('a', names, rounds, nobody)).toEqual({
+      title: 'Magneto wins',
+      line: 'You backed Captain America.',
+    });
   });
 
-  it('goes by the crowd once there is one', () => {
+  it('says how many were with you once there is a crowd', () => {
     const crowd = { pctA: 36, pctB: 64, usingVotes: true, votes: 40 };
-    expect(debateWords('b', names, rounds, crowd).title).toBe('64% are with you');
-    expect(debateWords('a', names, rounds, crowd).title).toBe('Only 36% are with you');
+    expect(debateWords('b', names, rounds, crowd).line).toBe(
+      'You called it, with 64% of the crowd.',
+    );
+    expect(debateWords('a', names, rounds, crowd).line).toBe(
+      'You backed Captain America, with 36% of the crowd.',
+    );
   });
 
   it('copes with a tie, and with no numbers at all', () => {
@@ -67,14 +76,23 @@ describe('what it says back', () => {
       { test: 'speed', a: 9, b: 1, to: 'a' },
       { test: 'power', a: 1, b: 9, to: 'b' },
     ];
+    expect(leader(level)).toBeNull();
     expect(debateWords('a', names, level, nobody)).toEqual({
-      title: 'Too close to call',
-      line: 'Dead level on paper.',
+      title: 'Captain America, on your vote',
+      line: 'The numbers can’t split them, so you did.',
     });
     expect(debateWords('a', names, [], nobody)).toEqual({
       title: 'You’re with Captain America',
       line: '',
     });
+  });
+
+  it('pushes the edge away from whoever is ahead, and never far', () => {
+    expect(shareAfter(rounds, 0)).toBe(0.5);
+    expect(shareAfter(rounds, 1)).toBeLessThan(0.5);
+    expect(shareAfter(rounds, 2)).toBe(0.5);
+    expect(shareAfter([], 0)).toBe(0.5);
+    for (let i = 0; i <= 6; i++) expect(Math.abs(shareAfter(rounds, i) - 0.5)).toBeLessThan(0.08);
   });
 });
 

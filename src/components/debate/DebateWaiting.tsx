@@ -47,7 +47,13 @@ export function DebateWaiting({
         {failed ? 'The Arena' : 'Who wins?'}
       </Text>
       {failed ? null : (
-        <View style={[styles.panel, boxStyle(l.panel), { borderRadius: l.panel.radius }]} />
+        <View
+          style={[
+            styles.panel,
+            boxStyle({ ...l.panel, h: l.panel.h + l.bar.h }),
+            { borderRadius: l.panel.radius },
+          ]}
+        />
       )}
     </View>
   );

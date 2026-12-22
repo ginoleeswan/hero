@@ -79,6 +79,7 @@ export function useFight(hero: string, opponent: string) {
   useHeroStats(next?.[0].id);
   useHeroStats(next?.[1].id);
 
+  const open = cast.revealed && !playing;
   return {
     pair,
     names,
@@ -89,10 +90,11 @@ export function useFight(hero: string, opponent: string) {
     onVoted,
     /** About the numbers: the write-up, or the score until it comes. It gives the
      *  result away, and a phone shows the top of the paper, so the stage goes first. */
-    says:
-      !cast.revealed || playing
-        ? 'What each of them scores, out of 100.'
-        : (verdict ?? (pair ? onPaper(names, pair.rounds) : '')),
+    says: open
+      ? (verdict ?? (pair ? onPaper(names, pair.rounds) : ''))
+      : 'Pick a side to see how each round went.',
+    /** The numbers can be shown: they would give it away before. */
+    open,
     hiddenCard,
     sharePoster,
     next,
