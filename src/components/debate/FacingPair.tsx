@@ -33,12 +33,12 @@ import { HeroMonogram } from '../HeroImage';
 const isWeb = Platform.OS === 'web';
 
 /** How much of the width each of them has once it is settled. */
-const WON = 0.58;
+export const WON = 0.58;
 const KEEN = 0.53;
 
 /** In fast, and hard stop: they have run into each other. */
 const SLAM = cubicBezier(0.6, 0, 0.9, 0.55);
-const SETTLE = cubicBezier(0.22, 1.2, 0.36, 1);
+export const SETTLE = cubicBezier(0.22, 1.2, 0.36, 1);
 export const SLAM_MS = 300;
 
 /** Something has hit it: a VS, going off in front. */
@@ -95,11 +95,12 @@ export const FacingPair = memo(function FacingPair({
   width,
   height,
   won = null,
+  share: given = null,
+  footed = false,
   keen = null,
   apart = false,
   enter = false,
   still = false,
-  shaded = false,
   melt = false,
   pop = 0,
   seat = null,
@@ -112,6 +113,10 @@ export const FacingPair = memo(function FacingPair({
   width: number;
   height: number;
   won?: MatchupSide | null;
+  /** How much of the width the left one has, while it is still being fought over. */
+  share?: number | null;
+  /** Something carries straight on underneath, so a frame is open along the bottom. */
+  footed?: boolean;
   /** Being pointed at. */
   keen?: MatchupSide | null;
   /** Doors open: on the way out. */
@@ -119,8 +124,6 @@ export const FacingPair = memo(function FacingPair({
   /** Close them on arrival. */
   enter?: boolean;
   still?: boolean;
-  /** Darker along the bottom, for names. */
-  shaded?: boolean;
   /** Fade into what it is on along the top: for one that goes to the edges of the screen. */
   melt?: boolean;
   /**
@@ -151,8 +154,9 @@ export const FacingPair = memo(function FacingPair({
     [a.id, b.id, width, height, base, clear, pop],
   );
   const waiting = useRef(2 + frames.filter((f) => f?.figure).length);
-  const share = won ? WON : keen ? KEEN : 0.5;
-  const at = (won ?? keen) === 'b' ? 1 - share : share;
+  const side = won ?? keen;
+  const held = won ? WON : keen ? KEEN : 0.5;
+  const at = given ?? (side === 'b' ? 1 - held : held);
   const shift = (at - 0.5) * width + base;
 
   const loaded = useCallback(() => {
@@ -195,7 +199,7 @@ export const FacingPair = memo(function FacingPair({
   /** The space one of them has, which grows from the edge they share. */
   const space = (side: MatchupSide, right = -lean / 2): StyleProp<ViewStyle> => {
     // Whoever gets more room fills it.
-    const grow = (won === side ? WON : won === null && keen === side ? KEEN : 0.5) / 0.5;
+    const grow = Math.max(1, (side === 'a' ? at : 1 - at) / 0.5);
     return [
       styles.painting,
       {
@@ -350,14 +354,7 @@ export const FacingPair = memo(function FacingPair({
     );
   };
 
-  const shade = shaded ? (
-    <LinearGradient
-      colors={['rgba(11,24,32,0)', 'rgba(11,24,32,0.72)', 'rgba(11,24,32,0.94)']}
-      locations={[0, 0.62, 1]}
-      style={styles.shade}
-    />
-  ) : null;
-  const rim = pop > 0 ? Math.max(3, Math.round((seat ? tipOf(seat).white : 8) * 0.6)) : 0;
+  const rim = pop > 0 ? rimOf(seat) : 0;
   const line = cut ? (
     <Animated.View
       style={[
@@ -383,6 +380,7 @@ export const FacingPair = memo(function FacingPair({
       style={[
         { width, height, overflow: 'hidden' },
         pop > 0 && styles.framed,
+        footed && styles.open,
         isWeb && melt && MELT,
       ]}
       pointerEvents="none"
@@ -415,7 +413,6 @@ export const FacingPair = memo(function FacingPair({
       {melt && !isWeb ? (
         <LinearGradient colors={[GROUND, `${GROUND}00`]} style={styles.melt} />
       ) : null}
-      {pop === 0 ? shade : null}
     </View>
   );
   if (pop === 0) return picture;
@@ -423,14 +420,22 @@ export const FacingPair = memo(function FacingPair({
     <View style={{ width, height }} pointerEvents="none">
       {picture}
       {cut ? (
-        <Animated.View style={[styles.rim, { borderWidth: rim }, still ? null : DRAWN]} />
+        <Animated.View
+          style={[
+            styles.rim,
+            { borderWidth: rim },
+            footed && [styles.open, styles.openRim],
+            still ? null : DRAWN,
+          ]}
+        />
       ) : null}
       {/* Inside the frame everywhere but the top, where they come out over it. */}
       <View
         style={[
           styles.figures,
           isWeb && TIPS,
-          { top: -pop, left: rim, right: rim, bottom: rim },
+          { top: -pop, left: rim, right: rim, bottom: footed ? 0 : rim },
+          footed && styles.open,
           // Hair that runs off the side comes round to meet the corner of the frame.
           { borderTopLeftRadius: pop + FRAME_RADIUS, borderTopRightRadius: pop + FRAME_RADIUS },
         ]}
@@ -439,7 +444,6 @@ export const FacingPair = memo(function FacingPair({
           {figure('b')}
           {figure('a')}
           {line}
-          {shade}
         </View>
       </View>
     </View>
@@ -455,6 +459,10 @@ const DRAWN = {
   animationFillMode: 'both',
 } as object;
 
+/** How thick the frame is: finer than the edge between them. */
+export const rimOf = (seat: Box | null): number =>
+  Math.max(3, Math.round((seat ? tipOf(seat).white : 8) * 0.6));
+
 export const FRAME_RADIUS = 24;
 const styles = StyleSheet.create({
   painting: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
@@ -462,6 +470,8 @@ const styles = StyleSheet.create({
   half: { position: 'absolute', bottom: 0, overflow: 'hidden' },
   loose: { overflow: 'visible' },
   framed: { borderRadius: FRAME_RADIUS },
+  open: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  openRim: { borderBottomWidth: 0 },
   rim: {
     ...StyleSheet.absoluteFill,
     borderRadius: FRAME_RADIUS,
@@ -484,5 +494,4 @@ const styles = StyleSheet.create({
     borderRightColor: SURFACE.ink,
   },
   melt: { position: 'absolute', left: 0, right: 0, top: 0, height: '18%' },
-  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '44%' },
 });

@@ -65,12 +65,19 @@ const CUTOUTS = cutouts as unknown as Record<string, Cutout | undefined>;
 const CHIN = 1.15;
 /** And from the eyes up to the top of the forehead. */
 const BROW = 0.7;
+/** A chin is beside the VS, not behind it, so in a frame it can come down this much past the top. */
+const BESIDE = 0.08;
 /** The most one of them is moved off the other's eye line to come out over the top. */
 const NUDGE = 0.08;
 /** Where the eyes want to be, so that two people look at each other. */
 const EYE_LINE = 0.4;
 /** The most a painting is enlarged to match the other one's head. */
 const MOST = 1.7;
+
+/** A figure that starts this near the edge of its painting runs off it. */
+const CUT_OFF = 0.02;
+/** What paintingSpan has to spare. */
+const SLACK = 6;
 
 /** Where a painting goes in its space, less what is trimmed off it. */
 export interface Frame {
@@ -127,7 +134,7 @@ export function framePair(
     const fits =
       pop > 0
         ? cut
-          ? (pop + height * clear) / (eyes - cut[1] + size * CHIN)
+          ? (pop + height * Math.min(1, clear + BESIDE)) / (eyes - cut[1] + size * CHIN)
           : least
         : (height * clear) / (size * (BROW + CHIN));
     return { nose, eyes, size, shape, trim, ground, leftward, back, least, covers, fits, cut };
@@ -149,6 +156,22 @@ export function framePair(
   low.push(...crowns.map((c) => c - pop));
   const want = Math.min(height * EYE_LINE, height * clear - head * 0.85, out);
   const level = Math.min(Math.min(...high), Math.max(Math.max(...low), want));
+  // Most of them were painted with the back of the head cut off. Smaller than their
+  // space, that would show as a straight line through the hair, so both stand back
+  // until it is on the outside edge. Not so far that a nose sees its own reflection.
+  const aside = Math.max(
+    0,
+    ...sized.map((k, i) => {
+      if (!k?.cut || k.cut[0] > CUT_OFF) return 0;
+      const across = k.shape * k.tall;
+      const reach = width / 2 + lean / 2 + (i === 0 ? shift : -shift);
+      return reach + SLACK - (k.back + (k.nose - k.trim.x) * across);
+    }),
+  );
+  const most = Math.min(
+    ...sized.map((k) => (k ? (1 - k.nose - k.trim.x) * k.shape * k.tall * 1.9 - k.back : Infinity)),
+  );
+  const stand = Math.max(0, Math.min(aside, most));
   const [a, b] = sized.map((k, i) => {
     if (!k) return null;
     // Somebody with little above the eyes would only just not reach the top: up a bit.
@@ -159,7 +182,7 @@ export function framePair(
     const at = pop > 0 ? level - short + tall : level;
     const eyes = Math.min(high[i], Math.max(low[i], at));
     const across = k.shape * k.tall;
-    const inset = k.back - (1 - k.nose) * across;
+    const inset = k.back + stand - (1 - k.nose) * across;
     const top = eyes - k.eyes * k.tall;
     const [x, y, w, h] = k.cut ?? [];
     return {
@@ -182,6 +205,31 @@ export function framePair(
     };
   });
   return [a, b];
+}
+
+/**
+ * How much of the outside of the picture is left bare behind a head that was painted
+ * with the back of it cut off, which shows as a straight line down through the hair.
+ */
+export function cutShowing(
+  ids: readonly [string, string],
+  width: number,
+  height: number,
+  seat: Box,
+  pop: number,
+): number {
+  const shift = seamShift(width, height, seat);
+  const frames = framePair(ids, width, height, shift, tipOf(seat).y / height, pop);
+  return Math.max(
+    0,
+    ...frames.map((f, i) => {
+      const cut = CUTOUTS[ids[i]];
+      if (!f || !cut) return 0;
+      const from = (f.leftward ? 1000 - cut[0] - cut[2] : cut[0]) / 1000;
+      const reach = (width + leanOf(width, height)) / 2 + (i === 0 ? shift : -shift);
+      return from > CUT_OFF ? 0 : reach - f.inset - f.width;
+    }),
+  );
 }
 
 /** A few widths the image host can keep, rather than one for every screen. */

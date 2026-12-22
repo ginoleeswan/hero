@@ -1,6 +1,7 @@
 // The daily debate, worked out: who each number favours, and what to say back to
 // somebody who has just picked a side.
 import { PLAIN_TINT, SQUADS, TESTS, type Fighter, type Test } from '../clash/clash';
+import { PUSH } from './debateLayout';
 import { figureOf } from '../game/figures';
 import type { CrowdSplit, MatchupSide } from '../home/matchupVote';
 import type { MatchupHero } from '../matchup';
@@ -82,23 +83,45 @@ export function onPaper(names: Record<MatchupSide, string>, rounds: Round[]): st
   return `${names[a > b ? 'a' : 'b']} takes ${Math.max(a, b)} of ${rounds.length} on paper.`;
 }
 
-/** What the page says once a side has been picked. */
+/** Whoever takes more of them, or null when they are level. */
+export function leader(rounds: Round[]): MatchupSide | null {
+  const [a, b] = [winsFor(rounds, 'a'), winsFor(rounds, 'b')];
+  return a > b ? 'a' : b > a ? 'b' : null;
+}
+
+/** How much of the picture the left one has, this many rounds in. */
+export function shareAfter(rounds: Round[], played: number): number {
+  if (rounds.length === 0) return 0.5;
+  const so = rounds.slice(0, played);
+  const lead = winsFor(so, 'a') - winsFor(so, 'b');
+  return 0.5 + (Math.max(-3, Math.min(3, lead)) / 3) * PUSH;
+}
+
+/** Who won, and how that leaves whoever picked. */
 export function debateWords(
   picked: MatchupSide,
   names: Record<MatchupSide, string>,
   rounds: Round[],
   crowd: CrowdSplit,
 ): { title: string; line: string } {
-  const [a, b] = [winsFor(rounds, 'a'), winsFor(rounds, 'b')];
-  const ahead = a > b ? 'a' : b > a ? 'b' : null;
-  const line = onPaper(names, rounds);
-  if (crowd.usingVotes) {
-    const pct = picked === 'a' ? crowd.pctA : crowd.pctB;
-    return { title: `${pct >= 50 ? '' : 'Only '}${pct}% are with you`, line };
+  const ahead = leader(rounds);
+  const share = crowd.usingVotes
+    ? `with ${picked === 'a' ? crowd.pctA : crowd.pctB}% of the crowd`
+    : '';
+  const backed = `You backed ${names[picked]}${share ? `, ${share}` : ''}.`;
+  if (rounds.length === 0) return { title: `You’re with ${names[picked]}`, line: share && backed };
+  if (!ahead) {
+    return {
+      title: `${names[picked]}, on your vote`,
+      line: share
+        ? `Dead level, and you’re ${share}.`
+        : 'The numbers can’t split them, so you did.',
+    };
   }
-  if (rounds.length === 0) return { title: `You’re with ${names[picked]}`, line };
-  if (!ahead) return { title: 'Too close to call', line };
-  return { title: ahead === picked ? 'The numbers agree' : 'You like an underdog', line };
+  return {
+    title: `${names[ahead]} wins`,
+    line: ahead === picked ? `You called it${share ? `, ${share}` : ''}.` : backed,
+  };
 }
 
 /** Everybody who can be dealt: the squads' fighters, once each. */

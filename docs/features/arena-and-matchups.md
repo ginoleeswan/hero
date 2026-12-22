@@ -210,7 +210,7 @@ that name, and the files would never have been committed.
 
 `/compare/[hero]/[opponent]` is any two people, settled. Both platforms are
 `useFight` (`src/hooks/useFight.ts`) drawn by the same three parts: `FightStage`
-(the Arena's debate stage, below), `OnPaper` (all six numbers, with each
+(the Arena's debate stage, below), `OnPaper` (the fight round by round, with each
 fighter's page and a way to swap them) and `TakesSection`.
 
 - **You vote here.** The page used to be a read-only result, so somebody who
@@ -248,24 +248,36 @@ is over 50 hours old, or more than 40 are asked for.
 ### The debate stage
 
 `FightStage` (`src/components/debate/FightStage.tsx`) is one component for web
-and native, on the Arena (through `DebateStage`) and on every fight page. Two paintings meet nose to nose under one question. Tapping one
-votes, through `useMatchupVote`; then each of the six tests, waiting in a row
-until now, goes over to whoever wins it.
+and native, on the Arena (through `DebateStage`) and on every fight page. Two
+paintings meet nose to nose under one question, over a bar with a name on each side
+of the same slanted edge. The names are the buttons.
+
+Picking votes, through `useMatchupVote`, and starts the fight. The six tests come up to
+the edge one at a time, with what each of them scored on either side of it. Whoever wins
+the round gets its sticker, and the edge is pushed towards the other (`shareAfter`).
+After the last one whoever took the most takes the picture. It lasts about four seconds,
+and a tap anywhere on the picture goes straight to the result.
 
 - **Where everything goes** is `debateLayout` (`src/lib/debate/debateLayout.ts`),
   plain arithmetic tested on ten screen sizes: nothing overlaps, the pair is
   equally far from the centre line on one floor, and the stage is the same
   height whoever is on it. `DebateWaiting` uses the same numbers, so nothing
   moves when the debate arrives.
-- **What it says afterwards** is `debateWords` (`src/lib/debate/debate.ts`): the
-  crowd's share once there is a crowd (`CROWD_FLOOR`, below), and until then
-  whether the numbers agree with you.
+- **What it says afterwards** is `debateWords` (`src/lib/debate/debate.ts`): who won,
+  whether you called it, and the crowd's share once there is a crowd (`CROWD_FLOOR`,
+  below). A dead heat goes to whoever you picked, and says so. The score under it is
+  still level, and so are the poster and the write-up.
+- **The numbers stay hidden until the fight is over** (`open` in `useFight`), because a
+  phone shows the top of `OnPaper` under the stage.
 - **Coming back** after voting shows the result as it is, without acting it out.
 - **`useStageArea`** gives it the window's size and ignores a phone browser's
   toolbars, which would otherwise resize the stage as you scroll.
 - **On a phone the picture runs to the edges and fades out at the top.** On
   anything wider it has a solid white frame and both heads come out over the top
   of it (`pop` in the layout).
+- **The framed picture is as wide as the pair allows.** Four in five portraits were
+  painted with the back of the head cut off. `cutShowing` measures how much of that would
+  show, and the layout narrows the frame until none does. Give `debateLayout` the `ids`.
 
 ### Faces, and the VS between them
 
