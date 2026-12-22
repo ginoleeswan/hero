@@ -94,13 +94,8 @@ function EventTile({
       <Text style={s.tileName} numberOfLines={1}>
         {e.headline}
       </Text>
-      {/* Two lines. "10 editions · 2015–2025 · best 3.4×" does not fit one line
-          in a 171pt tile, and clamping it to one truncated the multiple mid-digit
-          ("best 3…") on every tile in the phone grid. */}
       <Text style={s.tileMeta} numberOfLines={2}>
-        {[span, e.bestSpike && e.bestSpike > 1 ? `best ${e.bestSpike}×` : null]
-          .filter(Boolean)
-          .join('  ·  ')}
+        {span}
       </Text>
     </Pressable>
   );
@@ -195,7 +190,9 @@ export function EventIndexList({
           ]}
         >
           <Text style={s.eyebrow}>The record</Text>
-          <Text style={s.title}>Events we caught</Text>
+          <Text role="heading" aria-level={1} style={s.title}>
+            Events we caught
+          </Text>
           {/* The page's own scale, stated. It holds 128 editions going back to
               2018 and used to open by describing its method instead — a reader
               cannot tell a rich archive from an empty one without being told

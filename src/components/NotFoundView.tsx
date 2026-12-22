@@ -84,7 +84,9 @@ function WantedPoster({
           <Text style={[styles.stampText, { color: stampColor }]}>{stamp}</Text>
         </View>
         <Halftone icon={icon} />
-        <Text style={styles.posterHeadline}>{headline}</Text>
+        <Text role="heading" aria-level={1} style={styles.posterHeadline}>
+          {headline}
+        </Text>
         <Text style={styles.posterSubline}>{subline}</Text>
       </View>
     </View>

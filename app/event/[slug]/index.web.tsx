@@ -23,6 +23,7 @@ import { EventHub } from '../../../src/components/event/EventHub';
 import { useEventHub } from '../../../src/hooks/useEventEditions';
 import { EventHubSkeleton } from '../../../src/components/skeletons/EventSkeleton';
 import { PageEndCap } from '../../../src/components/web/PageEndCap';
+import { SeoHead } from '../../../src/components/web/SeoHead';
 
 export default function EventPageWeb() {
   const router = useRouter();
@@ -36,6 +37,16 @@ export default function EventPageWeb() {
 
   return (
     <View style={s.screen as object}>
+      <SeoHead
+        title={`${hub?.headline ?? 'Event'} | Mythique`}
+        description={
+          hub
+            ? `Every year of ${hub.headline}, and what was announced there.`
+            : 'Events on Mythique.'
+        }
+        path={`/event/${slug}`}
+      />
+
       <View style={s.column as object}>
         {loading && !hub && <EventHubSkeleton />}
         {notFound && <Text style={s.muted as object}>No page for this event yet.</Text>}

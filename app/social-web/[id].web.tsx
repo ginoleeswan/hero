@@ -24,6 +24,7 @@ import { deriveCharacterTheme } from '../../src/lib/accent';
 import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { UniverseTrail, type TrailStop } from '../../src/components/character/UniverseTrail';
 import { ShareUniverseButton } from '../../src/components/character/ShareUniverseButton';
+import { SeoHead } from '../../src/components/web/SeoHead';
 
 // Lazy, through `three/scenes`: the scene is three.js (800 KB). Statically
 // imported, three.js rode in the web bundle's shared chunk and every page
@@ -145,6 +146,17 @@ export default function SocialWebExplorer() {
 
   return (
     <View style={styles.screen}>
+      <SeoHead
+        title={
+          subjectNode
+            ? `Who ${subjectNode.name} knows | Mythique`
+            : 'Friends and enemies | Mythique'
+        }
+        description="Everybody they know, fight and love, on one map."
+        path={`/social-web/${id}`}
+        noindex
+      />
+
       {/* Accent bloom from centre. Deliberately faint and tight: at 4d across
           60% of the screen it summed with the per-head haloes into the formless
           cloud that made the middle of the scene unreadable. It's a floor for

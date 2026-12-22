@@ -38,7 +38,7 @@ export function StageHeader({
   return (
     <View style={[styles.band, paddingTop !== undefined && { paddingTop }]}>
       <View style={[styles.inner, { maxWidth }]}>
-        <View style={styles.titleRow}>
+        <View style={[styles.titleRow, onBack && styles.titleRowBack]}>
           {onBack ? (
             <Pressable
               onPress={onBack}
@@ -53,7 +53,9 @@ export function StageHeader({
             </Pressable>
           ) : null}
           <View style={styles.titleCol}>
-            <Text style={styles.title}>{title}</Text>
+            <Text role="heading" aria-level={1} style={styles.title}>
+              {title}
+            </Text>
             {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
           </View>
         </View>
@@ -87,8 +89,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginLeft: -8,
   },
+  // The arrow's own space is what lines up with the text below, not its edge.
+  titleRowBack: { marginLeft: -8 },
   backBtn: {
     width: 40,
     height: 40,

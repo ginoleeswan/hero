@@ -40,6 +40,7 @@ import { TITLE_STAGE } from '../../src/constants/titleGeometry';
 import { nativeShare, shareLink, titleShareLine } from '../../src/lib/share';
 import { READING_MAX_WIDTH } from '../../src/components/ui/PageColumn';
 import { TmdbCreditLine } from '../../src/components/legal/Attribution';
+import { PageHead } from '../../src/components/web/PageHead';
 
 function fmtMoney(n: number | null | undefined): string | null {
   if (!n || n <= 0) return null;
@@ -147,6 +148,9 @@ export default function TitleScreen() {
   }
 
   const watch = extractProviders(film.watchProviders);
+  const kind = film.mediaType === 'game' ? 'game' : film.mediaType === 'tv' ? 'series' : 'film';
+  // Games are not on TMDB.
+  const onTmdb = film.mediaType !== 'game';
   const tmdbUrl = `https://www.themoviedb.org/${film.mediaType === 'tv' ? 'tv' : 'movie'}/${film.externalId}`;
 
   // ── Dossier cards (web) — match the character page's white-card design system ──
@@ -185,7 +189,7 @@ export default function TitleScreen() {
   const heroesCard =
     heroes && heroes.length > 0 ? (
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Characters in this Film</Text>
+        <Text style={styles.cardTitle}>{`Characters in this ${kind}`}</Text>
         <View style={styles.cardDivider} />
         <HeroesInFilmRail heroes={heroes} inCard />
       </View>
@@ -301,7 +305,7 @@ export default function TitleScreen() {
     </View>
   );
 
-  const tmdbLink = (
+  const tmdbLink = !onTmdb ? null : (
     <TouchableOpacity
       style={styles.tmdbLink}
       onPress={() =>
@@ -323,6 +327,12 @@ export default function TitleScreen() {
     return (
       <View style={styles.webPage}>
         <Stack.Screen options={{ headerShown: false }} />
+        <PageHead
+          title={`${film.title} | Mythique`}
+          description={`Everybody in ${film.title}, who plays them, and where to find it.`}
+          path={`/title/${id}`}
+        />
+
         <FilmBackdropHeader
           film={film}
           onBack={() => (router.canGoBack() ? router.back() : router.replace('/explore'))}
@@ -481,20 +491,22 @@ export default function TitleScreen() {
                 <SocialLinks externalIds={extras.externalIds} />
               </View>
             ) : null}
-            <View style={styles.section}>
-              <TouchableOpacity
-                style={styles.linkBtn}
-                onPress={() =>
-                  Platform.OS === 'web'
-                    ? window.open(tmdbUrl, '_blank', 'noopener')
-                    : Linking.openURL(tmdbUrl)
-                }
-                activeOpacity={0.8}
-              >
-                <Ionicons name="open-outline" size={14} color="#fff" />
-                <Text style={styles.linkBtnText}>View on TMDB</Text>
-              </TouchableOpacity>
-            </View>
+            {onTmdb ? (
+              <View style={styles.section}>
+                <TouchableOpacity
+                  style={styles.linkBtn}
+                  onPress={() =>
+                    Platform.OS === 'web'
+                      ? window.open(tmdbUrl, '_blank', 'noopener')
+                      : Linking.openURL(tmdbUrl)
+                  }
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="open-outline" size={14} color="#fff" />
+                  <Text style={styles.linkBtnText}>View on TMDB</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
             {/* The credit belongs where the data is, not only in settings. */}
             <TmdbCreditLine />
           </>

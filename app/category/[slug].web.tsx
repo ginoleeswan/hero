@@ -58,6 +58,7 @@ import { HeroPeek, type PeekHero } from '../../src/components/compare/HeroPeek';
 import { BrowseBanner } from '../../src/components/web/category/BrowseBanner';
 import { pressTransform } from '../../src/components/web/pressStyles';
 import { useHeroMorph } from '../../src/hooks/useHeroMorph';
+import { cardNameSize } from '../../src/lib/game/fit';
 
 // Publishers (marvel/dc/image/dark-horse) are NOT here — they're universes now,
 // served by /universe/[slug] (this same screen, resolved via the registry).
@@ -185,7 +186,10 @@ const HeroCard = memo(function HeroCard({
           </View>
           <View style={card.overlay as object} />
           <View style={card.bottom}>
-            <Text style={card.name as object} numberOfLines={2}>
+            <Text
+              style={[card.name as object, { fontSize: cardNameSize(hero.name) }]}
+              numberOfLines={2}
+            >
               {hero.name}
             </Text>
           </View>
@@ -641,6 +645,8 @@ export default function WebCategoryScreen() {
               <View style={styles.identityRow}>
                 <View style={styles.accentBar} />
                 <Text
+                  role="heading"
+                  aria-level={1}
                   style={[styles.title, isDesktop && (styles.titleDesktop as object)] as object}
                   numberOfLines={1}
                 >

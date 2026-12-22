@@ -125,24 +125,29 @@ export interface RivalryRow {
   cross_universe: boolean;
 }
 
-/** Flat RPC rows → Rivalry pairs. Shared with the explore-bundle path. */
+/**
+ * Flat RPC rows → Rivalry pairs. Shared with the explore-bundle path. Two people from
+ * different universes have never met, so they are a dream match and not a rivalry.
+ */
 export function mapRivalryRows(rows: RivalryRow[]): Rivalry[] {
-  return rows.map((r) => ({
-    a: { id: r.a_id, name: r.a_name, image_url: r.a_image_url, portrait_url: r.a_portrait_url },
-    b: { id: r.b_id, name: r.b_name, image_url: r.b_image_url, portrait_url: r.b_portrait_url },
-    crossUniverse: r.cross_universe,
-  }));
+  return rows
+    .filter((r) => !r.cross_universe)
+    .map((r) => ({
+      a: { id: r.a_id, name: r.a_name, image_url: r.a_image_url, portrait_url: r.a_portrait_url },
+      b: { id: r.b_id, name: r.b_name, image_url: r.b_image_url, portrait_url: r.b_portrait_url },
+      crossUniverse: r.cross_universe,
+    }));
 }
 
 /** Iconic rivalries (curated marquee matchups), ranked by combined popularity —
  *  the explore "Greatest Rivalries" carousel + the rivalries page. */
 export async function getTopRivalries(limit = 12): Promise<Rivalry[]> {
-  const { data, error } = await supabase.rpc('get_top_rivalries', { p_limit: limit });
+  const { data, error } = await supabase.rpc('get_top_rivalries', { p_limit: limit * 2 });
   if (error) {
     console.warn('[getTopRivalries] error:', error.message);
     return [];
   }
-  return mapRivalryRows((data ?? []) as RivalryRow[]);
+  return mapRivalryRows((data ?? []) as RivalryRow[]).slice(0, limit);
 }
 
 export async function getHeroesByNames(names: string[]): Promise<RelatedHeroCard[]> {

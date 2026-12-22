@@ -17,6 +17,7 @@ import { useScreenChrome } from '../../src/hooks/useScreenChrome';
 import { PageEndCap } from '../../src/components/web/PageEndCap';
 import { BiographyContents } from '../../src/components/biography/BiographyContents';
 import { useDocumentReadingPosition } from '../../src/hooks/useDocumentReadingPosition.web';
+import { SeoHead } from '../../src/components/web/SeoHead';
 
 const HTML_STYLES = `
   body {
@@ -302,7 +303,7 @@ export default function WebBiographyScreen() {
 
   // HTML cleanup, table flattening, heading extraction and link resolution all
   // live in the shared hook, so this view and its native twin can't drift.
-  const { hero, processedHtml, toc, hasBiography, failed, retry } = useBiography(id);
+  const { hero, processedHtml, toc, hasBiography, ready, failed, retry } = useBiography(id);
   const webHtml = useMemo(() => lazyBiographyImages(processedHtml), [processedHtml]);
 
   // Mobile gets the docked reading pill; desktop already has the sticky rail
@@ -354,7 +355,7 @@ export default function WebBiographyScreen() {
         <Text style={styles.retryText as object}>Try again</Text>
       </Pressable>
     </View>
-  ) : hero ? (
+  ) : ready ? (
     hasBiography ? (
       <>
         <style>{HTML_STYLES}</style>
@@ -369,6 +370,16 @@ export default function WebBiographyScreen() {
 
   return (
     <View style={[styles.scroll, !isDesktop && (styles.scrollDarkMobile as object)] as object}>
+      <SeoHead
+        title={`${hero?.name ?? 'Biography'}${hero ? ': the full biography' : ''} | Mythique`}
+        description={
+          hero
+            ? `The full history of ${hero.name}, from the first appearance on.`
+            : 'Character biographies on Mythique.'
+        }
+        path={`/biography/${id}`}
+      />
+
       {/* Cinematic identity header — echoes the character page stage */}
       <View style={styles.identityHeader}>
         {/* Ambient blurred portrait backdrop for depth */}
@@ -398,6 +409,8 @@ export default function WebBiographyScreen() {
             <View style={styles.heroTitleBlock}>
               <Text style={styles.eyebrow}>Biography</Text>
               <Text
+                role="heading"
+                aria-level={1}
                 style={[
                   styles.heroName,
                   { fontSize: isDesktop ? 46 : 32, lineHeight: isDesktop ? 50 : 36 },
@@ -411,7 +424,10 @@ export default function WebBiographyScreen() {
                 </Text>
               ) : null}
             </View>
-          ) : null}
+          ) : (
+            // As tall as what is coming, so nothing under it moves.
+            <View style={{ height: isDesktop ? 116 : 102 }} />
+          )}
         </View>
 
         {/* Soft orange glow at the bottom edge */}

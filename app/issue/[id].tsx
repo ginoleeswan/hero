@@ -29,6 +29,7 @@ import { FadeOutSkeleton } from '../../src/components/ui/FadeOutSkeleton';
 import { useSkeletonTransition } from '../../src/hooks/useSkeletonTransition';
 import { PageEndCap } from '../../src/components/web/PageEndCap';
 import { READING_MAX_WIDTH } from '../../src/components/ui/PageColumn';
+import { PageHead } from '../../src/components/web/PageHead';
 
 // Wide editorial layout constants — the cover straddles the dark→paper seam.
 const MAXW = 1100;
@@ -90,7 +91,12 @@ function Masthead({
       {isNewThisWeek(issue.storeDate) ? (
         <Text style={[ms.kicker, { color: accent }]}>New this week</Text>
       ) : null}
-      <Text style={[ms.title, centered ? ms.titleNarrow : ms.titleWide]} numberOfLines={3}>
+      <Text
+        role="heading"
+        aria-level={1}
+        style={[ms.title, centered ? ms.titleNarrow : ms.titleWide]}
+        numberOfLines={3}
+      >
         {issue.volumeName ?? 'Untitled'}
         {issue.issueNumber ? (
           <Text style={[ms.issueNo, { color: accent }]}>{`  #${issue.issueNumber}`}</Text>
@@ -597,6 +603,12 @@ export default function IssueScreen() {
     return (
       <View style={styles.webPage}>
         <Stack.Screen options={{ headerShown: false }} />
+        <PageHead
+          title={`${issue.volumeName ?? 'Comic'}${issue.issueNumber ? ` #${issue.issueNumber}` : ''} | Mythique`}
+          description={`Who is in ${issue.volumeName ?? 'this comic'}${issue.issueNumber ? ` #${issue.issueNumber}` : ''}, who made it, and what happens.`}
+          path={`/issue/${id}`}
+        />
+
         {narrowBody}
         {/* Close the page onto the ink floor; the "more" band is already ink,
             so skip the beige sheet foot when it's present. */}

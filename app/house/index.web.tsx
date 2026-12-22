@@ -10,6 +10,7 @@ import { PageEndCap } from '../../src/components/web/PageEndCap';
 import { StageHeader } from '../../src/components/StageHeader';
 import { HouseGrid } from '../../src/components/family/HouseIndex';
 import { useHouseList } from '../../src/hooks/useHouseList';
+import { SeoHead } from '../../src/components/web/SeoHead';
 
 export default function HouseIndexPage() {
   useScreenChrome({ top: SURFACE.ink, canvas: SURFACE.ink });
@@ -17,13 +18,19 @@ export default function HouseIndexPage() {
 
   return (
     <View style={styles.root}>
+      <SeoHead
+        title="Houses and family trees | Mythique"
+        description="The great families of fiction, and how everybody in them is related."
+        path="/house"
+      />
+
       <Stack.Screen options={{ title: 'Houses — family trees' }} />
       <StageHeader
         title="The houses"
-        subtitle={houses.length > 0 ? `${houses.length} dynasties charted` : undefined}
+        subtitle={houses.length > 0 ? `${houses.length} dynasties charted` : ' '}
         maxWidth={1080}
       />
-      <View style={styles.body}>
+      <View style={[styles.body, isLoading && styles.coming]}>
         <Text style={styles.intro}>
           A house is a family tree with a front door. Open one to walk the lineage, or to ask how
           any two of its members are related.
@@ -49,6 +56,8 @@ const styles = StyleSheet.create({
     paddingBottom: 56,
     gap: 22,
   },
+  // A whole screen, so that what is under it is not seen moving down.
+  coming: { minHeight: '100vh' } as object,
   intro: {
     fontFamily: 'FlameSans-Regular',
     fontSize: 15,

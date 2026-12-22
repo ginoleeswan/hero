@@ -162,7 +162,12 @@ export function FilmBackdropHeader({
 
         <View style={styles.meta}>
           <Text style={styles.kicker}>{kicker}</Text>
-          <Text style={[styles.title, wide && styles.titleWide]} numberOfLines={3}>
+          <Text
+            role="heading"
+            aria-level={1}
+            style={[styles.title, wide && styles.titleWide]}
+            numberOfLines={3}
+          >
             {film.title}
           </Text>
 

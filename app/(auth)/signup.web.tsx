@@ -19,11 +19,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { SocialDivider } from '../../src/components/ui/SocialDivider';
 import { GoogleSignInButton } from '../../src/components/ui/GoogleSignInButton';
 import { AppleSignInButton } from '../../src/components/ui/AppleSignInButton';
+import { SeoHead } from '../../src/components/web/SeoHead';
+import { PageHeading } from '../../src/components/web/PageHeading';
 
 const LOGIN_HERO = require('../../assets/images/login-hero.webp');
 const HERO_ASPECT = LOGIN_HERO.width / LOGIN_HERO.height;
 
 export default function WebSignupScreen() {
+  const pageHead = (
+    <>
+      <SeoHead
+        title="Create an account | Mythique"
+        description="Save your favourite characters, call fights and collect stickers."
+        path="/signup"
+      />
+      <PageHeading>Create an account</PageHeading>
+    </>
+  );
   const { signUp, signInWithGoogle, signInWithApple } = useAuth();
   const router = useRouter();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string | string[] }>();
@@ -218,6 +230,8 @@ export default function WebSignupScreen() {
   if (!isDesktop) {
     return (
       <View style={styles.mobileRoot}>
+        {pageHead}
+
         {/* Hero illustration — navy top region with headroom above the head. */}
         <View style={styles.mobileIllustrationWrap}>
           <Image
@@ -247,6 +261,8 @@ export default function WebSignupScreen() {
   // ── Desktop layout: split panel ────────────────────────────────────────
   return (
     <View style={styles.desktopRoot}>
+      {pageHead}
+
       {/* Left brand panel */}
       <View style={styles.brand}>
         <View style={styles.brandDots as object} pointerEvents="none" />

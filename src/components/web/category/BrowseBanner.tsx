@@ -7,6 +7,7 @@ import { withCloudinaryTransform, withComicVineScale } from '../../../constants/
 import { BrandLogoView } from '../../PublisherBadge';
 import type { BrandLogo } from '../../../constants/publishers';
 import { TOPBAR_HEIGHT } from '../TopBar';
+import { PageHeading } from '../PageHeading';
 
 const BEIGE = COLORS.beige;
 const TITLE_SHADOW = '0 2px 18px rgba(0,0,0,0.5)';
@@ -74,7 +75,7 @@ export function BrowseBanner({
   const stat =
     total > 0
       ? `${total.toLocaleString()} ${total === 1 ? unitLabel : `${unitLabel}S`}${
-          leadName ? `  ·  LED BY ${leadName.toUpperCase()}` : ''
+          leadName ? `  ·  FEATURING ${leadName.toUpperCase()}` : ''
         }`
       : '';
 
@@ -301,6 +302,7 @@ export function BrowseBanner({
             seamlessly into the gallery floor with no edge. */}
         <View style={styles.bottomFade as object} pointerEvents="none" />
         <View style={styles.content}>
+          <PageHeading>{title}</PageHeading>
           {/* Slot reserves the headline's space; invisible when it detaches.
               alignSelf stretch: content aligns its children flex-start, and a
               line-clamped (-webkit-line-clamp) title reports min-content there,

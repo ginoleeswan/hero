@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { supabase } from '../supabase';
 import { captureException } from '../sentry';
+import { isLocal } from '../visitorContext';
 
 // Self-hosted client error collection (web only). Fed by the web ErrorBoundary
 // and global window error / unhandledrejection handlers. Fire-and-forget so
@@ -36,7 +37,7 @@ export function recordClientError(
   opts?: { stack?: string | null; source?: string | null },
 ): void {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-  if (!message) return;
+  if (!message || isLocal()) return;
 
   const msg = String(message).slice(0, MAX_MESSAGE);
   const signature = `${kind}|${msg}`;

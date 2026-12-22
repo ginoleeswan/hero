@@ -130,7 +130,9 @@ export function EventHub({
               <brand.mark {...markFit} color={accent} fill={accent} />
             </View>
           ) : (
-            <Text style={[s.title, { color: accent }]}>{hub.headline}</Text>
+            <Text role="heading" aria-level={1} style={[s.title, { color: accent }]}>
+              {hub.headline}
+            </Text>
           )}
 
           {/* Live gets the current window and a route into the running edition.

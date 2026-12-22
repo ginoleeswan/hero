@@ -9,6 +9,7 @@ import { EventIndexList } from '../../src/components/event/EventIndexList';
 import { EventIndexSkeleton } from '../../src/components/skeletons/EventSkeleton';
 import { PageEndCap } from '../../src/components/web/PageEndCap';
 import { useEventIndex } from '../../src/hooks/useEventDossier';
+import { SeoHead } from '../../src/components/web/SeoHead';
 
 export default function EventIndexPageWeb() {
   const router = useRouter();
@@ -18,6 +19,12 @@ export default function EventIndexPageWeb() {
 
   return (
     <View style={s.screen as object}>
+      <SeoHead
+        title="Events | Mythique"
+        description="Every comic convention and showcase that moved the fandom, year by year."
+        path="/event"
+      />
+
       {/* The web masthead is fixed, so a page starting at 0 renders underneath it. */}
       <View style={s.column as object}>
         {/* A skeleton, not the word "Loading". Every native event route has had
