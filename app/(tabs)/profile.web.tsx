@@ -7,6 +7,7 @@ import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { COLORS, SURFACE } from '../../src/constants/colors';
 import { useProfilePage } from '../../src/hooks/useProfilePage';
 import { useScreenChrome } from '../../src/hooks/useScreenChrome';
+import { SeoHead } from '../../src/components/web/SeoHead';
 
 export default function WebProfileScreen() {
   // Ink above and below: the cover starts at the very top of the phone.
@@ -39,6 +40,13 @@ export default function WebProfileScreen() {
 
   return (
     <View style={styles.root}>
+      <SeoHead
+        title="Your profile | Mythique"
+        description="Your characters, your fights, your stickers and your badges."
+        path="/profile"
+        noindex
+      />
+
       <ProfilePage page={page} top={TOPBAR_HEIGHT} scroll={scroll} />
       <PageEndCap />
       <ProfileToast page={page} />

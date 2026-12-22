@@ -27,11 +27,11 @@ button misbehaves, start at system 1. They share brand tokens
 
 ## In-app share images
 
-| Artefact | Hook / lib | Card component |
-| --- | --- | --- |
-| VS poster (matchup) | `src/hooks/useMatchupShareImage.tsx` → `src/lib/shareMatchupImage[.web].ts` | `src/components/compare/ShareableMatchupCard.tsx` |
-| "My Universe" poster (profile) | `src/hooks/useUniverseShareImage.tsx` → `src/lib/shareUniverseImage[.web].ts` | `src/components/profile/ShareableUniverseCard.tsx` |
-| Daily-game emoji grid | `buildShareGrid` in `src/lib/game/shareGrid.ts`, wired by `src/hooks/useDailyPacket.ts` | (text only — Wordle-style spoiler-free row) |
+| Artefact                       | Hook / lib                                                                              | Card component                                     |
+| ------------------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| VS poster (matchup)            | `src/hooks/useMatchupShareImage.tsx` → `src/lib/shareMatchupImage[.web].ts`             | `src/components/compare/ShareableMatchupCard.tsx`  |
+| "My Universe" poster (profile) | `src/hooks/useUniverseShareImage.tsx` → `src/lib/shareUniverseImage[.web].ts`           | `src/components/profile/ShareableUniverseCard.tsx` |
+| Daily-game emoji grid          | `buildShareGrid` in `src/lib/game/shareGrid.ts`, wired by `src/hooks/useDailyPacket.ts` | (text only — Wordle-style spoiler-free row)        |
 
 Two decisions worth keeping: the VS poster's split uses the **stat scorecard**
 (`winsA`/`winsB`), not the live crowd tally — a freshly shared matchup has ~1
@@ -66,20 +66,20 @@ search bots** (Googlebot, Bingbot, GPTBot, ClaudeBot, PerplexityBot…) on
 character/title/team/compare/category/universe/franchise routes go to
 `api/bot-page.ts`. Everyone else falls through to the SPA shell.
 
-| Function | Runtime | Does |
-| --- | --- | --- |
-| `api/share-meta.ts` | Node | Page-specific OG tags (character / universe / vs / debate / house / event / title, with live tally via `get_matchup_tally`); humans get a meta-refresh to the real page |
-| `api/bot-page.ts` | Node | Server-rendered HTML for AI/search bots (`api/_lib/botPage.ts`) |
-| `api/og/index.tsx` | **Edge** | 1200×630 `@vercel/og` card renderer: character, VS, universe poster, daily-debate, house, event, title, brand card; any failure redirects to static `public/og.png` |
-| `api/battle.ts` | Node | `/battle/:a/:b` — instant-paint ad-landing vote page (`api/_lib/battlePage.ts`): portraits, live tally via anon `get_matchup_tally_v2`, vote buttons, CTA into `/compare` with UTM tags passed through; any failure 302s to the compare page |
-| `api/health.ts` | Node | Zero-import liveness probe (asserted by `yarn smoke`) — see its header comment for why it exists |
+| Function            | Runtime  | Does                                                                                                                                                                                                                                         |
+| ------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/share-meta.ts` | Node     | Page-specific OG tags (character / universe / vs / debate / house / event / title, with live tally via `get_matchup_tally`); humans get a meta-refresh to the real page                                                                      |
+| `api/bot-page.ts`   | Node     | Server-rendered HTML for AI/search bots (`api/_lib/botPage.ts`)                                                                                                                                                                              |
+| `api/og/index.tsx`  | **Edge** | 1200×630 `@vercel/og` card renderer: character, VS, universe poster, daily-debate, house, event, title, brand card; any failure redirects to static `public/og.png`                                                                          |
+| `api/battle.ts`     | Node     | `/battle/:a/:b` — instant-paint ad-landing vote page (`api/_lib/battlePage.ts`): portraits, live tally via anon `get_matchup_tally_v2`, vote buttons, CTA into `/compare` with UTM tags passed through; any failure 302s to the compare page |
+| `api/health.ts`     | Node     | Zero-import liveness probe (asserted by `yarn smoke`) — see its header comment for why it exists                                                                                                                                             |
 
 **Not every bot gets a function.** In Nov 2026 a crawl burst (Nov 16–19, no
 matching bump in Vercel Analytics, so not people) used 8h 24m of Fluid Active
 CPU against the Hobby 4h limit, all of it `mythique`, and paused the whole team
 until Dec 20. Scrapers and training crawlers that send nothing back (Bytespider,
 Amazonbot, CCBot, Meta-ExternalAgent, PetalBot, Diffbot, SeznamBot, YouBot, and
-the AI training crawlers GPTBot, ClaudeBot and anthropic-ai; the AI *search* bots
+the AI training crawlers GPTBot, ClaudeBot and anthropic-ai; the AI _search_ bots
 OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User and Claude-User stay) are
 therefore **absent from the `vercel.json` bot-page regexes** — they fall through
 to the static SPA shell, which costs no function time — and are also
@@ -125,6 +125,10 @@ say `canonical: /`, which told search engines that `/search`, `/versus`,
 `/event/…` and `/house/…` were all duplicates of the homepage. Per-route
 canonicals come from `<SeoHead>`; a route without one is self-canonical by
 default.
+
+Every web page has a `<SeoHead>` and one main heading. A screen shared with the app uses
+`<PageHead>`, which is nothing on native, and a page that shows a logo instead of words
+uses `<PageHeading>`, which only screen readers and search engines get.
 
 **Hashed static files are `immutable`.** `/_expo/static/*` and `/assets/*`
 carry content hashes in their filenames, so `vercel.json` serves them with
@@ -243,16 +247,16 @@ ever rendered it was the admin health preview. Three page types (`/house`,
 `api/bot-page.ts` serves those routes but emits no `og:` tags, so it was never
 going to cover them.
 
-| Card | URL | Reached from |
-| --- | --- | --- |
-| character | `?hero=` | character page share |
-| vs | `?a=&b=` | arena share (text fallback), any `/compare` link |
-| debate | `?type=debate&a=&b=` | "Today's Battle" share → `/compare/a/b?debate=1` |
-| universe | `?type=universe&hero=` | `ShareUniverseButton` |
-| house | `?type=house&slug=` | house page header share |
-| event | `?type=event&slug=` | event dossier header share |
-| title | `?type=title&title=` | title page header share |
-| brand | no params | every fallback, and `public/og.png` |
+| Card      | URL                    | Reached from                                     |
+| --------- | ---------------------- | ------------------------------------------------ |
+| character | `?hero=`               | character page share                             |
+| vs        | `?a=&b=`               | arena share (text fallback), any `/compare` link |
+| debate    | `?type=debate&a=&b=`   | "Today's Battle" share → `/compare/a/b?debate=1` |
+| universe  | `?type=universe&hero=` | `ShareUniverseButton`                            |
+| house     | `?type=house&slug=`    | house page header share                          |
+| event     | `?type=event&slug=`    | event dossier header share                       |
+| title     | `?type=title&title=`   | title page header share                          |
+| brand     | no params              | every fallback, and `public/og.png`              |
 
 The debate rewrite is keyed on the `?debate=1` query and **must stay ordered
 before** the plain vs rule in `vercel.json` — first match wins, so reversing them

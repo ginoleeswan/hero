@@ -593,7 +593,9 @@ export function EventDossier({
                       />
                     </View>
                   ) : (
-                    <Text style={[s.title, { color: accent }]}>{event.headline}</Text>
+                    <Text role="heading" aria-level={1} style={[s.title, { color: accent }]}>
+                      {event.headline}
+                    </Text>
                   )}
                 </View>
                 {!!event.venueCity && event.venueLat !== null && event.venueLon !== null && (

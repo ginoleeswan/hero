@@ -221,6 +221,8 @@ export function useBiography(id: string | undefined) {
      *  document progressively instead of in one synchronous commit. */
     sections,
     hasBiography: !!processedHtml,
+    /** Both have been asked for. Until then nobody knows that there is no biography. */
+    ready: !!hero && htmlQuery.isFetched,
     /**
      * The hero row failed to load. Distinct from `!hasBiography`, which means
      * the hero loaded and simply has no written history — the screens must not

@@ -26,6 +26,7 @@ import { StageSwitch, type StageView } from '../../src/components/family/StageSw
 import { useHouse } from '../../src/hooks/useHouse';
 import { HouseSkeleton } from '../../src/components/skeletons/HouseSkeleton';
 import { HOUSE_BODY_WEB } from '../../src/constants/houseGeometry';
+import { SeoHead } from '../../src/components/web/SeoHead';
 
 /** Below this the rail can't hold a name and a tree at once — stack instead. */
 const TWO_COLUMN = 1000;
@@ -146,6 +147,11 @@ export default function HousePage() {
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ title: `${house.name} — family tree` }} />
+      <SeoHead
+        title={`${house.name} family tree | Mythique`}
+        description={`Everybody in ${house.name}, and how they are related.`}
+        path={`/house/${house.slug}`}
+      />
 
       <HouseBanner
         name={house.name}

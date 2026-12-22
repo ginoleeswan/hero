@@ -10,6 +10,7 @@ import { EventDossier } from '../../../src/components/event/EventDossier';
 import { useEventEdition } from '../../../src/hooks/useEventEditions';
 import { EventDossierSkeleton } from '../../../src/components/skeletons/EventSkeleton';
 import { PageEndCap } from '../../../src/components/web/PageEndCap';
+import { SeoHead } from '../../../src/components/web/SeoHead';
 
 export default function EventEditionPageWeb() {
   const router = useRouter();
@@ -23,6 +24,16 @@ export default function EventEditionPageWeb() {
 
   return (
     <View style={s.screen as object}>
+      <SeoHead
+        title={`${dossier ? `${dossier.event.headline} ${edition}` : 'Event'} | Mythique`}
+        description={
+          dossier
+            ? `What was announced at ${dossier.event.headline} ${edition}, and who everybody looked up.`
+            : 'Events on Mythique.'
+        }
+        path={`/event/${slug}/${edition}`}
+      />
+
       <View style={s.column as object}>
         {loading && <EventDossierSkeleton />}
         {notFound && (

@@ -1,5 +1,5 @@
 import { supabase } from '../supabase';
-import { getVisitorContext } from '../visitorContext';
+import { getVisitorContext, isSomebody } from '../visitorContext';
 
 // Self-hosted page-view collection (web only). Called from Analytics.web.tsx on
 // every navigation; fire-and-forget so it never blocks or surfaces errors.
@@ -78,7 +78,7 @@ export function getReferrerHost(): string | null {
 
 /** Record one page view. Web only; no-ops cleanly off-web or on failure. */
 export async function recordPageView(route: string, path: string): Promise<void> {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isSomebody()) return;
   try {
     const [
       {

@@ -17,7 +17,7 @@
 // it. Every colour here is `tint` blended into the host surface, so the same
 // component sits down on ink and on parchment without either being a special
 // case bolted on afterwards.
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '../ui/Text';
 import { useRouter } from 'expo-router';
@@ -153,11 +153,14 @@ export function HouseCard({
 }
 
 export function HouseGrid({ houses, tone }: { houses: HouseSearchResult[]; tone?: HouseTone }) {
+  const { width } = useWindowDimensions();
+  // Two across a phone. At their usual width only one fits, with a third of it empty.
+  const half = width < 600 ? Math.floor((width - 40 - 14) / 2) : undefined;
   if (houses.length === 0) return null;
   return (
     <View style={styles.grid}>
       {houses.map((h) => (
-        <HouseCard key={h.slug} house={h} tone={tone} />
+        <HouseCard key={h.slug} house={h} tone={tone} width={half} />
       ))}
     </View>
   );

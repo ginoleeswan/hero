@@ -70,15 +70,15 @@ scrolls in. What it knows and does is `src/hooks/useProfilePage.ts`; what it
 shows is `src/components/profile/page/ProfilePage.tsx`, which is the same code
 in the app, on a phone and on a desktop (`wide` from 900px).
 
-| File                                        | What it is                                                          |
-| ------------------------------------------- | ------------------------------------------------------------------- |
-| `cover/ProfileCover.tsx`                    | the cover: stage, words, and the line-up along the bottom           |
-| `cover/StarStage.tsx`                       | the layers — light, painting, your name, the cut-out in front of it |
-| `cover/Bench.tsx`, `cover/StarPicker.tsx`   | who else it could be: one tap, or a search                          |
-| `cover/CoverLines.tsx`                      | rank, numbers, who that is, sign-in                                 |
-| `page/Characters.tsx`                       | favourites as comic panels (`galleryRows`), with Edit to remove     |
-| `page/Offered.tsx`                          | twelve famous characters to save with one tap                       |
-| `page/Taste.tsx`, `Badges.tsx`, `Takes.tsx` | the rest, each a `Section`                                          |
+| File                                        | What it is                                                      |
+| ------------------------------------------- | --------------------------------------------------------------- |
+| `cover/ProfileCover.tsx`                    | the cover: the painting, your name, and the line-up             |
+| `cover/StarStage.tsx`                       | the layers — painting, your name, the cut-out in front of it    |
+| `cover/Bench.tsx`, `cover/StarPicker.tsx`   | who else it could be: one tap, or a search                      |
+| `cover/CoverLines.tsx`                      | rank, numbers, who that is, sign-in                             |
+| `page/Characters.tsx`                       | favourites as comic panels (`galleryRows`), with Edit to remove |
+| `page/Offered.tsx`                          | twelve famous characters to save with one tap                   |
+| `page/Taste.tsx`, `Badges.tsx`, `Takes.tsx` | the rest, each a `Section`                                      |
 
 **The cover star.** Anybody can be on it. The pick is one id: on the device
 under `cover_star_v1`, and for a signed-in user also in the account's
@@ -89,31 +89,29 @@ out keeps the pick when they sign up. Picking does **not** save them as a
 favourite; the cover offers that beside their name.
 
 **Where they stand** is worked out in `src/lib/profile/star.ts` from the
-measurements the fights already use (`faces.json`, `cutouts.json`). Heads are
-one size. Traps:
+measurements the fights already use (`faces.json`, `cutouts.json`). Traps:
 
+- **Seven in eight portraits have no back to the head** (418 of 481): they were painted
+  running off the side. So that side is always at the edge of the screen, or past it,
+  where nobody expects to see more (`starSpot`). Never stand one in open space.
+- On a phone the painting fills the screen from edge to edge (`fill`), and the head is as
+  near the middle as that leaves room for. From 600px (`BESIDE`) they stand against the
+  left, and your name is in front of their face.
+- There is no ink behind them. Where a painting stops, it goes into the colour it is
+  painted on (`groundOf`). Your name is paper or ink, whichever can be read on that
+  (`wordsOn`), and so is everything else on the cover.
+- The top bar's shade is ink on every other page. Over yellow that is mud, so the cover
+  gives it the painting's own dark colour (`useCoverShade`).
 - Ears, horns and hair are in front of the name, so how far up it they reach is
   the same for everybody (`BEHIND`). Raise it and names stop being readable.
 - A name is woven through the head: letters that turn into another one without
   their lower part (y into v, E into F) are drawn again in front of it (`woven`).
   Both copies have to be laid out the same, so only the colour differs.
-- A chin is never lost under the words below it. Everybody is shown from the top
-  of their hair to `COLLAR`, 87% of the way down their painting, because every
-  chin in every painting is above that. Do not use the eyes in `faces.json` for
-  this: some are wrong, and those people lost their chins.
-- The light (`cover/Halo.tsx`) is one oval in front of the face, and it is dark behind
-  the head. Four in five were painted off that side, so there is a straight edge there.
-  Faded over a light they looked like ghosts; in the dark it reads as shadow.
-- The painting over the light is cut to an oval of its own. Fading it along its four
-  sides instead leaves a straight edge beside the face, where its background stops.
-- That shadow is curved, round the back of a head (`InShadow`), and tall, so the top
-  of the head stays solid: the name is behind it and would show through.
-- The middle of what you see of a head is under the middle of the name, on every
-  screen (`NOSE`). They are not stood against the side they were painted off, even
-  though that hides it: the name is centred, so it left one half of a phone empty.
-- `radial-gradient` sizes are in px. Chrome refuses `max()` there, and the whole
-  declaration is dropped without a word.
-- A bright yellow light fades to olive on ink, so `tintOf` turns it to amber.
+- A chin is never lost under the paper. Everybody is shown to `COLLAR`, 87% of the way
+  down their painting, because every chin in every painting is above that. Do not use the
+  eyes in `faces.json` for this: some are wrong, and those people lost their chins.
+- On a phone the line-up is the first thing on the paper. Any lower, and whoever taps one
+  cannot see the cover change.
 
 **Nothing on it moves with a finger.** With a mouse the layers drift apart as the
 page scrolls. On a phone scrolling is not done where scripts run, so anything a

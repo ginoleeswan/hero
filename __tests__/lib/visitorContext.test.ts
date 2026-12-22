@@ -1,4 +1,4 @@
-import { parseUserAgent } from '../../src/lib/visitorContext';
+import { parseUserAgent, isSomebody } from '../../src/lib/visitorContext';
 
 const UA = {
   chromeMac:
@@ -16,6 +16,24 @@ const UA = {
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
   googlebot: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
 };
+
+describe('isSomebody', () => {
+  const at = (w: number, h: number) => {
+    Object.assign(window, { innerWidth: w, innerHeight: h });
+    return isSomebody();
+  };
+  const was = globalThis.location;
+  const on = (hostname: string) =>
+    Object.defineProperty(globalThis, 'location', { value: { hostname }, configurable: true });
+  afterAll(() => Object.defineProperty(globalThis, 'location', { value: was, configurable: true }));
+  it('is a person on the site, and not a square window or a copy of it at home', () => {
+    on('example.com');
+    expect(at(390, 844)).toBe(true);
+    expect(at(1600, 1600)).toBe(false);
+    on('localhost');
+    expect(at(390, 844)).toBe(false);
+  });
+});
 
 describe('parseUserAgent', () => {
   it.each([

@@ -25,6 +25,13 @@ export const fitLine = (words: string, width: number, size: number): number =>
   // A shade under: browsers round each letter up.
   Math.min(size, (width / Math.max(0.5, flameWidth(words))) * 0.97);
 
+/**
+ * A name on a card in a grid. The narrowest card is a third of a phone, where the longest
+ * word of some names is wider than the card and was cut in two: "Nightcrawle / r".
+ */
+export const cardNameSize = (name: string, width = 88, size = 15): number =>
+  Math.max(11, Math.min(...name.split(/\s+/).map((word) => fitLine(word, width, size))));
+
 /** The same on two lines, never breaking a word. */
 export function fitTwoLines(words: string, width: number, size: number): number {
   const list = words.split(/\s+/);

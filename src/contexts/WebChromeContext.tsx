@@ -31,6 +31,9 @@ interface WebChromeValue {
   isLight: boolean;
   /** Declare this screen's top colour. */
   setColor: (color: string) => void;
+  /** What the top bar's shade goes through on its way to nothing. Null for plain ink. */
+  shade: string | null;
+  setShade: (shade: string | null) => void;
 }
 
 const DEFAULT_COLOR: string = COLORS.deepNavy;
@@ -39,6 +42,8 @@ const WebChromeContext = createContext<WebChromeValue>({
   color: DEFAULT_COLOR,
   isLight: false,
   setColor: () => {},
+  shade: null,
+  setShade: () => {},
 });
 
 // Perceived luminance (sRGB weights). Above the threshold the surface is light
@@ -78,6 +83,8 @@ export function WebChromeProvider({ children }: { children: ReactNode }) {
     (next: string) => setColorState((prev) => (prev === next ? prev : next)),
     [],
   );
+
+  const [shade, setShade] = useState<string | null>(null);
 
   const isLight = isLightColor(color);
 
@@ -121,7 +128,10 @@ export function WebChromeProvider({ children }: { children: ReactNode }) {
     return () => cancelAnimationFrame(raf);
   }, [color]);
 
-  const value = useMemo(() => ({ color, isLight, setColor }), [color, isLight, setColor]);
+  const value = useMemo(
+    () => ({ color, isLight, setColor, shade, setShade }),
+    [color, isLight, setColor, shade],
+  );
 
   return <WebChromeContext.Provider value={value}>{children}</WebChromeContext.Provider>;
 }
@@ -186,4 +196,16 @@ export function useChromeColor(color: string = DEFAULT_COLOR) {
     setColor(color);
     return () => setColor(DEFAULT_COLOR);
   }, [color, setColor]);
+}
+
+/**
+ * For a page with a painting under the top bar: the painting's own dark colour. Ink over a
+ * bright painting turns it to mud, yellow most of all.
+ */
+export function useChromeShade(shade: string) {
+  const { setShade } = useWebChrome();
+  useEffect(() => {
+    setShade(shade);
+    return () => setShade(null);
+  }, [shade, setShade]);
 }

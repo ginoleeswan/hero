@@ -7,6 +7,23 @@
 // coarse family name for browser/OS and a viewport size. The command center's
 // Audience lane groups on these to answer "who was here, from where, on what".
 
+/**
+ * Somebody, and not us testing or a machine. A bot that says it is Chrome gives itself away
+ * with a window that is exactly square, which no person has.
+ */
+export function isSomebody(): boolean {
+  if (isLocal()) return false;
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return false;
+  return (
+    typeof window === 'undefined' || !window.innerWidth || window.innerWidth !== window.innerHeight
+  );
+}
+
+/** A copy running on somebody's own computer. */
+export const isLocal = (): boolean =>
+  typeof location !== 'undefined' &&
+  /^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(location.hostname ?? '');
+
 export interface UaInfo {
   browser: string;
   os: string;

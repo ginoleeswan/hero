@@ -77,7 +77,7 @@ export function HeroesInFilmRail({
 
   return (
     <View style={styles.block}>
-      <Text style={styles.label}>Characters in this Film</Text>
+      <Text style={styles.label}>Characters in this title</Text>
       {scroller}
     </View>
   );

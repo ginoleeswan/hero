@@ -1509,7 +1509,7 @@ const CSS = `
   body {
     background: var(--bg); color: var(--beige);
     font-family: 'Poppins', sans-serif;
-    overflow-x: hidden; -webkit-font-smoothing: antialiased;
+    overflow-x: hidden; overflow-x: clip; -webkit-font-smoothing: antialiased;
     /* iOS Safari overscroll bottom area */
     overscroll-behavior-y: none;
   }
@@ -2305,7 +2305,7 @@ const CSS = `
 
   @media (max-width:768px) {
     /* Nav */
-    nav { padding:14px 20px; }
+    nav { padding:14px 20px 22px; background:linear-gradient(to bottom, #0b1820 0%, #0b1820 62%, rgba(11,24,32,0.7) 80%, transparent 100%); }
 
     /* Hero — tighter, no min-height */
     .hero { padding:88px 20px 52px; min-height:auto; }
@@ -2377,7 +2377,7 @@ const CSS = `
     .phone-second { width:96px; right:4px; bottom:-14px; }
     .screenshots-text { text-align:center; }
     .screenshots-text .section-sub { margin-bottom:24px; }
-    .feature-list li { justify-content:center; }
+    .feature-list { width:fit-content; max-width:100%; margin:0 auto; text-align:left; }
 
     /* Mosaic — 3 cols; featured tile keeps its 2x2 */
     .hero-mosaic { grid-template-columns:repeat(3,1fr); gap:8px; margin-top:36px; }
@@ -2391,17 +2391,19 @@ const CSS = `
     /* Head to head */
     .tott { padding:64px 20px; }
     .tott-card { border-radius:20px; margin-top:32px; }
-    .tott-head { height:168px; margin-bottom:30px; }
+    .tott-head { height:214px; margin-bottom:34px; }
     .tott-field::before { clip-path:polygon(0 0, calc(50% + 26px) 0, calc(50% - 26px) 100%, 0 100%); }
     .tott-field::after { clip-path:polygon(calc(50% + 31px) 0, 100% 0, 100% 100%, calc(50% - 21px) 100%); }
     .tott-seam { width:3px; transform:translateX(-50%) rotate(17deg); }
     .tott-fcard { width:88px; bottom:-14px; border-radius:10px; }
     .tott-fcard.l { left:14px; }
     .tott-fcard.r { right:14px; }
-    .tott-id { gap:4px; }
-    .tott-id.l { left:114px; }
-    .tott-id.r { right:114px; }
-    .tott-name { font-size:18px; max-width:84px; }
+    /* Over the pictures: there is no room for a name between one and the VS. */
+    .tott-id { gap:3px; top:14px; transform:none; }
+    .tott-id.l { left:14px; }
+    .tott-id.r { right:14px; }
+    .tott-id .tott-pips,.tott-id .tott-pip-label { display:none; }
+    .tott-name { font-size:20px; max-width:none; white-space:nowrap; }
     .tott-univ { font-size:8px; letter-spacing:1.5px; }
     .tott-pips { gap:4px; }
     .tott-pips i { width:7px; height:7px; }
@@ -2587,7 +2589,7 @@ interface DebateBubble {
 // the thread, and the percentages count up from 50/50 on reveal.
 function DebateTeaser({ matchup, hookText }: { matchup: TodaysMatchup; hookText: string | null }) {
   const router = useRouter();
-  const { heroA, heroB, winsA, winsB, verdict } = matchup;
+  const { heroA, heroB, verdict } = matchup;
   const { tally } = useMatchupVote(heroA.id, heroB.id);
   const sectionRef = useRef<HTMLElement>(null);
   const [seen, setSeen] = useState(false);
@@ -2638,9 +2640,10 @@ function DebateTeaser({ matchup, hookText }: { matchup: TodaysMatchup; hookText:
     };
   }, [heroA.id, heroB.id]);
 
-  const haveTally = !!tally && tally.total > 0;
-  const total = haveTally ? tally.total : winsA + winsB;
-  const votesA = haveTally ? tally.votesA : winsA;
+  // Two votes prove nothing, so until there are a few it only asks.
+  const haveTally = !!tally && tally.total >= 10;
+  const total = haveTally ? tally.total : 0;
+  const votesA = haveTally ? tally.votesA : 0;
   const pctA = total > 0 ? Math.round((votesA / total) * 100) : 50;
 
   // The line moves: percentages count from 50/50 to the tally in step with
@@ -2703,7 +2706,7 @@ function DebateTeaser({ matchup, hookText }: { matchup: TodaysMatchup; hookText:
   const wA = seen ? clampW(pctA) : 50;
   const voteWord = haveTally
     ? `${tally.total.toLocaleString()} ${tally.total === 1 ? 'vote' : 'votes'} in`
-    : 'the crowd is deciding';
+    : 'the vote is open';
   const line =
     hookText ?? firstSentence(verdict) ?? `${heroA.name} or ${heroB.name} — who actually wins?`;
 
@@ -2749,11 +2752,11 @@ function DebateTeaser({ matchup, hookText }: { matchup: TodaysMatchup; hookText:
           </div>
           <div className="debate-split-labels">
             <span className="l">
-              {heroA.name} {shownPctA}%
+              {heroA.name} {haveTally ? `${shownPctA}%` : ''}
             </span>
             <span className="mid">{voteWord}</span>
             <span className="r">
-              {100 - shownPctA}% {heroB.name}
+              {haveTally ? `${100 - shownPctA}%` : ''} {heroB.name}
             </span>
           </div>
         </div>
@@ -3098,7 +3101,7 @@ export default function LandingPage({ dom: _dom }: { dom?: import('expo/dom').DO
         </svg>
         Every universe. Every icon.
       </div>
-      <span className="hero-wordmark-large" aria-label="mythique">
+      <span className="hero-wordmark-large" role="heading" aria-level={1} aria-label="mythique">
         {'mythique'.split('').map((ch, i) => (
           <span
             key={i}
@@ -3643,8 +3646,10 @@ export default function LandingPage({ dom: _dom }: { dom?: import('expo/dom').DO
 
             <p className="tott-verdict">
               <span className="tott-verdict-chip">Stats verdict</span>
-              The tape leans <strong>Hulk</strong> — four rounds to two. The crowd gets the final
-              word.
+              <span>
+                The tape leans <strong>Hulk</strong>, four rounds to two. The crowd gets the final
+                word.
+              </span>
             </p>
           </div>
 

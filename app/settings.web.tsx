@@ -26,6 +26,7 @@ import { SectionShell } from '../src/components/profile/SectionShell';
 import { PageEndCap } from '../src/components/web/PageEndCap';
 import { Attribution } from '../src/components/legal/Attribution';
 import type { BlockedUser } from '../src/lib/db/blocks';
+import { SeoHead } from '../src/components/web/SeoHead';
 
 type RowTone = 'navy' | 'orange' | 'danger';
 
@@ -261,6 +262,13 @@ export default function WebSettingsScreen() {
 
   return (
     <View style={styles.root}>
+      <SeoHead
+        title="Settings | Mythique"
+        description="Your account and notifications."
+        path="/settings"
+        noindex
+      />
+
       <StageHeader title="Settings" onBack={() => router.back()} maxWidth={640} />
       <View style={styles.column}>
         <SectionShell title="Account">

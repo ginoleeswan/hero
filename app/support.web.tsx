@@ -9,6 +9,7 @@ import { StageHeader } from '../src/components/StageHeader';
 import { SectionShell } from '../src/components/profile/SectionShell';
 import { openKofi } from '../src/lib/support/kofi';
 import { PageEndCap } from '../src/components/web/PageEndCap';
+import { SeoHead } from '../src/components/web/SeoHead';
 
 const TIERS = [
   { icon: 'cafe' as const, label: 'Coffee', amount: '$3' },
@@ -22,6 +23,12 @@ export default function WebSupportScreen() {
 
   return (
     <View style={styles.root}>
+      <SeoHead
+        title="Support Mythique"
+        description="Help keep Mythique free and online."
+        path="/support"
+      />
+
       <StageHeader title="Support Mythique" onBack={() => router.back()} maxWidth={640} />
       <View style={styles.column}>
         <SectionShell title="Why support?">

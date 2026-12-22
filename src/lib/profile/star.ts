@@ -1,6 +1,7 @@
 // Whoever is on the cover of your profile: who that is, who else it could be, and
 // where they stand. They are laid out as a magazine does it, with your name across
 // the top and the top of their head in front of it.
+import { COLORS } from '../../constants/colors';
 import cutouts from '../debate/cutouts.json';
 import faces from '../debate/faces.json';
 import { TRIM } from '../debate/painting';
@@ -48,17 +49,24 @@ type Cutout = [left: number, top: number, width: number, height: number];
 const FACES = faces as unknown as Record<string, Face | undefined>;
 const CUTOUTS = cutouts as unknown as Record<string, Cutout | undefined>;
 
-/**
- * The light behind them, from their own painting. Yellow in the dark is olive, which is
- * nobody's idea of light, so it goes to amber instead, as a painter would have it.
- */
-export function tintOf(id: string | undefined): string {
-  const hex = (id && (FACES[id]?.[4] ?? figureOf(id)?.tint)) || PLAIN_TINT;
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const yellow = r > b * 1.6 && g > b * 1.6 && g > r * 0.55 && r > g * 0.85;
-  if (!yellow) return hex;
-  const to = [r * 1.02, r * 0.5, b * 0.8 + 6];
-  return `#${to.map((v) => Math.min(255, Math.round(v)).toString(16).padStart(2, '0')).join('')}`;
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** What their painting is painted on, which is what is all round it on the cover. */
+export const groundOf = (id: string | undefined): string =>
+  (id && (FACES[id]?.[4] ?? figureOf(id)?.tint)) || PLAIN_TINT;
+
+/** The same in shadow. Yellow with black in it is olive, so it goes to amber instead. */
+export function deepOf(ground: string): string {
+  const [r, g, b] = rgb(ground);
+  const yellow = r > b * 1.6 && g > b * 1.6 && r > g * 0.85;
+  const by = yellow ? [0.52, 0.32, 0.2] : [0.36, 0.36, 0.42];
+  return `#${[r, g, b].map((v, i) => Math.round(v * by[i]).toString(16).padStart(2, '0')).join('')}`; // prettier-ignore
+}
+
+/** Paper on most of them. On yellow and the like that cannot be read, so it is ink. */
+export function wordsOn(ground: string): string {
+  const [r, g, b] = rgb(ground).map((v) => (v / 255 <= 0.04 ? v / 3294 : ((v / 255 + 0.055) / 1.055) ** 2.4)); // prettier-ignore
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.27 ? COLORS.deepNavy : COLORS.beige;
 }
 
 /** How much of your name is behind the top of their head. */
@@ -70,8 +78,6 @@ const BASE = 0.84;
 const TAIL = 0.24;
 /** Between two lines of a name, for its size: close, as it is on a cover. */
 const LEADING = 0.9;
-/** This near the edge of their painting, they go off it. */
-const EDGE = 0.03;
 /**
  * Every painting is of a head and shoulders, and every chin in one is above here. So all
  * of them are shown from the top of the hair to this, and nobody loses any of their face.
@@ -152,30 +158,27 @@ export interface StarSpot {
   /** The figure alone, exactly on top of itself. Null for somebody not cut out. */
   figure: Box | null;
   mirror: boolean;
-  /** They were painted off this side, so there is a straight edge there to lose. */
-  cropped: { left: boolean; right: boolean };
-  /** The painting stops before the sides of the screen, and has to fade out. */
-  short: { left: boolean; right: boolean };
+  /** Where the picture can stop: under every chin. */
+  foot: number;
 }
 
 /** Where the top of somebody's head comes to, up in the title. */
 export const crownAt = (title: TitleSpot) => title.base - title.size * BEHIND;
 
+/** A sliver off each side, so that a painted edge is never on the screen. */
+const SLIVER = 0.01;
+
 /**
- * Where they stand: the top of their head up in the title, and their collar at `collar`.
- * They were all painted to the same plan, so that is every head at about the same size.
+ * Where they stand. Seven in eight were painted running off the left, and the back of
+ * their head is not in the painting at all. So that side is always at the edge of the
+ * screen, or past it, where nobody expects to see more.
+ *
+ * With `fill` the painting is as wide as the screen as well, and they are as near to
+ * the middle as that leaves room for. Without it they stand against the left.
  */
 export function starSpot(
   id: string,
-  {
-    width,
-    title,
-    collar,
-  }: {
-    width: number;
-    title: TitleSpot;
-    collar: number;
-  },
+  { width, crown: top, tall, fill }: { width: number; crown: number; tall: number; fill: boolean },
 ): StarSpot {
   const face = FACES[id];
   const [at, , , shape] = (face ?? [620, 340, 280, 700]).slice(0, 4).map((v) => Number(v) / 1000);
@@ -183,20 +186,19 @@ export function starSpot(
   const nose = mirror ? 1 + at : at;
   const cut = figureOf(id) && face ? CUTOUTS[id]?.map((v) => v / 1000) : undefined;
   if (cut && mirror) cut[0] = 1 - cut[0] - cut[2];
-  // Without a cut-out nothing can be in front of the name, so they stand below it.
-  const over = cut ? crownAt(title) : title.base + title.size * 0.1;
   const crown = cut ? cut[1] : CROWN;
-  const h = (collar - over) / (COLLAR - crown);
+  const off = Math.max(SLIVER, (face?.[5] ?? 0) / 1000);
+  const least = fill ? width / (1 - off * 2) / shape : 0;
+  const h = Math.max(tall / (COLLAR - crown), least);
   const w = shape * h;
-  const cropped = { left: !!cut && cut[0] < EDGE, right: !!cut && cut[0] + cut[2] > 1 - EDGE };
-  const y = over - crown * h;
-  const x = width / 2 + NOSE * (collar - over) - nose * w;
+  const y = top - crown * h;
+  const middle = width / 2 + NOSE * (COLLAR - crown) * h - nose * w;
+  const x = fill ? Math.min(-off * w, Math.max(width - w * (1 - off), middle)) : -off * w;
   return {
     painting: { x, y, w, h },
     figure: cut ? { x: x + cut[0] * w, y: y + cut[1] * h, w: cut[2] * w, h: cut[3] * h } : null,
     mirror,
-    cropped,
-    short: { left: x > 0, right: x + w < width },
+    foot: y + (COLLAR - 0.02) * h,
   };
 }
 

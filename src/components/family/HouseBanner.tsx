@@ -66,7 +66,9 @@ export function HouseBanner({
             <HouseCrest name={name} tint={tint} size={116} />
             <View style={[styles.identity, styles.identityWide] as object}>
               <Text style={styles.eyebrow}>{universe}</Text>
-              <Text style={styles.title}>{name}</Text>
+              <Text role="heading" aria-level={1} style={styles.title}>
+                {name}
+              </Text>
               {words ? <Text style={styles.words}>“{words}”</Text> : null}
               {blurb ? <Text style={styles.blurb}>{blurb}</Text> : null}
 
@@ -103,7 +105,9 @@ export function HouseBanner({
               <HouseCrest name={name} tint={tint} size={54} />
               <View style={styles.narrowTitle}>
                 <Text style={styles.eyebrow}>{universe}</Text>
-                <Text style={styles.titleNarrow}>{name}</Text>
+                <Text role="heading" aria-level={1} style={styles.titleNarrow}>
+                  {name}
+                </Text>
               </View>
             </View>
             {words ? <Text style={styles.words}>“{words}”</Text> : null}

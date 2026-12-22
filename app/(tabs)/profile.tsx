@@ -13,6 +13,7 @@ import { COLORS } from '../../src/constants/colors';
 import { TAB_BAR_CLEARANCE } from '../../src/constants/layout';
 import { useProfilePage } from '../../src/hooks/useProfilePage';
 import { useStableTopInset } from '../../src/hooks/useStableTopInset';
+import { deepOf, groundOf } from '../../src/lib/profile/star';
 import { DUR } from '../../src/lib/nativeMotion';
 
 export default function ProfileScreen() {
@@ -35,7 +36,10 @@ export default function ProfileScreen() {
 
   return (
     // Arrives as the other tabs do.
-    <Animated.View style={styles.screen} entering={FadeIn.duration(DUR.base)}>
+    <Animated.View
+      style={[styles.screen, { backgroundColor: deepOf(groundOf(page.cover.star?.id)) }]}
+      entering={FadeIn.duration(DUR.base)}
+    >
       {/* Pulled past the end it is paper, and past the top it is the cover. */}
       <View style={styles.beyond} />
       <Animated.ScrollView
@@ -67,7 +71,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.deepNavy },
+  screen: { flex: 1 },
   beyond: {
     position: 'absolute',
     left: 0,

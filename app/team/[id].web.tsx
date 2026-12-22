@@ -37,6 +37,7 @@ import { SeoHead } from '../../src/components/web/SeoHead';
 import { HeroPeek, type PeekHero } from '../../src/components/compare/HeroPeek';
 import { pressTransform } from '../../src/components/web/pressStyles';
 import { useHeroMorph } from '../../src/hooks/useHeroMorph';
+import { cardNameSize } from '../../src/lib/game/fit';
 
 // Teams with no recognised publisher fall back to a warm orange stage.
 const FALLBACK_COLOR = COLORS.orange;
@@ -114,7 +115,10 @@ function HeroCard({
           </View>
           <View style={card.overlay as object} />
           <View style={card.bottom}>
-            <Text style={card.name as object} numberOfLines={2}>
+            <Text
+              style={[card.name as object, { fontSize: cardNameSize(hero.name) }]}
+              numberOfLines={2}
+            >
               {hero.name}
             </Text>
           </View>
@@ -344,10 +348,24 @@ export default function WebTeamScreen() {
         />
       )}
 
+      {/* As tall as the banner and the search under it, so the page does not jump. */}
+      {!team && !notFound && !failed && (
+        <View style={{ height: isDesktop ? 292 + TOPBAR_HEIGHT : 250 }} />
+      )}
+
       {notFound && (
         <View style={[styles.notFoundStage, { paddingHorizontal: contentPad }] as object}>
-          <Text style={styles.notFoundTitle as object}>Team not found</Text>
+          <Text role="heading" aria-level={1} style={styles.notFoundTitle as object}>
+            Team not found
+          </Text>
           <Text style={styles.notFoundSub as object}>This team doesn’t exist.</Text>
+          <Pressable
+            onPress={() => router.replace('/explore')}
+            accessibilityRole="button"
+            style={styles.retryBtn as object}
+          >
+            <Text style={styles.retryText as object}>Back to Explore</Text>
+          </Pressable>
         </View>
       )}
 
@@ -474,7 +492,7 @@ export default function WebTeamScreen() {
               )}
             </View>
           )}
-          {loading ? (
+          {notFound || failed ? null : loading ? (
             <View style={styles.gridWrap}>
               <View style={gridStyle as object}>
                 {Array.from({ length: 18 }).map((_, i) => (

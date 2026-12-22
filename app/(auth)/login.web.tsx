@@ -20,11 +20,23 @@ import { SocialDivider } from '../../src/components/ui/SocialDivider';
 import { GoogleSignInButton } from '../../src/components/ui/GoogleSignInButton';
 import { AppleSignInButton } from '../../src/components/ui/AppleSignInButton';
 import { postAuthTarget, signupHref } from '../../src/lib/loginRedirect';
+import { SeoHead } from '../../src/components/web/SeoHead';
+import { PageHeading } from '../../src/components/web/PageHeading';
 
 const LOGIN_HERO = require('../../assets/images/login-hero.webp');
 const HERO_ASPECT = LOGIN_HERO.width / LOGIN_HERO.height;
 
 export default function WebLoginScreen() {
+  const pageHead = (
+    <>
+      <SeoHead
+        title="Sign in | Mythique"
+        description="Sign in to save your characters, your fights and your stickers."
+        path="/login"
+      />
+      <PageHeading>Sign in</PageHeading>
+    </>
+  );
   const { signIn, signInWithGoogle, signInWithApple } = useAuth();
   const router = useRouter();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string | string[] }>();
@@ -118,7 +130,7 @@ export default function WebLoginScreen() {
         <TextInput
           ref={passwordRef}
           style={styles.passwordInput as object}
-          placeholder="••••••••"
+          placeholder="Your password"
           placeholderTextColor={PAPER_TEXT.placeholder}
           value={password}
           onChangeText={setPassword}
@@ -188,6 +200,8 @@ export default function WebLoginScreen() {
   if (!isDesktop) {
     return (
       <View style={styles.mobileRoot}>
+        {pageHead}
+
         {/* Hero illustration — sits in the navy top region with headroom above
             the head (paddingTop clears the logo bar) and rises into the card. */}
         <View style={styles.mobileIllustrationWrap}>
@@ -218,6 +232,8 @@ export default function WebLoginScreen() {
   // ── Desktop layout: split panel ────────────────────────────────────────
   return (
     <View style={styles.desktopRoot}>
+      {pageHead}
+
       {/* Left brand panel */}
       <View style={styles.brand}>
         <View style={styles.brandDots as object} pointerEvents="none" />
