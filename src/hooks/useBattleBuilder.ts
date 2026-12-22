@@ -9,7 +9,6 @@ import {
   type PickedHero,
   type Side,
 } from '../lib/battleBuilderState';
-import { getTeamSynergy } from '../lib/db/teams';
 import { getRelatedHeroes } from '../lib/db/heroes';
 import { resolveBattleRoute } from '../lib/battleRoute';
 
@@ -23,8 +22,6 @@ export interface BattleBuilder {
   removeHero: (id: string) => void;
   clearSide: (side: Side) => void;
   clearAll: () => void;
-  synergyA: number;
-  synergyB: number;
   publisherA: 'marvel' | 'dc' | null;
   publisherB: 'marvel' | 'dc' | null;
   teammates: {
@@ -76,26 +73,12 @@ function reducer(s: State, a: Action): State {
   }
 }
 
-function useSynergy(ids: string[]): number {
-  const key = ids.join(',');
-  const q = useQuery({
-    queryKey: ['builderSynergy', key],
-    enabled: ids.length >= 2,
-    staleTime: 1000 * 60 * 5,
-    queryFn: async () => Math.round((await getTeamSynergy(ids)).total_pct * 100),
-  });
-  return ids.length >= 2 ? (q.data ?? 0) : 0;
-}
-
 export function useBattleBuilder(): BattleBuilder {
   const [state, dispatch] = useReducer(reducer, { aHeroes: [], bHeroes: [], active: 'A' });
   const { aHeroes, bHeroes, active } = state;
 
   const aIds = useMemo(() => aHeroes.map((h) => h.id), [aHeroes]);
   const bIds = useMemo(() => bHeroes.map((h) => h.id), [bHeroes]);
-
-  const synergyA = useSynergy(aIds);
-  const synergyB = useSynergy(bIds);
 
   // Teammates of the active side's captain (its first hero), minus anyone placed.
   const captainId = (active === 'A' ? aHeroes : bHeroes)[0]?.id;
@@ -123,8 +106,6 @@ export function useBattleBuilder(): BattleBuilder {
     removeHero: useCallback((id: string) => dispatch({ type: 'remove', id }), []),
     clearSide: useCallback((side: Side) => dispatch({ type: 'clearSide', side }), []),
     clearAll: useCallback(() => dispatch({ type: 'clearAll' }), []),
-    synergyA,
-    synergyB,
     publisherA: derivePublisher(aHeroes),
     publisherB: derivePublisher(bHeroes),
     teammates,

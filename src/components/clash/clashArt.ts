@@ -65,3 +65,9 @@ export const hitSticker = (test: Test): string => clueStickerUrl(TEST_ART[test].
 /** Somebody's face, small. */
 export const faceUrl = (f: Fighter): string | null =>
   f.photo === undefined ? heroStickerUrl(f.id, 200) : f.photo;
+export const stampSticker = (name: 'flawless' | 'ko' | 'upset'): string =>
+  clueStickerUrl(name, 640);
+
+/** The largest size, up to `size`, at which Flame fits these words on one line. */
+export const fitLine = (words: string, width: number, size: number): number =>
+  Math.min(size, (width / Math.max(1, words.length)) * 1.95);

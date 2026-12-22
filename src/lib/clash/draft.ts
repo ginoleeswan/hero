@@ -1,5 +1,5 @@
 // Two teams somebody picked themselves, as squads the battle can be played with.
-import type { Fighter, Squad } from './clash';
+import { SQUADS, type Fighter, type Squad } from './clash';
 
 export interface RosterHero {
   id: string;
@@ -45,10 +45,15 @@ export function draftSquad(roster: RosterHero[], cut: Map<string, string>): Squa
     };
   });
   const captain = roster[0]?.name ?? '';
+  const known = SQUADS.find(
+    (s) =>
+      s.fighters.length === roster.length &&
+      s.fighters.every((f) => roster.some((h) => h.id === f.id)),
+  );
   return {
     id: roster.map((h) => h.id).join('.'),
     // "Team Wolverine": a bare captain's name would read like one against one.
-    name: roster.length > 1 ? `Team ${captain}` : captain,
+    name: known?.name ?? (roster.length > 1 ? `Team ${captain}` : captain),
     fighters,
   };
 }

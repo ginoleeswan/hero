@@ -23,6 +23,8 @@ import { useDiscoveryRows } from '../../src/hooks/useDiscoveryRows';
 import { HallOfInfamy } from '../../src/components/web/home/HallOfInfamy';
 import { Reveal } from '../../src/components/web/Reveal';
 import { MOTION } from '../../src/lib/motion';
+import { faceUrl } from '../../src/components/clash/clashArt';
+import { clashDay, clashesAfter } from '../../src/lib/clash/clash';
 import { TodaysDailies } from '../../src/components/game/TodaysDailies';
 
 export default function VersusHubWeb() {
@@ -57,6 +59,7 @@ export default function VersusHubWeb() {
     withViewTransition(() =>
       router.push(`/versus/team/${aId}-vs-${bId}` as Parameters<typeof router.push>[0]),
     );
+  const clashes = useMemo(() => clashesAfter(clashDay(), 6), []);
   const heroSide = (h: {
     name: string;
     image_url?: string | null;
@@ -271,29 +274,27 @@ export default function VersusHubWeb() {
               </Reveal>
             )}
 
-            {rows.teams.length > 0 && (
-              <Reveal delay={MOTION.stagger * 3}>
-                <MatchupRow
-                  bleed={isDesktop ? 0 : contentPad}
-                  icon="account-group"
-                  kicker="Squads"
-                  title="Team Battles"
-                  blurb="Iconic squads clash — roster against roster."
-                  wrap={isDesktop}
-                >
-                  {rows.teams.map((m) => (
-                    <MatchupCard
-                      key={`${m.a.id}-${m.b.id}`}
-                      a={{ name: m.a.name, art: m.a.logo_url }}
-                      b={{ name: m.b.name, art: m.b.logo_url }}
-                      fit="contain"
-                      large={isDesktop}
-                      onOpen={() => openTeam(m.a.id, m.b.id)}
-                    />
-                  ))}
-                </MatchupRow>
-              </Reveal>
-            )}
+            <Reveal delay={MOTION.stagger * 3}>
+              <MatchupRow
+                bleed={isDesktop ? 0 : contentPad}
+                icon="account-group"
+                kicker="Squads"
+                title="Team Battles"
+                blurb="Pick a side and send them in, one at a time."
+                wrap={isDesktop}
+              >
+                {clashes.map(([a, b]) => (
+                  <MatchupCard
+                    key={`${a.id}-${b.id}`}
+                    a={{ name: a.name, art: faceUrl(a.fighters[0]) }}
+                    b={{ name: b.name, art: faceUrl(b.fighters[0]) }}
+                    fit="contain"
+                    large={isDesktop}
+                    onOpen={() => openTeam(a.id, b.id)}
+                  />
+                ))}
+              </MatchupRow>
+            </Reveal>
 
             {/* Public Enemies — flush so it aligns with the matchup rows above. */}
             <Reveal delay={MOTION.stagger * 3}>

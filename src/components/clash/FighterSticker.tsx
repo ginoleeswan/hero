@@ -19,6 +19,8 @@ export interface Spot extends Box {
   rot?: number;
   z?: number;
   opacity?: number;
+  /** Out of the light. Not see-through, which would show whoever is behind. */
+  dim?: boolean;
   /** How it gets here. */
   move?: 'land' | 'drop';
   ms?: number;
@@ -152,10 +154,11 @@ export const FighterSticker = memo(function FighterSticker({
           style={[
             styles.fill,
             isWeb && styles.shadow,
+            isWeb && spot.dim && styles.dim,
             {
               transform: [{ scaleX: facing }],
               ...({
-                transitionProperty: 'transform',
+                transitionProperty: ['transform', 'filter'],
                 transitionDuration: still ? 0 : 460,
               } as object),
             },
@@ -197,6 +200,7 @@ const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   unready: { opacity: 0 },
   shadow: { filter: 'drop-shadow(0 10px 16px rgba(0,0,0,0.42))' } as object,
+  dim: { filter: 'drop-shadow(0 10px 16px rgba(0,0,0,0.42)) brightness(0.4)' } as object,
   // Nobody has cut this one out yet: a trading sticker, white edge and all.
   photo: {
     flex: 1,

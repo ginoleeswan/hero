@@ -13,15 +13,15 @@ _any_ surface counts the day; the streak is computed from distinct days, not
 per-surface. The surfaces know nothing about streaks — they each call one
 fire-and-forget recorder and move on.
 
-| Surface               | Key           | Where it lives                                                                                               | Daily selection                                                                    |
-| --------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| Guess-the-Hero puzzle | `puzzle`      | `/play` (`app/play.tsx` + `.web.tsx`) → `src/components/game/PacketGame.tsx` → `src/hooks/useDailyPacket.ts` | `src/lib/game/packets.json` — a fixed calendar of 462 heroes, shipped with the app |
-| Daily debate          | `debate`      | Today's Matchup on Explore; votes via `src/hooks/useMatchupVote.ts`                                          | `daily_debate` table row per date                                                  |
-| Team battle           | `team_battle` | Arena; `src/hooks/useTeamBattle.ts`                                                                          | `pickDailyTeamPair` in `src/lib/db/teams.ts`, deterministic client-side            |
+| Surface               | Key           | Where it lives                                                                                               | Daily selection                                                                      |
+| --------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Guess-the-Hero puzzle | `puzzle`      | `/play` (`app/play.tsx` + `.web.tsx`) → `src/components/game/PacketGame.tsx` → `src/hooks/useDailyPacket.ts` | `src/lib/game/packets.json` — a fixed calendar of 462 heroes, shipped with the app   |
+| Daily debate          | `debate`      | Today's Matchup on Explore; votes via `src/hooks/useMatchupVote.ts`                                          | `daily_debate` table row per date                                                    |
+| Team battle           | `team_battle` | `/versus/team/today` → `src/components/clash/ClashGame.tsx` → `src/hooks/useClash.ts`                        | `clashFor` in `src/lib/clash/clash.ts` — a fixed running order, shipped with the app |
 
 **Everything is anchored to the UTC calendar day.** The server stamps
-`current_date` (UTC on Supabase), the debate roll runs at 00:05 UTC, and the
-team-battle seed is `yyyymmdd` from `getUTC*` methods. Use local dates anywhere
+`current_date` (UTC on Supabase), the debate roll runs at 00:05 UTC, and both
+games look their day up by UTC date. Use local dates anywhere
 in this system and "today" disagrees across timezones around midnight — that's
 the trap.
 
@@ -122,16 +122,14 @@ yesterday closes and today opens in one pass. `getYesterdayResult`
 compare pages vote on arbitrary pairs. That's why completion goes through
 `recordDebateCompletionIfDaily` (`src/lib/db/dailies.ts`), which checks the
 voted pair against today's `daily_debate` row — order-insensitively — before
-counting the day. The team battle has the same guard
-(`recordTeamBattleCompletionIfDaily`).
+counting the day.
 
 ## The team battle
 
-No table drives the daily pair. `getFeaturedTeams` pulls the top-40 featured
-teams, and `pickDailyTeamPair` picks two deterministically from a UTC
-`yyyymmdd` seed — pure, tested (`__tests__/lib/db/teams.test.ts`), and
-identical for every client without a cron. `useTeamBattle` records the
-completion on vote.
+Five rounds between two squads, the same pairing for everybody on a UTC day.
+Finishing today's battle records the completion, won or lost; replaying it,
+playing another pairing or playing teams from the builder does not. How it works:
+[arena-and-matchups.md](arena-and-matchups.md#team-battles-and-the-builder).
 
 ## The streak calendar
 

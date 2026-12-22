@@ -6,6 +6,7 @@ import { useDraftClash } from '../../hooks/useDraftClash';
 import { useScreenChrome } from '../../hooks/useScreenChrome';
 import { parseIds } from '../../lib/parseIds';
 import { shareLink } from '../../lib/share';
+import { BALANCED } from '../game/packet/Rise';
 import { Text } from '../ui/Text';
 import { ClashGame } from './ClashGame';
 
@@ -69,10 +70,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   body: {
+    ...BALANCED,
     marginTop: 8,
     maxWidth: 340,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 17,
+    fontSize: 18,
     lineHeight: 24,
     color: INK_TEXT.muted,
     textAlign: 'center',
@@ -87,5 +89,5 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.beige,
   },
   pressed: { transform: [{ scale: 0.96 }] },
-  buttonText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 17, color: COLORS.deepNavy },
+  buttonText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 18, color: COLORS.deepNavy },
 });

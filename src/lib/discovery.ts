@@ -1,5 +1,4 @@
 import type { Hero } from './db/heroes';
-import type { FeaturedTeam } from './db/teams';
 
 export interface HeroLite {
   id: string;
@@ -11,11 +10,6 @@ export interface Matchup {
   a: HeroLite;
   b: HeroLite;
 }
-export interface TeamMatchup {
-  a: FeaturedTeam;
-  b: FeaturedTeam;
-}
-
 const lite = (h: Hero): HeroLite => ({
   id: h.id,
   name: h.name,
@@ -66,15 +60,6 @@ export function buildGoliathMatches(pool: Hero[], n: number): Matchup[] {
     const weak = ranked[ranked.length - 1 - i];
     if (strong.id === weak.id) break;
     out.push({ a: lite(weak), b: lite(strong) });
-  }
-  return out;
-}
-
-/** Featured team vs featured team — consecutive distinct pairs from the list. */
-export function buildTeamMatches(teams: FeaturedTeam[], n: number): TeamMatchup[] {
-  const out: TeamMatchup[] = [];
-  for (let i = 0; i + 1 < teams.length && out.length < n; i += 2) {
-    if (teams[i].id !== teams[i + 1].id) out.push({ a: teams[i], b: teams[i + 1] });
   }
   return out;
 }

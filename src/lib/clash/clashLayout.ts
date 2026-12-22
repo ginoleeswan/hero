@@ -89,8 +89,9 @@ function tallLayout({ width, height, top, bottom, rounds }: ClashLayoutInput): C
     size: tablet ? 68 : small ? 34 : 46,
   };
 
-  const cardH = tablet ? 168 : small ? 86 : 108;
-  const nameRow = tablet ? 40 : small ? 26 : 32;
+  const cardH = tablet ? 168 : small ? 82 : 108;
+  // Two lines of a name, under the sticker.
+  const nameRow = tablet ? 40 : 32;
   const column = Math.min(width - margin * 2, 620);
   const gap = tablet ? 14 : 6;
   const hand = {
@@ -191,7 +192,7 @@ function wideLayout({ width, height, top, bottom, rounds }: ClashLayoutInput): C
   };
 
   const cardH = small ? 104 : clamp(height * 0.16, 130, 190);
-  const nameRow = small ? 28 : 34;
+  const nameRow = small ? 35 : 42;
   const gap = 16;
   const cardW = cardH * 0.86;
   const column = cardW * 5 + gap * 4;

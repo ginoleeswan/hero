@@ -74,6 +74,12 @@ export function clashFor(date: string): [Squad, Squad] {
   return [BY_ID.get(a) as Squad, BY_ID.get(b) as Squad];
 }
 
+/** The battles that follow a date's, for somebody who has finished it. */
+export const clashesAfter = (date: string, n: number): [Squad, Squad][] =>
+  Array.from({ length: n }, (_, i) =>
+    clashFor(clashDay(Date.parse(`${date}T00:00:00Z`) + (i + 1) * DAY_MS)),
+  );
+
 export const clashSlug = ([a, b]: [Squad, Squad]): string => `${a.id}-vs-${b.id}`;
 
 /** "avengers-vs-justice-league" as two squads. Squad ids never contain "-vs-". */

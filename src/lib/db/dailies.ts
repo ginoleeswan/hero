@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../supabase';
 import { getDailyDebate, todayIso } from './dailyDebate';
-import { getTodaysTeamBattle } from './teams';
 
 // Daily plumbing, in two layers.
 //
@@ -105,24 +104,6 @@ export async function recordDebateCompletionIfDaily(
     const daily = [today.heroAId, today.heroBId].sort();
     if (voted[0] === daily[0] && voted[1] === daily[1]) {
       await recordDailyCompletion('debate');
-    }
-  } catch {
-    /* fire-and-forget */
-  }
-}
-
-/** Same guard for the team battle: only today's deterministic pair counts. */
-export async function recordTeamBattleCompletionIfDaily(
-  teamAId: string,
-  teamBId: string,
-): Promise<void> {
-  try {
-    const today = await getTodaysTeamBattle();
-    if (!today) return;
-    const voted = [teamAId, teamBId].sort();
-    const daily = [today.teamA.id, today.teamB.id].sort();
-    if (voted[0] === daily[0] && voted[1] === daily[1]) {
-      await recordDailyCompletion('team_battle');
     }
   } catch {
     /* fire-and-forget */

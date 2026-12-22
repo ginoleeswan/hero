@@ -3,19 +3,23 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
+import Animated, { Easing, ZoomIn } from 'react-native-reanimated';
 import { COLORS, INK_TEXT } from '../../constants/colors';
 import type { ClashSide, Side } from '../../hooks/useClash';
 import { track } from '../../lib/analytics';
 import { statFor, type Outcome, type Score } from '../../lib/clash/clash';
+import { headlineFor, stampFor, verdictFor } from '../../lib/clash/words';
 import type { ClashLayout } from '../../lib/clash/clashLayout';
 import { untilNextPacket } from '../../lib/game/packets';
 import { buildClashShare } from '../../lib/game/shareGrid';
 import { boxStyle } from '../game/packet/GuessField';
 import { BALANCED, Rise } from '../game/packet/Rise';
 import { Text } from '../ui/Text';
-import { TEST_ART, faceUrl, testIcon } from './clashArt';
+import { TEST_ART, faceUrl, fitLine, stampSticker, testIcon } from './clashArt';
 
 const isWeb = Platform.OS === 'web';
+/** Past its size and back, the way a sticker is slapped on. */
+const LAND = Easing.bezier(0.3, 1.7, 0.5, 1);
 
 /** "7 h 12 min", to the minute. */
 function useCountdown(): string {
@@ -27,20 +31,6 @@ function useCountdown(): string {
   const minutes = Math.ceil(ms / 60_000);
   const h = Math.floor(minutes / 60);
   return h > 0 ? `${h} h ${minutes % 60} min` : `${minutes} min`;
-}
-
-export function headlineFor({ mine, theirs }: Score, them: string): string {
-  if (mine === theirs) return `All square, ${mine}–${theirs}`;
-  return mine > theirs ? `You won ${mine}–${theirs}` : `${them} won ${theirs}–${mine}`;
-}
-
-/** What to make of the score, given the best that hand could have done. */
-export function verdictFor({ mine, theirs }: Score, best: number, rounds: number): string {
-  if (mine === rounds) return 'Every single round. Flawless.';
-  if (mine >= best) return 'Nobody could have done better with that squad.';
-  const more = `The best line-up takes ${best}.`;
-  if (mine > theirs) return more;
-  return mine === theirs ? `So close. ${more}` : `It can be won. ${more}`;
 }
 
 export function ClashEnding({
@@ -74,8 +64,16 @@ export function ClashEnding({
   const next = useCountdown();
   const [copied, setCopied] = useState(false);
   const centred = end.align === 'center';
+  /** A short screen, where everything has to be a size smaller to fit. */
+  const tight = end.card.h < (wide ? 400 : 330);
+  const big = wide && !tight;
   const title = headlineFor(score, set.theirs.name);
-  const size = title.length > 18 ? end.title.size * 0.66 : end.title.size;
+  // On one line if it can be read at that size, on two smaller ones if not.
+  const oneLine = fitLine(title, end.title.w, end.title.size);
+  const size = oneLine > end.title.size * 0.62 ? oneLine : end.title.size * 0.66;
+
+  const stamp = stampFor(score, outcomes.length, [set.mine.fighters, set.theirs.fighters]);
+  const stampW = Math.min(end.shot.w * 0.46, 330);
 
   const share = async () => {
     const message = buildClashShare({
@@ -106,6 +104,28 @@ export function ClashEnding({
 
   return (
     <>
+      {stamp ? (
+        <Animated.View
+          pointerEvents="none"
+          entering={still ? undefined : ZoomIn.duration(420).delay(1250).easing(LAND)}
+          style={[
+            styles.at,
+            {
+              left: end.shot.x + end.shot.w - stampW * (wide ? 0.94 : 1.02),
+              top: end.shot.y + end.shot.h - stampW * (wide ? 0.62 : 0.56),
+              width: stampW,
+              height: stampW * 0.72,
+            },
+          ]}
+        >
+          <Image
+            source={stampSticker(stamp)}
+            style={styles.stamp}
+            contentFit="contain"
+            accessible={false}
+          />
+        </Animated.View>
+      ) : null}
       <View
         pointerEvents="none"
         style={[styles.at, styles.title, centred && styles.centre, boxStyle(end.title)]}
@@ -127,11 +147,18 @@ export function ClashEnding({
       </View>
       <View style={[styles.at, styles.card, boxStyle(end.card)]}>
         <Rise still={still} delay={520}>
-          <Text style={[styles.line, wide && styles.lineWide, centred && styles.middle]}>
+          <Text
+            style={[
+              styles.line,
+              big && styles.lineWide,
+              tight && styles.lineTight,
+              centred && styles.middle,
+            ]}
+          >
             {verdictFor(score, best, outcomes.length)}
           </Text>
         </Rise>
-        <View style={styles.rounds}>
+        <View style={[styles.rounds, tight && styles.roundsTight]}>
           {outcomes.map((o, r) => {
             const test = set.plan.tests[r];
             const mine = set.mine.fighters[picks[r]];
@@ -144,7 +171,12 @@ export function ClashEnding({
                   style={styles.duel}
                 >
                   <View
-                    style={[styles.face, wide && styles.faceWide, o === 'win' && styles.faceMine]}
+                    style={[
+                      styles.face,
+                      big && styles.faceWide,
+                      tight && !wide && styles.faceTight,
+                      o === 'win' && styles.faceMine,
+                    ]}
                   >
                     <Image
                       source={faceUrl(mine)}
@@ -168,7 +200,8 @@ export function ClashEnding({
                   <View
                     style={[
                       styles.face,
-                      wide && styles.faceWide,
+                      big && styles.faceWide,
+                      tight && !wide && styles.faceTight,
                       o === 'loss' && styles.faceTheirs,
                     ]}
                   >
@@ -184,7 +217,7 @@ export function ClashEnding({
             );
           })}
         </View>
-        <Rise still={still} delay={960} style={styles.buttons}>
+        <Rise still={still} delay={960} style={[styles.buttons, tight && styles.buttonsTight]}>
           <Pressable
             onPress={() => void share()}
             role="button"
@@ -207,7 +240,7 @@ export function ClashEnding({
             style={styles.link}
           >
             <Text style={styles.linkText} numberOfLines={1}>
-              Be {set.theirs.name}
+              Swap sides
             </Text>
           </Pressable>
           <Pressable onPress={onBuild} role="link" style={styles.link}>
@@ -227,6 +260,7 @@ export function ClashEnding({
 }
 
 const styles = StyleSheet.create({
+  stamp: { width: '100%', height: '100%', transform: [{ rotate: '-7deg' }] },
   at: { position: 'absolute' },
   middle: { textAlign: 'center' },
   centre: { alignItems: 'center' },
@@ -235,17 +269,20 @@ const styles = StyleSheet.create({
   card: { justifyContent: 'flex-start' },
   line: {
     fontFamily: 'Nunito_700Bold',
-    fontSize: 17,
+    fontSize: 18,
     lineHeight: 24,
     color: INK_TEXT.primary,
     ...BALANCED,
   },
-  lineWide: { fontSize: 20, lineHeight: 28 },
+  lineWide: { fontSize: 23, lineHeight: 30 },
+  lineTight: { fontSize: 15, lineHeight: 21 },
   rounds: { flexDirection: 'row', gap: 6, marginTop: 12 },
+  roundsTight: { marginTop: 8 },
   round: { flex: 1 },
   duel: { alignItems: 'center' },
   face: { width: 50, height: 50, padding: 4, borderRadius: 999 },
   faceWide: { width: 66, height: 66 },
+  faceTight: { width: 42, height: 42 },
   faceMine: { backgroundColor: COLORS.orange },
   faceTheirs: { backgroundColor: COLORS.blue },
   faceArt: { width: '100%', height: '100%' },
@@ -259,6 +296,7 @@ const styles = StyleSheet.create({
   },
   icon: { width: 24, height: 24 },
   buttons: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  buttonsTight: { marginTop: 9 },
   button: {
     flex: 1,
     height: 52,
@@ -268,9 +306,9 @@ const styles = StyleSheet.create({
   },
   pressed: { transform: [{ scale: 0.96 }] },
   solid: { backgroundColor: COLORS.beige },
-  solidText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 17, color: COLORS.deepNavy },
+  solidText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 18, color: COLORS.deepNavy },
   outline: { borderWidth: 1.5, borderColor: 'rgba(245,235,220,0.5)' },
-  outlineText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 17, color: INK_TEXT.primary },
+  outlineText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 18, color: INK_TEXT.primary },
   links: { flexDirection: 'row', gap: 22, justifyContent: 'flex-start' },
   linksCentred: { justifyContent: 'center' },
   link: { minHeight: 44, justifyContent: 'center', flexShrink: 1 },
@@ -280,5 +318,5 @@ const styles = StyleSheet.create({
     color: INK_TEXT.primary,
     textDecorationLine: 'underline',
   },
-  next: { fontFamily: 'Nunito_700Bold', fontSize: 14, lineHeight: 20, color: INK_TEXT.muted },
+  next: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 20, color: INK_TEXT.muted },
 });

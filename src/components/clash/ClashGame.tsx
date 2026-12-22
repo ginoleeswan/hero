@@ -39,7 +39,7 @@ import { playSound } from '../game/packet/sound';
 import { RadialBloom } from '../ui/RadialBloom';
 import { Text } from '../ui/Text';
 import { ClashEnding } from './ClashEnding';
-import { TEST_ART, faceUrl, hitSticker, testIcon } from './clashArt';
+import { TEST_ART, faceUrl, fitLine, hitSticker, testIcon } from './clashArt';
 import { Climb, climbTime } from './Climb';
 import { FighterSticker, type Act, type Spot } from './FighterSticker';
 
@@ -274,7 +274,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
         h: shot.h * lift,
         rot: shot.rot,
         z: shot.z,
-        opacity: out ? 0.45 : 1,
+        dim: out,
         ms: 420,
         delay: i * 18,
       };
@@ -338,8 +338,14 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
         : `${victor?.name} ${art?.won}`
       : art?.ask;
   // Always one line, whoever it names.
-  const wordSize = Math.min(layout.word.size, (layout.word.w / (line?.length ?? 1)) * 2);
+  const wordSize = fitLine(line ?? '', layout.word.w, layout.word.size);
+  const teamSize = Math.min(
+    ...squads.map((s) =>
+      fitLine(s.name, layout.pick.names[0].w - (wide ? 0 : 88), layout.pick.nameSize),
+    ),
+  );
 
+  const bigNames = wide && layout.hand.h - layout.hand.card.h > 40;
   /** Somebody will fight twice, so a sticker cannot stay up on the scoreboard. */
   const again = squads.some((s) => s.fighters.length < rounds);
 
@@ -629,8 +635,8 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
                     style={[
                       styles.flame,
                       {
-                        fontSize: layout.pick.nameSize,
-                        lineHeight: layout.pick.nameSize * 1.24,
+                        fontSize: teamSize,
+                        lineHeight: teamSize * 1.24,
                         opacity: leaning !== null && leaning !== i ? 0.5 : 1,
                       },
                     ]}
@@ -776,7 +782,7 @@ export function ClashGame({ squads, link, onEdit }: ClashGameProps) {
                       />
                       <Text
                         numberOfLines={2}
-                        style={[styles.cardName, wide && styles.cardNameWide]}
+                        style={[styles.cardName, bigNames && styles.cardNameWide]}
                       >
                         {f.name}
                       </Text>
@@ -924,13 +930,13 @@ const styles = StyleSheet.create({
   mirror: { transform: [{ scaleX: -1 }] },
   hint: {
     fontFamily: 'Nunito_700Bold',
-    fontSize: 16,
+    fontSize: 15,
     lineHeight: 22,
     color: INK_TEXT.primary,
     textAlign: 'center',
     ...BALANCED,
   },
-  hintWide: { fontSize: 20, lineHeight: 28, maxWidth: 300 },
+  hintWide: { fontSize: 18, lineHeight: 25, maxWidth: 230 },
   card: { flex: 1, justifyContent: 'flex-end', cursor: 'pointer', outlineStyle: 'none' } as object,
   waiting: { opacity: 0.55 },
   badge: { position: 'absolute', left: -3, top: -4, width: 28, height: 28 },
@@ -938,11 +944,11 @@ const styles = StyleSheet.create({
   cardName: {
     height: 32,
     fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 12.5,
+    fontSize: 12,
     lineHeight: 15,
     color: INK_TEXT.primary,
     textAlign: 'center',
   },
-  cardNameWide: { height: 34, fontSize: 15, lineHeight: 18, paddingTop: 5 },
+  cardNameWide: { height: 41, fontSize: 15, lineHeight: 18, paddingTop: 5 },
   tool: { alignItems: 'center', justifyContent: 'center' },
 });
