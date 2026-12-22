@@ -276,7 +276,7 @@ export const StarStage = memo(function StarStage(props: StageProps) {
           <View role="heading" aria-level={1} accessibilityLabel={title}>
             {spot.lines.map((line, i) => (
               <Text
-                key={line}
+                key={`${i} ${line}`}
                 numberOfLines={1}
                 style={[
                   styles.words,
