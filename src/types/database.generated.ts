@@ -2928,6 +2928,25 @@ export type Database = {
         }
         Relationships: []
       }
+      visitor_own_sessions: {
+        Row: {
+          noted_at: string
+          session_id: string
+          why: string
+        }
+        ComputedFields: never
+        Insert: {
+          noted_at?: string
+          session_id: string
+          why: string
+        }
+        Update: {
+          noted_at?: string
+          session_id?: string
+          why?: string
+        }
+        Relationships: []
+      }
       visitor_signals: {
         Row: {
           first_at: string
@@ -3892,6 +3911,7 @@ export type Database = {
         Returns: undefined
       }
       normalize_match_text: { Args: { p_text: string }; Returns: string }
+      note_own_sessions: { Args: { p_since: string }; Returns: undefined }
       pick_daily_debate: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -4046,6 +4066,15 @@ export type Database = {
         Returns: boolean
       }
       viewer_blocks_author: { Args: { p_author: string }; Returns: boolean }
+      visitor_labels: {
+        Args: { p_since: string }
+        Returns: {
+          kind: string
+          session_id: string
+          visitor: string
+          why: string
+        }[]
+      }
     }
     Enums: {
       relation_kind:

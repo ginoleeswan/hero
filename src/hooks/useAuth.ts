@@ -36,7 +36,8 @@ export function useAuth(): AuthState {
       const supabaseHost = process.env.EXPO_PUBLIC_SUPABASE_URL?.replace('https://', '') ?? '';
       const hasOwnAvatar = !!existing?.avatar_url?.includes(supabaseHost);
       await upsertProfile(user.id, {
-        display_name: (meta.full_name as string | undefined) ?? existing?.display_name ?? undefined,
+        // Google only fills a gap: this runs at every sign-in, and a chosen name wins.
+        display_name: existing?.display_name ?? (meta.full_name as string | undefined),
         avatar_url: hasOwnAvatar
           ? existing!.avatar_url!
           : ((meta.avatar_url as string | undefined) ?? existing?.avatar_url ?? undefined),
