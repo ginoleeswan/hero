@@ -1,30 +1,30 @@
-// The VS between two sides, as a moment: one of five painted stickers, torn in
-// two, whose halves meet in the middle. It knows who each half belongs to. The V
-// is the left one's and the S the right one's, so it leans to whoever is pointed
-// at, and once a side is picked it rips and the other's letter drops off.
+// The VS between two sides, as a moment: the mark (constants/vsMark) in its three
+// pieces, two letters that run into the line between them. It knows who each letter
+// belongs to. The V is the left one's and the S the right one's, so it leans to
+// whoever is pointed at, and once a side is picked the other's letter drops off.
 //
-// Which of the five it is comes from the fight (lib/debate/vs), how it arrives
-// from which it is (vsMoves). Somewhere too small for paint wants VsMark.
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// There is one mark and five ways for it to arrive (vsMoves), each with its own
+// light, and which it is comes from the fight (lib/debate/vs). Somewhere that is
+// not a moment wants VsMark.
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { Image } from 'expo-image';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { VS_H, VS_LEAN, VS_VIEWBOX, VS_W, vsPaths } from '../../constants/vsMark';
 import { useGameSound } from '../../hooks/useGameSound';
 import { useInViewOnce } from '../../hooks/useInViewOnce';
 import { VS_SHAPE } from '../../lib/debate/painting';
 import { nextVs, type VsKind } from '../../lib/debate/vs';
 import type { MatchupSide } from '../../lib/home/matchupVote';
-import { CLOUD } from '../../lib/game/packets';
-import { pixelsFor } from '../../lib/game/pictureSize';
 import { playStrike } from '../game/packet/sound';
 import { RadialBloom } from '../ui/RadialBloom';
-import { VS_LOOK } from './vsLooks';
+import { VS_LOOK, VS_WHITE } from './vsLooks';
 import { ARRIVE_MS, STRIKE_MS, arrival, type Piece } from './vsMoves';
 
 const isWeb = Platform.OS === 'web';
 
-const PIECES: Piece[] = ['v', 's', 'bolt'];
+const PIECES: Piece[] = ['bolt', 'v', 's'];
 const OWNER = { v: 'a', s: 'b', bolt: null } as const;
 
 /** Held in the middle of the picture for a beat, then down to where it lives. */
@@ -37,27 +37,55 @@ const FLASH = {
   '15%': { opacity: 0.9, transform: [{ scale: 0.8 }] },
   '100%': { opacity: 0, transform: [{ scale: 1.7 }] },
 };
-/** Still live: every few seconds it spits, and after three it is left in peace. */
-const SPIT = {
-  '0%': { opacity: 1, transform: [{ scale: 1 }] },
-  '4%': { opacity: 0.35, transform: [{ scale: 1 }] },
-  '7%': { opacity: 1, transform: [{ scale: 1.16 }] },
-  '10%': { opacity: 0.55, transform: [{ scale: 1 }] },
-  '14%': { opacity: 1, transform: [{ scale: 1.06 }] },
-  '20%': { opacity: 1, transform: [{ scale: 1 }] },
-  '100%': { opacity: 1, transform: [{ scale: 1 }] },
+/** Still live: every few seconds the line lights up, and after three it is left in peace. */
+const SURGE = {
+  '0%': { opacity: 0 },
+  '6%': { opacity: 1 },
+  '10%': { opacity: 0.35 },
+  '15%': { opacity: 0.9 },
+  '34%': { opacity: 0 },
+  '100%': { opacity: 0 },
 };
 
 /** How much bigger the picked half gets as it flies off. */
 const PICKED = 1.5;
 
-const file = (kind: VsKind, piece: Piece, points: number) =>
-  `${CLOUD}/f_auto,q_auto,c_limit,w_${pixelsFor(points)}/game-stickers/versus/${kind}-${piece}`;
+/** Brightest at the line, which is what it is lit by, and into the colour of its own side. */
+function Lit({
+  id,
+  lean,
+  side,
+  colour,
+}: {
+  id: string;
+  lean: number;
+  side: 1 | -1;
+  colour: string;
+}) {
+  const long = Math.hypot(1, lean);
+  const [x, y] = [VS_W / 2, VS_H / 2];
+  return (
+    <LinearGradient
+      id={id}
+      gradientUnits="userSpaceOnUse"
+      x1={x}
+      y1={y}
+      x2={x + (side * x) / long}
+      y2={y + (side * x * lean) / long}
+    >
+      <Stop offset="0.04" stopColor="#ffffff" />
+      <Stop offset="0.4" stopColor={VS_WHITE} />
+      <Stop offset="1" stopColor={colour} />
+    </LinearGradient>
+  );
+}
 
 export const VsClash = memo(function VsClash({
   order,
   kind: given,
   width,
+  lean = VS_LEAN,
+  lit,
   from = null,
   picked = null,
   keen = null,
@@ -71,6 +99,10 @@ export const VsClash = memo(function VsClash({
   /** Already chosen, by a screen that has something else to match (useVsKind). */
   kind?: VsKind;
   width: number;
+  /** How far its line leans for its height, where there is another that it has to carry on. */
+  lean?: number;
+  /** The light on each side, which the far edge of each letter is in. */
+  lit?: readonly [string, string];
   /** Where it goes off, from where it ends up, and how much bigger it is there. */
   from?: { x: number; y: number; scale: number } | null;
   picked?: MatchupSide | null;
@@ -87,19 +119,11 @@ export const VsClash = memo(function VsClash({
   const { sound } = useGameSound();
   const still = useReducedMotion();
   const height = width / VS_SHAPE;
-  // It is held up big before it goes to its place, and the half that is picked grows.
-  // It has to be sharp then too.
-  const largest = width * Math.max(PICKED, from?.scale ?? 1);
-  // It waits for all three pieces, and for somebody to be looking.
+  const paths = vsPaths(lean);
+  const id = useId().replace(/:/g, '');
+  // It waits for somebody to be looking.
   const ref = useRef<View>(null);
-  const seen = useInViewOnce(ref, { threshold: 0.6 });
-  const waiting = useRef(PIECES.length);
-  const [loaded, setLoaded] = useState<'no' | 'yes' | 'failed'>('no');
-  const go = seen && loaded === 'yes';
-  const onLoad = useCallback(() => {
-    waiting.current -= 1;
-    if (waiting.current === 0) setLoaded('yes');
-  }, []);
+  const go = useInViewOnce(ref, { threshold: 0.6 });
 
   const strike = useRef<() => void>(undefined);
   useEffect(() => {
@@ -185,7 +209,6 @@ export const VsClash = memo(function VsClash({
     } as object;
   };
 
-  if (loaded === 'failed') return null;
   return (
     <View
       ref={ref}
@@ -216,29 +239,46 @@ export const VsClash = memo(function VsClash({
         {PIECES.map((piece) => (
           <Animated.View key={piece} style={[StyleSheet.absoluteFill, stance(piece)]}>
             <Animated.View style={[StyleSheet.absoluteFill, arrive[piece]]}>
-              <Animated.View
-                style={[
-                  StyleSheet.absoluteFill,
-                  piece === 'bolt' && !still && go
-                    ? ({
-                        animationName: SPIT,
-                        animationDuration: 3400,
-                        animationDelay: delay + ARRIVE_MS + 1200,
-                        animationIterationCount: 3,
-                      } as object)
-                    : null,
-                ]}
-              >
-                <Image
-                  source={{ uri: file(kind, piece, largest) }}
-                  style={StyleSheet.absoluteFill}
-                  contentFit="contain"
-                  priority="high"
-                  accessible={false}
-                  onLoad={onLoad}
-                  onError={() => setLoaded('failed')}
+              {piece === 'bolt' && !still && go ? (
+                <Animated.View
+                  style={[
+                    StyleSheet.absoluteFill,
+                    styles.surge,
+                    {
+                      animationName: SURGE,
+                      animationDuration: 3400,
+                      animationDelay: delay + ARRIVE_MS + 1200,
+                      animationIterationCount: 3,
+                    } as object,
+                  ]}
+                >
+                  <Svg width={width} height={height} viewBox={VS_VIEWBOX}>
+                    <Path
+                      d={paths.line}
+                      fill={VS_LOOK[kind].glow}
+                      stroke={VS_LOOK[kind].glow}
+                      strokeWidth={34}
+                      strokeOpacity={0.5}
+                    />
+                  </Svg>
+                </Animated.View>
+              ) : null}
+              <Svg width={width} height={height} viewBox={VS_VIEWBOX}>
+                {piece !== 'bolt' && lit ? (
+                  <Defs>
+                    <Lit
+                      id={`${id}${piece}`}
+                      lean={lean}
+                      side={piece === 'v' ? -1 : 1}
+                      colour={lit[piece === 'v' ? 0 : 1]}
+                    />
+                  </Defs>
+                ) : null}
+                <Path
+                  d={paths[piece === 'bolt' ? 'line' : piece]}
+                  fill={piece !== 'bolt' && lit ? `url(#${id}${piece})` : VS_WHITE}
                 />
-              </Animated.View>
+              </Svg>
             </Animated.View>
           </Animated.View>
         ))}
@@ -248,6 +288,7 @@ export const VsClash = memo(function VsClash({
 });
 
 const styles = StyleSheet.create({
-  shadow: { filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.4))' } as object,
+  shadow: { filter: 'drop-shadow(0 4px 14px rgba(11,24,32,0.45))' } as object,
   flash: { position: 'absolute' },
+  surge: { opacity: 0, filter: isWeb ? 'blur(6px)' : undefined } as object,
 });

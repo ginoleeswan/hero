@@ -9,7 +9,7 @@ import { COLORS, INK_TEXT, SURFACE } from '../../constants/colors';
 import { useGameSound } from '../../hooks/useGameSound';
 import type { Fighter } from '../../lib/clash/clash';
 import { dealFight } from '../../lib/debate/debate';
-import { VS_TILT, paintingOf, paintingSpan, paintingWidth, vsBox } from '../../lib/debate/painting';
+import { leanOf, paintingOf, paintingSpan, paintingWidth, vsBox } from '../../lib/debate/painting';
 import { vsOrderFor } from '../../lib/debate/vs';
 import { BALANCED } from '../game/packet/Rise';
 import { playSound } from '../game/packet/sound';
@@ -112,12 +112,13 @@ export function DealtFight({
           <View
             key={`vs${hand.n}`}
             pointerEvents="none"
-            style={[styles.vs, { left: vs.x, top: vs.y, transform: [{ rotate: `${VS_TILT}deg` }] }]}
+            style={[styles.vs, { left: vs.x, top: vs.y }]}
           >
             <VsClash
               order={order}
               kind={kind}
               width={vs.w}
+              lean={leanOf(width, height) / height}
               from={from}
               apart={leaving}
               delay={hand.n > 0 ? SLAM_MS - 60 : 0}

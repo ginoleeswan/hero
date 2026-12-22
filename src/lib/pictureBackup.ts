@@ -18,7 +18,6 @@ const RULES: readonly (readonly [folder: string, before: string, after: string])
   ['/game-figures/hero/', '/backup/figure/', '.avif'],
   ['/game-stickers/sharp/hero/', '/backup/sticker/', '.avif'],
   ['/game-stickers/sharp/clue/', '/backup/clue/', '.avif'],
-  ['/game-stickers/versus/', '/backup/versus/', '.avif'],
   ['/game-icons/sharp/', '/backup/icon/', '.avif'],
   // The longer one first: the other is the start of it.
   ['/hero-portraits/framed/', '/api/picture?id=', ''],

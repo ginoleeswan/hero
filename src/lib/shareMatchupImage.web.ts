@@ -9,7 +9,7 @@ import type { RefObject } from 'react';
 import type { View } from 'react-native';
 import { COLORS, SHARE_CARD } from '../constants/colors';
 import { MARK_ASPECT, mythiqueMarkDataUri } from '../constants/brandMark';
-import { VS_ASPECT, VS_S, VS_V, VS_W } from '../constants/vsMark';
+import { VS_ASPECT, VS_W, vsPaths } from '../constants/vsMark';
 import { cardTextureDataUri } from '../constants/cardTexture';
 import { SHARE_CARD_SIZE } from '../components/compare/ShareableMatchupCard';
 
@@ -242,14 +242,16 @@ async function renderPoster(d: PosterData): Promise<HTMLCanvasElement> {
   ctx.beginPath();
   ctx.arc(cx, cy, 62, 0, Math.PI * 2);
   ctx.fill();
-  const markW = 84;
+  const markW = 78;
+  const mark = vsPaths();
   const unit = markW / VS_W;
   ctx.translate(cx - markW / 2, cy - markW / VS_ASPECT / 2);
   ctx.scale(unit, unit);
   ctx.fillStyle = COLORS.orange;
-  ctx.fill(new Path2D(VS_V));
-  ctx.fillStyle = COLORS.blue;
-  ctx.fill(new Path2D(VS_S));
+  ctx.fill(new Path2D(mark.line));
+  ctx.fillStyle = COLORS.beige;
+  ctx.fill(new Path2D(mark.v));
+  ctx.fill(new Path2D(mark.s));
   ctx.restore();
 
   // Footer rows are pinned to explicit baselines (not derived from the portrait

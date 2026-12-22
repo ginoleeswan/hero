@@ -11,8 +11,8 @@ interface VsBadgeProps {
   variant?: 'glass' | 'solid';
 }
 
-/** The flat VS logo on a small disc, for a card or a row. A fight with room to
- *  itself gets the painted one (vs/VsClash). */
+/** The VS mark on a small disc, for a card or a row. A fight with room to itself
+ *  gets the whole moment (vs/VsClash). */
 export function VsBadge({ size = 46, variant = 'glass' }: VsBadgeProps) {
   const solid = variant === 'solid';
   return (
@@ -23,7 +23,7 @@ export function VsBadge({ size = 46, variant = 'glass' }: VsBadgeProps) {
         { width: size, height: size, borderRadius: size / 2 },
       ]}
     >
-      <VsMark width={size * 0.66} />
+      <VsMark width={size * 0.6} />
     </View>
   );
 }

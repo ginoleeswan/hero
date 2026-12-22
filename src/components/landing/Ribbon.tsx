@@ -4,10 +4,9 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { COLORS } from '../../constants/colors';
 import { useInView } from '../../hooks/useInView';
-import { WALL } from '../../lib/landing/show';
+import { NAMES } from '../../lib/landing/show';
 import { Text } from '../ui/Text';
 
-const NAMES = WALL[0].all.map(({ name }) => name);
 /** Longer than any screen, twice: when the first has gone by, the second is where it was. */
 const GO = {
   animationName: {

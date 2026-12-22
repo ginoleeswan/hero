@@ -1,13 +1,15 @@
-// The VS as a flat logo, for anywhere too small for the painted one (VsClash).
-// The gap between its two letters is the lightning, so they only have to come
-// together for it to strike: that is the whole animation, once, when first seen.
+// The VS mark, for a badge, a card or a row. The two letters come together on the
+// line between them, once, when first seen. A fight with room to itself gets the
+// whole moment (VsClash).
 import { memo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { COLORS } from '../../constants/colors';
-import { VS_ASPECT, VS_S, VS_V, VS_VIEWBOX } from '../../constants/vsMark';
+import { VS_ASPECT, VS_VIEWBOX, vsPaths } from '../../constants/vsMark';
 import { useInViewOnce } from '../../hooks/useInViewOnce';
+
+const { v: V, s: S, line: LINE } = vsPaths();
 
 const knock = (from: number) => ({
   '0%': { opacity: 0, transform: [{ translateX: from }] },
@@ -18,14 +20,14 @@ const knock = (from: number) => ({
 
 export const VsMark = memo(function VsMark({
   width,
-  v = COLORS.orange,
-  s = COLORS.blue,
+  colour = COLORS.beige,
+  line = COLORS.orange,
   still = false,
 }: {
   width: number;
-  /** The left side's colour, and the right's. */
-  v?: string;
-  s?: string;
+  /** The letters', and the line's. */
+  colour?: string;
+  line?: string;
   /** For a picture that is about to be saved, which cannot wait for it. */
   still?: boolean;
 }) {
@@ -42,12 +44,15 @@ export const VsMark = memo(function VsMark({
       role="img"
       accessibilityLabel="versus"
     >
+      <Svg width={width} height={height} viewBox={VS_VIEWBOX} style={StyleSheet.absoluteFill}>
+        <Path d={LINE} fill={line} stroke={line} strokeWidth={width < 60 ? 14 : 0} />
+      </Svg>
       {(
         [
-          [VS_V, v, -1],
-          [VS_S, s, 1],
+          [V, -1],
+          [S, 1],
         ] as const
-      ).map(([path, colour, side]) => (
+      ).map(([path, side]) => (
         <Animated.View
           key={side}
           style={[

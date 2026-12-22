@@ -1,6 +1,6 @@
 // The light two people are fighting in. It comes from the middle, in the colour of whoever
-// is on each side of it, and a line as white as the border of the VS runs out of both ends
-// of its bolt to keep the two apart. The line gives way to whoever is ahead, and when
+// is on each side of it, and the line in the middle of the VS carries on out of both ends of
+// it to keep the two apart. The line gives way to whoever is ahead, and when
 // somebody has won there is only theirs.
 import { memo, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -63,11 +63,11 @@ export const StageLight = memo(function StageLight({
   height: number;
   spot: Spot;
   colours: [Light, Light];
-  /** The two ends of the bolt the line runs out of. */
+  /** The two ends of the line in the VS. */
   bolt: { top: { x: number; y: number }; bottom: { x: number; y: number } };
   /** How far past it the line goes, up and then down. */
   reach: [number, number];
-  /** As thick as the white of the VS where they meet. */
+  /** As thick as it is in the VS. */
   thick: number;
   /** It is dark behind these, down to a little way under them. */
   words: { from: number; to: number };
@@ -156,11 +156,11 @@ export const StageLight = memo(function StageLight({
               </LinearGradient>
             </Defs>
             <Path
-              d={`M${line(high) - b} ${high} L${line(high) + b} ${high} L${line(top.y) + t} ${top.y + 6} L${line(top.y) - t} ${top.y + 6} Z`}
+              d={`M${line(high) - b} ${high} L${line(high) + b} ${high} L${line(top.y + 6) + t} ${top.y + 6} L${line(top.y + 6) - t} ${top.y + 6} Z`}
               fill={`url(#${id}up)`}
             />
             <Path
-              d={`M${line(low) - b} ${low} L${line(low) + b} ${low} L${line(bottom.y) + t} ${bottom.y - 6} L${line(bottom.y) - t} ${bottom.y - 6} Z`}
+              d={`M${line(low) - b} ${low} L${line(low) + b} ${low} L${line(bottom.y - 6) + t} ${bottom.y - 6} L${line(bottom.y - 6) - t} ${bottom.y - 6} Z`}
               fill={`url(#${id}down)`}
             />
           </Svg>

@@ -1,7 +1,7 @@
-// Which VS a fight gets. There are five, painted in five materials, and each one
-// arrives its own way (components/vs). What the two of them are both best at
-// picks the material, so a contest of strength is stone and a contest of skill
-// is a blade; and whichever was up last is never up next.
+// How the VS arrives in a fight. There are five ways, each with its own light and sound
+// (components/vs), named after what they feel like. What the two of them are both best at
+// picks it, so a contest of strength lands like stone and a contest of skill is a blade
+// being drawn; and whichever was up last is never up next.
 import { TESTS, type Fighter, type Test } from '../clash/clash';
 
 export const VS_KINDS = ['lava', 'steel', 'stone', 'blade', 'cosmic'] as const;

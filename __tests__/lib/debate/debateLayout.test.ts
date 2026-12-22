@@ -58,13 +58,14 @@ describe.each(SCREENS)('the debate on a %s', (_name, width, height, top) => {
     }
   });
 
-  // Where a face goes in, between the brow and the end of the nose. The most it can ever
-  // be over is the tip of a nose, and never an eye or a mouth.
-  it('puts the VS at the height of their eyes, in the space between them', () => {
+  // It is behind both of them, so it can be bigger than the space there is, but only by as
+  // much as can go behind a nose and a brow and still be read.
+  it('puts the VS at the height of their eyes, behind the two of them', () => {
     for (const { vs, eyes, head, noses } of all) {
       expect(Math.abs(vs.y + vs.h / 2 - eyes)).toBeLessThan(head * 0.1);
-      expect(vs.x).toBeGreaterThan(noses[0] - head * 0.06);
-      expect(vs.x + vs.w).toBeLessThan(noses[1] + head * 0.06);
+      expect(middle(vs)).toBeCloseTo((noses[0] + noses[1]) / 2, 5);
+      expect(vs.w).toBeGreaterThan(noses[1] - noses[0]);
+      expect(vs.w).toBeLessThan((noses[1] - noses[0]) * 1.36);
     }
   });
 

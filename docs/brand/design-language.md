@@ -34,7 +34,8 @@ teal). Every brand piece is a page from the codex that catalogues both.
 - 84px margins at 1080; one dominant element per frame; asymmetric unless the motif is symmetric (mask, monument)
 - The logo works: as the frame (Eye-Worlds), as the seam coin (duality), as the masthead crest — never a dead footer stamp
 - Franchise-safe: generated silhouettes (`assets/silhouettes/`) + mascot are the only figures
-- **A white outline means it is stuck on top of something**: the VS, a trophy, a stamp. An icon in a row with a label has none. The line between two fighters, and the frame round them, are that same white, so the VS and the picture read as one piece
+- **A white outline means it is stuck on top of something**: a trophy, a stamp. An icon in a row with a label has none, and neither has the VS
+- **The VS is a drawn mark, never a painting** (`src/constants/vsMark.ts`): two letters and a slash, and the line between two fighters is that slash carried on. It stands behind heads and is lit by whoever is on each side. No frame, circle or outline round it
 - Characters are paintings. A sticker of one is a reward, never the default
 - No starfields, no centered icon-eyebrow-headline poster grammar, no pure black
 

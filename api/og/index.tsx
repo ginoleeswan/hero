@@ -41,6 +41,7 @@ import { ImageResponse } from '@vercel/og';
 // tokens instead of re-hardcoding a set that drifts from the in-app posters.
 import { COLORS, SHARE_CARD, shareCardBgCss } from '../../src/constants/colors';
 import { MARK_ASPECT, mythiqueMarkDataUri } from '../../src/constants/brandMark';
+import { VS_ASPECT, vsMarkDataUri } from '../../src/constants/vsMark';
 import { cardTextureDataUri } from '../../src/constants/cardTexture';
 import { cloudinarySized, tmdbSized } from '../_lib/imageUrl';
 import { houseBareName } from '../_lib/shareMeta';
@@ -54,6 +55,18 @@ const MUTED = '#9db4c4';
 const BG = shareCardBgCss(); // the shared vertical vignette, matches the posters
 const MARK_GOLD = mythiqueMarkDataUri(GOLD);
 const TEXTURE_URI = cardTextureDataUri(1200, 630, GOLD);
+
+// The VS between two people, the same one as in the app.
+const VS_MARK = vsMarkDataUri(BEIGE, GOLD);
+const vsMark = (width: number, margin: string) => (
+  <img
+    alt=""
+    src={VS_MARK}
+    width={width}
+    height={Math.round(width / VS_ASPECT)}
+    style={{ margin }}
+  />
+);
 
 // The printed-comic overlay (glow + halftone), sitting under all card content.
 const textureLayer = (
@@ -491,17 +504,7 @@ function vsCard(a: OgHero, b: OgHero, imgA: string | null, imgB: string | null) 
         >
           {a.name}
         </div>
-        <div
-          style={{
-            display: 'flex',
-            fontFamily: 'Flame',
-            fontSize: 66,
-            color: GOLD,
-            margin: '6px 0',
-          }}
-        >
-          VS
-        </div>
+        {vsMark(104, '20px 0 14px')}
         <div
           style={{
             display: 'flex',
@@ -641,17 +644,7 @@ function debateCard(
         >
           {a.name}
         </div>
-        <div
-          style={{
-            display: 'flex',
-            fontFamily: 'Flame',
-            fontSize: 48,
-            color: GOLD,
-            margin: '2px 0',
-          }}
-        >
-          VS
-        </div>
+        {vsMark(76, '14px 0 8px')}
         <div
           style={{
             display: 'flex',

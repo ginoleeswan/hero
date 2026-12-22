@@ -88,7 +88,6 @@ Sticker art is on Cloudinary:
 | A character                            | `game-stickers/sharp/hero/<id>`    | `cut-stickers.mjs` | 932 to 1350  |
 | Everything else                        | `game-stickers/sharp/clue/<name>`  | `cut-sheets.mjs`   | about 777    |
 | A test's label, with no border of ours | `game-icons/sharp/<name>`          | `cut-sheets.mjs`   | 480          |
-| The VS, torn in two                    | `game-stickers/versus/<kind>-<..>` | `cut-vs.mjs`       | 720          |
 | A character with no border             | `game-figures/hero/<id>`           | `cut-figures.mjs`  | 900          |
 
 The scripts are in `scripts/game/`, and `upload-stickers.mjs` puts all of them up.
@@ -102,7 +101,7 @@ already on phones ask for them, so they stay.
 work out the pixels from the screen (`src/lib/game/pictureSize.ts`: up to three to a
 point and a quarter over, because a tilted picture needs more than just enough, rounded up to one of seven widths so the copies are shared). A width in pixels
 at the place it is used is right on one screen and blurred on the next. Count the
-biggest it gets: the VS is held up before it lands, and the half you pick grows.
+biggest it gets: a sticker is held up before it lands.
 `Sheen` takes the same `points` as the sticker under it, so both are one download. The
 3D packet always gets the whole sticker (`clueTextureUrl`).
 

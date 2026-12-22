@@ -6,34 +6,29 @@
 import { useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useReducedMotion } from 'react-native-reanimated';
-import { COLORS, SURFACE } from '../../constants/colors';
+import { SURFACE } from '../../constants/colors';
 import { useBackAgain } from '../../hooks/useBackAgain';
 import { useCircle } from '../../hooks/useCircle';
 import { useCoverStar } from '../../hooks/useCoverStar';
 import { useStageArea } from '../../hooks/useStageArea';
-import { fitLine } from '../../lib/game/fit';
 import { circleOf, type Person } from '../../lib/landing/circles';
 import { fightOf } from '../../lib/landing/fights';
 import { withViewTransition } from '../../lib/viewTransition';
-import { Text } from '../ui/Text';
 import { PageEndCap } from '../web/PageEndCap';
 import { TOPBAR_HEIGHT } from '../web/TopBar';
 import { Connections } from './Connections';
-import { Counts } from './Counts';
-import { Crowd } from './Crowd';
-import { Features } from './Features';
 import { LandingFight } from './LandingFight';
 import { LandingPacket } from './LandingPacket';
 import { LandingYou } from './LandingYou';
+import { Pitch } from './Pitch';
+import { Rally } from './Rally';
 import { Ribbon } from './Ribbon';
-import { Wall } from './Wall';
+import { Story } from './Story';
 
 const NOBODY: never[] = [];
 /** In the middle until they say who: he has somebody of every kind around him. */
 const BATMAN: Person = { id: '69', name: 'Batman', world: 'DC Comics', real: 'Bruce Wayne', art: null }; // prettier-ignore
 const MOST = 1184;
-const PLAY = 'A universe you can play with.';
 
 export function LandingPage() {
   const router = useRouter();
@@ -51,15 +46,15 @@ export function LandingPage() {
   const around = useCircle(first, ready);
   const known = useRef<View>(null);
   const fight = useRef<View>(null);
-  const still = useReducedMotion();
   const go = (path: string) =>
     withViewTransition(() => router.push(path as Parameters<typeof router.push>[0]));
   const meet = ({ id }: { id: string }) => go(`/character/${id}`);
-  const down = (to: typeof fight) =>
-    // RNW renders View as a DOM element at runtime.
-    (to.current as unknown as HTMLElement | null)?.scrollIntoView({
-      behavior: still ? 'auto' : 'smooth',
-    });
+  /** Past all of the story in one go, which nobody wants to see at that speed. */
+  const jump = (to: typeof fight) =>
+    withViewTransition(() =>
+      // RNW renders View as a DOM element at runtime.
+      (to.current as unknown as HTMLElement | null)?.scrollIntoView({ behavior: 'instant' }),
+    );
   /** From here on the page is about them. */
   const name = (who: Person) => {
     around.start(who);
@@ -76,11 +71,10 @@ export function LandingPage() {
   const gutter = width >= 1200 ? 48 : width >= 768 ? 40 : 20;
   const column = Math.min(MOST, width - gutter * 2);
   const edge = (width - column) / 2;
-  const head = Math.floor(fitLine(PLAY, column, 52));
 
   return (
     <View style={styles.page}>
-      <Crowd
+      <Story
         width={width}
         height={height}
         top={TOPBAR_HEIGHT}
@@ -88,41 +82,28 @@ export function LandingPage() {
         back={back}
         onMeet={(who) => {
           name(data?.people.get(who.id) ?? { ...who, world: '', art: null });
-          down(known);
+          jump(known);
         }}
+        onOpen={go}
         onExplore={() => go('/explore')}
-        onFight={() => down(fight)}
+        onFight={() => jump(fight)}
         onPlay={() => go('/play')}
-        onMore={() => down(known)}
+        onFind={() => jump(known)}
       />
       {ready ? (
         <>
-          <View style={styles.counts}>
-            <Counts width={width} />
-          </View>
           <Ribbon width={width} />
-          <View style={[styles.paper, styles.first, { paddingHorizontal: edge }]}>
-            <View style={styles.head}>
-              <Text
-                role="heading"
-                aria-level={2}
-                style={[styles.title, { fontSize: head, lineHeight: Math.ceil(head * 1.22) }]}
-              >
-                More than a wiki.{'\n'}
-                {PLAY}
-              </Text>
-            </View>
-            <View ref={known} style={styles.over}>
-              <Connections
-                width={column}
-                around={around}
-                chosen={star !== null || around.from !== null}
-                onName={name}
-                onMeet={meet}
-              />
-            </View>
-            <Features width={column} onGo={go} />
+          <View ref={known} style={styles.over}>
+            <Connections
+              width={column}
+              edge={edge}
+              around={around}
+              chosen={star !== null || around.from !== null}
+              onName={name}
+              onMeet={meet}
+            />
           </View>
+          <Pitch width={width} />
         </>
       ) : null}
       <View ref={fight} style={styles.dark}>
@@ -137,10 +118,8 @@ export function LandingPage() {
       </View>
       {ready ? (
         <>
+          <Rally width={width} onGo={go} />
           <LandingPacket width={width} back={back} onPlay={() => go('/play')} />
-          <View style={[styles.paper, styles.wall, { paddingHorizontal: edge }]}>
-            <Wall width={column} edge={edge} onMeet={meet} onAll={() => go('/explore')} />
-          </View>
           <View style={{ paddingHorizontal: edge }}>
             <LandingYou width={column} edge={edge} mine={mine} onJoin={() => go('/signup')} />
           </View>
@@ -153,14 +132,7 @@ export function LandingPage() {
 
 const styles = StyleSheet.create({
   page: { backgroundColor: SURFACE.ink },
-  counts: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 48 },
-  paper: { backgroundColor: COLORS.beige },
-  /** Up under the ribbon, which is stuck over the join. */
-  first: { marginTop: -24, paddingTop: 88, paddingBottom: 72, gap: 20 },
-  wall: { paddingTop: 64, paddingBottom: 72 },
-  head: { marginBottom: 12 },
-  title: { fontFamily: 'Flame-Regular', color: COLORS.navy },
   /** The names that match can hang over the start of the next one. */
-  over: { zIndex: 1, scrollMarginTop: 72 } as object,
+  over: { zIndex: 1 },
   dark: { paddingTop: 24 },
 });

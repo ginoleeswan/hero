@@ -23,8 +23,8 @@ const PANELS: [string, number, number, number][] = [
 
 describe.each(PANELS)('two paintings on a %s', (_name, width, height, w) => {
   const seat = vsBox(width, w, height + 16);
-  const tip = tipOf(seat);
   const lean = leanOf(width, height);
+  const tip = tipOf(seat, lean / height);
   const shift = seamShift(width, height, seat);
   /** The edge between them, this far down. */
   const edge = (y: number) => width / 2 + shift + lean * (0.5 - y / height);
@@ -45,8 +45,10 @@ describe.each(PANELS)('two paintings on a %s', (_name, width, height, w) => {
     };
   };
 
-  it('runs the edge into the point of the bolt', () => {
-    expect(edge(tip.y)).toBeCloseTo(tip.x, 5);
+  it('is one straight line through the edge and the VS', () => {
+    const { top, bottom } = boltOf(seat, lean / height);
+    expect(edge(top.y)).toBeCloseTo(top.x, 5);
+    expect(edge(bottom.y)).toBeCloseTo(bottom.x, 5);
   });
 
   it('leaves no painting short of the height', () => {
@@ -105,15 +107,18 @@ describe('framing', () => {
   });
 });
 
-// The line on the stage runs out of both ends of the bolt, so it has to know where they are.
-it.each([60, 122, 240])('has the two ends of a %s wide bolt straight across its middle', (w) => {
-  const seat = vsBox(390, w, 300);
-  const { top, bottom } = boltOf(seat);
-  expect((top.x + bottom.x) / 2).toBeCloseTo(seat.x + seat.w / 2, 5);
-  expect((top.y + bottom.y) / 2).toBeCloseTo(seat.y + seat.h / 2, 5);
-  expect(top.x).toBeGreaterThan(bottom.x);
-  expect(Math.hypot(top.x - tipOf(seat).x, top.y - tipOf(seat).y)).toBeLessThan(w * 0.03);
-});
+// The line on the stage carries on out of both ends of the one in the VS, so it has to know where they are.
+it.each([60, 122, 240])(
+  'has the two ends of the line in a %s wide VS straight across its middle',
+  (w) => {
+    const seat = vsBox(390, w, 300);
+    const { top, bottom } = boltOf(seat);
+    expect((top.x + bottom.x) / 2).toBeCloseTo(seat.x + seat.w / 2, 5);
+    expect((top.y + bottom.y) / 2).toBeCloseTo(seat.y + seat.h / 2, 5);
+    expect(top.x).toBeGreaterThan(bottom.x);
+    expect(Math.hypot(top.x - tipOf(seat).x, top.y - tipOf(seat).y)).toBeLessThan(w * 0.03);
+  },
+);
 
 describe('somebody painted facing the other way', () => {
   it('is turned to face whoever they are up against', () => {

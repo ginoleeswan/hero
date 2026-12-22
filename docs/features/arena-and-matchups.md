@@ -254,7 +254,7 @@ the space between, at the height of their eyes, and the light comes from there: 
 of it is the colour that one was painted on. Their names are under their heads, and half
 the stage each is the button.
 
-Picking votes, through `useMatchupVote`, and starts the fight. The VS breaks in two and
+Picking votes, through `useMatchupVote`, and starts the fight. The VS parts along its slash and
 the six tests come up where it was, one at a time, with what each of them scored on either
 side of the line. The line gives way to whoever is ahead (`leadAfter`), and whoever loses
 a round is in the dark for it. After the last one the winner comes in to the middle and
@@ -271,12 +271,14 @@ about the moment it is in; the detail is in `OnPaper`, under it.
 - **Where everything goes** is `debateLayout` (`src/lib/debate/debateLayout.ts`),
   plain arithmetic tested on ten screen sizes. All of it is measured in heads (`head`, in
   points, from eyes to chin and back), so it is one composition at any size: heads the same
-  size, eyes on one line, noses the same way back from the middle, the VS never over an eye
-  or a mouth. `DebateWaiting` uses the same numbers, so nothing moves when the debate
+  size, eyes on one line, noses the same way back from the middle, and the VS behind both heads,
+  where neither letter is covered more than the other. `DebateWaiting` uses the same numbers, so nothing moves when the debate
   arrives.
 - **The names and buttons are in the same place whoever is on it.** Somebody with hair that
   would go up into the words (`crownOf`, from `crowns.json`) has them both stand a little
-  further back instead. `scripts/game/measure-crowns.mjs` writes that file.
+  further back instead. So does somebody whose brow, visor or hat goes past their nose
+  (`frontOf`, from `fronts.json`), or they would cover their half of the VS.
+  `scripts/game/measure-crowns.mjs` writes both files.
 - **What it says afterwards** is `debateWords` (`src/lib/debate/debate.ts`): who won,
   by how many rounds, whether you called it, and the crowd's share once there is a crowd
   (`CROWD_FLOOR`, below). A dead heat goes to whoever you picked, and says so. The score under it is
@@ -293,7 +295,7 @@ What it is made of, back to front:
 
 | Piece                                   | What it does                                                                                                                                                                         |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `StageLight`                            | A lamp each side, the line between them, and the winner's light over all of it. The line runs out of both ends of the bolt (`boltOf`), as thick as its white border                  |
+| `StageLight`                            | A lamp each side, the line between them, and the winner's light over all of it. The line is the slash of the VS, carried on to both edges of the stage at the same angle                 |
 | `StageFighter`                          | One of them: placed by `stand`, and in the light or out of it (`Stance`)                                                                                                             |
 | `StageShade`                            | Ink along the bottom and down the sides. The page behind has to be `SURFACE.ink`, or its edge shows                                                                                  |
 | `stand` (`src/lib/debate/stand.ts`)     | Where to put a cut-out for its nose and eyes to be exactly here with a head exactly this big. The landing page uses it too                                                           |
@@ -313,7 +315,7 @@ On a card there is no room for a stage, so two paintings meet nose to nose along
 edge instead. `FacingPair` draws them and `framePair` (`src/lib/debate/painting.ts`) decides
 where they go. It works from the faces, not from the middle of the pictures: the heads are
 the same size, the eyes are level, both noses are the same way back from the line, and
-nobody's chin is under the VS. The stage and the cards read the same files:
+nobody's mouth is under the VS. The stage and the cards read the same files:
 
 - `src/lib/debate/faces.json` is where each face is, any white border painted
   into the picture, and the colour behind them. `scripts/game/list-faces.mjs`
@@ -335,11 +337,20 @@ and the masks, hats and cartoons that were still off were read again by eye (`BY
 The figures were not cut again, so a cut-out can be bigger than its painting. Running
 `cut-figures.mjs` on the old cut-outs would write the old boxes back.
 
-`VsClash` is the VS: five painted designs, each torn into three pieces, with its
-own arrival, sound and exit. `vsOrder` picks one that suits the two people and
-`nextVs` never gives the same one twice running. On a card the line between the
-paintings runs out of the point of its bolt (`VsSeam`), in the same white as its outline.
-`VsMark` is the flat version, for places too small for paint.
+**The VS is one mark, drawn, not painted**: two heavy letters stepped either side of a slash,
+in `src/constants/vsMark.ts` as three paths. It is the same mark everywhere, from a row in a list
+to the size of a screen, in the app, on the web, on the share poster and on the link cards.
+
+- `VsMark` is it, still, in any two colours. Use it for anything small.
+- `VsClash` is it on a stage, behind the two heads: the two letters run into the line between
+  them, each lit by the colour of the person on its side. It leans to whoever is pointed at,
+  and the other one's letter drops off once a side is picked. How it arrives, sounds and is lit is
+  one of five (`vsMoves.ts`, `vsLooks.ts`), which is what keeps it from being the same every time:
+  `vsOrder` picks one that suits the two people and `nextVs` never gives the same one twice running.
+- The line between the two sides is always its slash carried on, at its angle (`VsSeam`).
+- Nothing goes round it: no circle, box or outline.
+- `public/backup/versus/` is the painted one before it. Nothing here asks for it, but the
+  versions of the app already on phones do, so it stays.
 
 **A card about a fight uses `FaceOff`**, which is all of the above at the size of a
 card: today's battle, the rivalry on the home page and the rows of match-ups. Give
@@ -378,7 +389,7 @@ other. Shuffle replaced "Surprise me" — that button teleported you into a rand
 arena sight unseen; here the surprise happens on the card and you decide.
 
 **`MakeAFight` looks like the thing it makes.** Two slots canted at an
-angle with the same VS medallion between them, so it reads as an
+angle with the same VS mark between them, so it reads as an
 invitation rather than a control; the toggle swaps them for two squads, which
 says without a word that one-v-one and team battle are siblings. Everything
 that starts a fight lives in this one act, ordered by how much say you want:

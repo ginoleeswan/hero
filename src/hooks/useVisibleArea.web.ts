@@ -13,7 +13,9 @@ const UNMEASURED: VisibleArea = { width: 390, height: 844, top: 0, keyboard: fal
 
 function read(): VisibleArea {
   const view = window.visualViewport;
-  const width = window.innerWidth;
+  // Without the scrollbar, which on Windows takes 15 points off one side for good:
+  // counting it puts everything that is centred a little to the right.
+  const width = document.documentElement.clientWidth;
   // A pinch zoom also shrinks the visual viewport, and must not re-flow the page.
   if (!view || view.scale > 1.01) {
     return { width, height: window.innerHeight, top: 0, keyboard: false, ready: true };
@@ -41,10 +43,14 @@ export function useVisibleArea(): VisibleArea {
     update();
     const view = window.visualViewport;
     window.addEventListener('resize', update);
+    // The scrollbar comes with the page's own height, and nobody announces that.
+    const page = new ResizeObserver(update);
+    page.observe(document.documentElement);
     view?.addEventListener('resize', update);
     view?.addEventListener('scroll', update);
     return () => {
       window.removeEventListener('resize', update);
+      page.disconnect();
       view?.removeEventListener('resize', update);
       view?.removeEventListener('scroll', update);
     };
