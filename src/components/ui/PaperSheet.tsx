@@ -33,7 +33,7 @@
 // every boundary on a page — novel once, tiresome by the third.
 //
 // NOTE for adopters: if the band directly above sets `borderBottomColor:
-// SEAM_COLOR` (StageHeader, HouseBanner and FilmBackdropHeader all do), remove
+// SEAM_COLOR` (StageHeader and HouseBanner both do), remove
 // it. The seam moves to the sheet, and a straight hairline left behind above a
 // rounded corner is worse than the flat edge it replaced.
 import { View, StyleSheet, type ViewStyle, type StyleProp } from 'react-native';

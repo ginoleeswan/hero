@@ -207,41 +207,6 @@ export async function getTitleById(id: string): Promise<HeroTitle | null> {
   return titleRowToHeroTitle(data as unknown as TitleRow);
 }
 
-const charNorm = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/**
- * Best catalog hero for a cast member's character string, or null. Matches the
- * hero name as a whole token inside the character ("Peter Parker / Spider-Man"
- * → "Spider-Man"); the longest match wins so "Spider-Man" beats "Man". Names
- * under 3 chars are ignored to avoid spurious hits.
- */
-export function matchCharacterToHero(
-  character: string | null,
-  heroes: RelatedHeroCard[],
-): RelatedHeroCard | null {
-  if (!character) return null;
-  const c = charNorm(character);
-  if (!c) return null;
-  const padded = ` ${c} `;
-  let best: RelatedHeroCard | null = null;
-  let bestLen = 0;
-  for (const h of heroes) {
-    const hn = charNorm(h.name);
-    if (hn.length < 3) continue;
-    if (c === hn) return h; // exact wins outright
-    if (padded.includes(` ${hn} `) && hn.length > bestLen) {
-      best = h;
-      bestLen = hn.length;
-    }
-  }
-  return best;
-}
-
 /**
  * The extras bag stored in titles.details (genres, recommendations, reviews,
  * crew, certification, …). Works for both film and TV (TV also carries its
@@ -291,18 +256,47 @@ export async function getCollectionTitles(t: HeroTitle): Promise<TitleRecommenda
   ).map((r) => ({ id: r.id, title: r.title, posterUrl: r.poster_url, year: r.year }));
 }
 
+interface TitleWithRow {
+  id: string;
+  title: string;
+  year: number | null;
+  poster_url: string | null;
+  votes: number | null;
+}
+
+/** Everything somebody is in, whatever most people have seen first. */
+export async function getTitlesWith(heroId: string): Promise<TitleRecommendation[]> {
+  const { data, error } = await supabase
+    .from('hero_media_appearances')
+    .select('titles ( id, title, year, poster_url, votes:details->voteCount )')
+    .eq('hero_id', heroId)
+    .limit(300);
+  if (error || !data) return [];
+  const seen = (t: TitleWithRow) => (t.poster_url ? 1e9 : 0) + (Number(t.votes) || 0);
+  return (data as unknown as { titles: TitleWithRow | null }[])
+    .flatMap(({ titles: t }) => (t ? [t] : []))
+    .sort((a, b) => seen(b) - seen(a) || (b.year ?? 0) - (a.year ?? 0))
+    .map((t) => ({ id: t.id, title: t.title, posterUrl: t.poster_url, year: t.year }));
+}
+
+/** Somebody in a film, and enough about them to tell which of the cast plays them. */
+export type TitleHero = RelatedHeroCard & {
+  full_name: string | null;
+  fame_score: number | null;
+};
+
 /** Heroes appearing in a title, ranked desc. */
-export async function getTitleHeroes(id: string): Promise<RelatedHeroCard[]> {
+export async function getTitleHeroes(id: string): Promise<TitleHero[]> {
   const { data, error } = await supabase
     .from('hero_media_appearances')
     .select(
-      'heroes ( id, name, avatar_url, image_url, image_md_url, portrait_url, publisher, alignment )',
+      'heroes ( id, name, avatar_url, image_url, image_md_url, portrait_url, publisher, alignment, full_name, fame_score )',
     )
     .eq('title_id', id)
     .order('rank', { ascending: false, nullsFirst: false })
     .limit(30);
   if (error || !data) return [];
-  return (data as unknown as { heroes: RelatedHeroCard | null }[])
+  return (data as unknown as { heroes: TitleHero | null }[])
     .filter((r) => r.heroes !== null)
     .map((r) => r.heroes!);
 }

@@ -25,10 +25,10 @@ describe('TMDB attribution', () => {
   it.each([
     ['app/settings.tsx', 'Attribution'],
     ['app/settings.web.tsx', 'Attribution'],
-    ['app/title/[id].tsx', 'TmdbCreditLine'],
+    ['src/components/film/FilmPage.tsx', 'TmdbCreditLine'],
   ])('is rendered by %s', (file, symbol) => {
     const src = readFileSync(join(ROOT, file), 'utf8');
     expect(src).toContain(`<${symbol}`);
-    expect(src).toContain("components/legal/Attribution'");
+    expect(src).toContain("/legal/Attribution'");
   });
 });

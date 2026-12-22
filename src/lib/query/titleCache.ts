@@ -33,11 +33,12 @@ export function titleStub(rec: TitleRecommendation): HeroTitle {
   };
 }
 
-/** Scan every cached recs/collection list for this title id, returning a stub. */
+/** Scan every cached recs/collection/with-somebody list for this title id, returning a stub. */
 export function findCachedTitle(client: QueryClient, id: string): HeroTitle | undefined {
   const lists = [
     ...client.getQueriesData<TitleRecommendation[]>({ queryKey: ['titles', 'recs'] }),
     ...client.getQueriesData<TitleRecommendation[]>({ queryKey: ['titles', 'collection'] }),
+    ...client.getQueriesData<TitleRecommendation[]>({ queryKey: ['titles', 'with'] }),
   ];
   for (const [, data] of lists) {
     const hit = data?.find((r) => r.id === id);

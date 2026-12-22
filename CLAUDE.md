@@ -72,7 +72,8 @@ app/
   house/               Family dynasties (index + [slug]) → docs/architecture/family-trees-and-houses.md
   event/               Live events — index, series hub [slug], edition [slug]/[edition]
   category/[slug]      One source-aware browse screen — universe/ and franchise/ re-export it
-  team/[id] · title/[id] · issue/[id] · film/[tmdbId] (legacy redirect)
+  title/[id]           Films, series, games → docs/features/film-page.md
+  team/[id] · issue/[id] · film/[tmdbId] (legacy redirect)
   admin/health         Web-only command center → docs/features/admin-command-center.md
   settings / support / privacy / terms
 

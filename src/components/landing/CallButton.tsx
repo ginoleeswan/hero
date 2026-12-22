@@ -1,5 +1,6 @@
 // The two sizes of "go on, then" on the landing page: the one thing to do, and the other.
 import { Pressable, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 import { Text } from '../ui/Text';
 
@@ -9,6 +10,7 @@ export function CallButton({
   quiet = false,
   role = 'link',
   tight = false,
+  icon,
 }: {
   label: string;
   onPress: () => void;
@@ -16,6 +18,7 @@ export function CallButton({
   role?: 'link' | 'button';
   /** Two of them on the smallest of phones. */
   tight?: boolean;
+  icon?: React.ComponentProps<typeof Ionicons>['name'];
 }) {
   return (
     <Pressable
@@ -29,6 +32,9 @@ export function CallButton({
         pressed && styles.pressed,
       ]}
     >
+      {icon ? (
+        <Ionicons name={icon} size={17} color={quiet ? COLORS.beige : COLORS.deepNavy} />
+      ) : null}
       <Text style={[styles.text, quiet && styles.light]} numberOfLines={1}>
         {label}
       </Text>
@@ -39,6 +45,8 @@ export function CallButton({
 const styles = StyleSheet.create({
   button: {
     height: 52,
+    flexDirection: 'row',
+    gap: 8,
     paddingHorizontal: 26,
     borderRadius: 999,
     alignItems: 'center',
