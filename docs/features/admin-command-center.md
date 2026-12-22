@@ -242,8 +242,6 @@ set reads "Picked automatically". Writes go through the admin-gated `set_daily_d
 
 ## Known gaps
 
-- **`admin_events_health` can be called by any signed-in member**, not only an
-  admin.
 - A crawler that opens two pages in a normal window, slowly, still counts as a
   person.
 
