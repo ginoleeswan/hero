@@ -26,12 +26,12 @@ export function DesktopColumns(props: ProfilePageModel) {
       {/* ── Sidebar ── */}
       <View style={styles.sidebar as object}>
         <DesktopIdentity {...props} />
-        <DesktopAccountCards {...props} />
+        <DesktopAccountCards />
       </View>
 
       {/* ── Main: Your Universe, Collection, Badges, Contributions, Takes ── */}
       <View style={styles.main}>
-        {gettingStartedReady && <GettingStartedCard steps={gettingStartedSteps} />}
+        {gettingStartedReady && <GettingStartedCard steps={gettingStartedSteps} flush />}
 
         {showTaste && <DesktopUniverse {...props} />}
 
@@ -77,6 +77,6 @@ const styles = StyleSheet.create({
   // Main panel
   main: {
     flex: 1,
-    paddingTop: 8,
+    paddingTop: 24,
   },
 });

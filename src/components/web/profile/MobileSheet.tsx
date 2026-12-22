@@ -57,7 +57,7 @@ export function MobileSheet(props: ProfilePageModel) {
         </SectionShell>
       )}
 
-      <MobileAccountCards {...props} />
+      <MobileAccountCards />
     </>
   );
 }

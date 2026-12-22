@@ -10,25 +10,18 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Image } from 'expo-image';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { COLORS, PAPER_TEXT } from '../../constants/colors';
 import { PACKET_ASPECT } from '../../lib/game/packetLayout';
 import { heroStickerUrl } from '../../lib/game/packets';
 import type { Face, Slot } from '../../lib/week/week';
 import { MiniPacket } from '../game/packet/MiniPacket';
+import { PRINTED } from '../game/packet/printed';
 import { Sheen } from '../game/packet/Sheen';
+import { slapStyle } from '../game/packet/slap';
 import { Text } from '../ui/Text';
 
 const isWeb = Platform.OS === 'web';
-
-/** Brought down flat, a touch hard, and pressed on. */
-const SLAP = {
-  '0%': { opacity: 0, transform: [{ scale: 1.9 }, { rotate: '16deg' }] },
-  '50%': { opacity: 1, transform: [{ scale: 0.92 }, { rotate: '-2deg' }] },
-  '75%': { opacity: 1, transform: [{ scale: 1.03 }, { rotate: '1deg' }] },
-  '100%': { opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }] },
-};
-export const SLAP_MS = 460;
 
 function Sticker({ face, style }: { face: Face; style?: StyleProp<ViewStyle> }) {
   if (face.photo === undefined) {
@@ -78,16 +71,7 @@ export function WeekSlot({
   const [over, setOver] = useState(false);
   const open = !slot.done && !slot.away;
   const [first, second] = slot.faces;
-  const slap =
-    delay === null || reduced
-      ? null
-      : ({
-          animationName: SLAP,
-          animationDuration: SLAP_MS,
-          animationDelay: delay,
-          animationTimingFunction: cubicBezier(0.3, 0, 0.4, 1),
-          animationFillMode: 'backwards',
-        } as object as StyleProp<ViewStyle>);
+  const slap = delay === null || reduced ? null : slapStyle(delay);
 
   return (
     <Pressable
@@ -109,7 +93,7 @@ export function WeekSlot({
               { scale: over ? 1.07 : 1 },
             ],
           },
-          !slot.done && styles.printed,
+          !slot.done && PRINTED,
           !slot.done && today && !slot.away && styles.printedToday,
           open && over && styles.lifted,
           slot.done && isWeb && styles.shadow,
@@ -166,14 +150,6 @@ const styles = StyleSheet.create({
     transitionDuration: '360ms',
     transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
   } as object,
-  // One faint ink, the way an album prints the picture you have yet to find.
-  printed: isWeb
-    ? ({
-        opacity: 0.34,
-        filter: 'grayscale(1) sepia(0.55) hue-rotate(150deg) saturate(1.1)',
-        mixBlendMode: 'multiply',
-      } as object)
-    : { opacity: 0.26 },
   printedToday: isWeb ? ({ opacity: 0.55 } as object) : { opacity: 0.5 },
   lifted: isWeb
     ? ({
