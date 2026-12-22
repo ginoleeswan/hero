@@ -13,7 +13,15 @@ export interface HeroTitleCastMember {
   profile_url: string | null;
 }
 
-export interface HeroTitle {
+/**
+ * A title as a hero's film strip needs it: enough to draw a card and open the
+ * title page, which loads the rest itself.
+ *
+ * The full row carries the whole cast, every streaming provider in every
+ * region and a list of stills. For Spider-Man that was 281 KB to draw a row of
+ * posters, by far the largest download on the character page; this is 10 KB.
+ */
+export interface HeroTitleCard {
   id: string; // '<source>:<external_id>', e.g. 'tmdb:603'
   source: TitleSource;
   mediaType: MediaType;
@@ -26,6 +34,10 @@ export interface HeroTitle {
   runtime: number | null;
   overview: string | null;
   trailerKey: string | null;
+}
+
+/** The whole title, for the title page. */
+export interface HeroTitle extends HeroTitleCard {
   watchProviders: Record<string, unknown> | null;
   cast: HeroTitleCastMember[] | null;
   stills: string[] | null;
@@ -48,9 +60,9 @@ export interface WatchInfo {
 }
 
 export interface TitlesByMedia {
-  film: HeroTitle[];
-  tv: HeroTitle[];
-  game: HeroTitle[];
+  film: HeroTitleCard[];
+  tv: HeroTitleCard[];
+  game: HeroTitleCard[];
 }
 
 export function buildTitleId(source: TitleSource, externalId: string): string {
@@ -65,7 +77,7 @@ export function parseTitleId(id: string): { source: string; externalId: string }
 }
 
 /** Strongest title to feature: highest-rated with a backdrop, else highest-rated. */
-export function pickFeaturedTitle(titles: HeroTitle[]): HeroTitle | null {
+export function pickFeaturedTitle(titles: HeroTitleCard[]): HeroTitleCard | null {
   if (titles.length === 0) return null;
   const withBackdrop = titles.filter((tt) => !!tt.backdropUrl);
   const pool = withBackdrop.length > 0 ? withBackdrop : titles;
@@ -76,7 +88,7 @@ export function pickFeaturedTitle(titles: HeroTitle[]): HeroTitle | null {
 }
 
 /** Split a flat title list into per-media-type buckets, preserving order. */
-export function groupTitlesByMedia(titles: HeroTitle[]): TitlesByMedia {
+export function groupTitlesByMedia(titles: HeroTitleCard[]): TitlesByMedia {
   const out: TitlesByMedia = { film: [], tv: [], game: [] };
   for (const tt of titles) out[tt.mediaType].push(tt);
   return out;
@@ -114,7 +126,7 @@ export function extractProviders(blob: Record<string, unknown> | null): WatchInf
   return { link, providers: Array.from(seen.values()) };
 }
 
-interface TitleRow {
+interface TitleCardRow {
   id: string;
   source: TitleSource;
   media_type: MediaType;
@@ -127,6 +139,9 @@ interface TitleRow {
   runtime: number | null;
   overview: string | null;
   trailer_key: string | null;
+}
+
+interface TitleRow extends TitleCardRow {
   watch_providers: Record<string, unknown> | null;
   cast_members: HeroTitleCastMember[] | null;
   stills: string[] | null;
@@ -134,10 +149,12 @@ interface TitleRow {
   details: Record<string, unknown> | null;
 }
 
-const TITLE_SELECT =
-  'id, source, media_type, external_id, title, year, poster_url, backdrop_url, vote_average, runtime, overview, trailer_key, watch_providers, cast_members, stills, revenue, details';
+const TITLE_CARD_SELECT =
+  'id, source, media_type, external_id, title, year, poster_url, backdrop_url, vote_average, runtime, overview, trailer_key';
 
-function titleRowToHeroTitle(r: TitleRow): HeroTitle {
+const TITLE_SELECT = `${TITLE_CARD_SELECT}, watch_providers, cast_members, stills, revenue, details`;
+
+function titleRowToCard(r: TitleCardRow): HeroTitleCard {
   return {
     id: r.id,
     source: r.source,
@@ -151,6 +168,12 @@ function titleRowToHeroTitle(r: TitleRow): HeroTitle {
     runtime: r.runtime,
     overview: r.overview,
     trailerKey: r.trailer_key,
+  };
+}
+
+function titleRowToHeroTitle(r: TitleRow): HeroTitle {
+  return {
+    ...titleRowToCard(r),
     watchProviders: r.watch_providers,
     cast: r.cast_members,
     stills: r.stills,
@@ -161,20 +184,20 @@ function titleRowToHeroTitle(r: TitleRow): HeroTitle {
 
 interface JoinRow {
   rank: number | null;
-  titles: TitleRow | null;
+  titles: TitleCardRow | null;
 }
 
 /** Titles a hero appears in, richest-first (rank = issue_count). */
-export async function getHeroTitles(heroId: string): Promise<HeroTitle[]> {
+export async function getHeroTitles(heroId: string): Promise<HeroTitleCard[]> {
   const { data, error } = await supabase
     .from('hero_media_appearances')
-    .select(`rank, titles ( ${TITLE_SELECT} )`)
+    .select(`rank, titles ( ${TITLE_CARD_SELECT} )`)
     .eq('hero_id', heroId)
     .order('rank', { ascending: false, nullsFirst: false });
   if (error || !data) return [];
   return (data as unknown as JoinRow[])
     .filter((r) => r.titles !== null)
-    .map((r) => titleRowToHeroTitle(r.titles!));
+    .map((r) => titleRowToCard(r.titles!));
 }
 
 /** A single title by composite id ('tmdb:603'). Null on error/not found. */

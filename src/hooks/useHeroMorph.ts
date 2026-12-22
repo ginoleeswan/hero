@@ -21,6 +21,8 @@ import {
   claimMorphReturn,
 } from '../lib/viewTransition';
 import { heroImageSource } from '../constants/heroImages';
+import { queryClient } from '../lib/query/queryClient';
+import { prefetchHeroRow } from '../lib/query/heroQueries';
 
 export function useHeroMorph(art: MorphArt, enabled = true) {
   const [morphing, setMorphing] = useState(false);
@@ -51,6 +53,7 @@ export function useHeroMorph(art: MorphArt, enabled = true) {
 
   const run = useCallback(
     (navigate: () => void) => {
+      void prefetchHeroRow(queryClient, art.id);
       if (!enabled) {
         navigate();
         return;

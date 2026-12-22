@@ -32,6 +32,7 @@ import { generateVerdict, HeroNotFoundError, type VerdictInput } from '../api';
 import { getCachedVerdict } from '../db/verdicts';
 import { queryKeys } from './keys';
 import { findCachedHero } from './heroCache';
+import { takeEarlyHeroRow } from '../earlyHero';
 
 export const CATEGORY_PAGE_SIZE = 30;
 export const HERO_SEARCH_PAGE_SIZE = 30;
@@ -225,9 +226,15 @@ export function useHeroRow(id: string | undefined) {
   return useQuery({
     queryKey: id ? queryKeys.heroDetail(id) : ['heroes', 'detail', 'disabled'],
     enabled: !!id,
-    queryFn: () => getHeroById(id!),
+    queryFn: () => loadHeroRow(id!),
     placeholderData: () => (id ? findCachedHero(client, id) : undefined),
   });
+}
+
+/** On a cold web visit the HTML has already asked for this row; use that answer
+ *  and only send a request when there isn't one (see earlyHero.ts). */
+async function loadHeroRow(id: string) {
+  return (await takeEarlyHeroRow(id)) ?? getHeroById(id);
 }
 
 /** Displayable powerstats for a hero by id, straight from the DB row. Used by
@@ -355,7 +362,9 @@ export function useRelationship(a: string | undefined, b: string | undefined) {
   });
 }
 
-/** Warm the detail row before navigating (call on card press). */
+/** Warm the detail row before navigating (call on card press). The first
+ *  character opened in a visit also has to download the page's own code, and
+ *  this way the two overlap instead of queueing. */
 export function prefetchHeroRow(client: QueryClient, id: string) {
   return client.prefetchQuery({
     queryKey: queryKeys.heroDetail(id),

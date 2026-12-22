@@ -17,12 +17,16 @@
  * Without --overwrite an image that is already hosted is left alone, so a run
  * that stopped half way can simply be run again.
  *
+ * It asks for room in Cloudinary's allowance first, and sends nothing if there is
+ * not enough: see scripts/cloudinary/allowance.ts.
+ *
  * Needs CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in
  * the environment: `node --env-file=.env.local scripts/game/upload-stickers.mjs …`
  */
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { askForRoom } from '../cloudinary/allowance.ts';
 
 const cloud = process.env.CLOUDINARY_CLOUD_NAME;
 const key = process.env.CLOUDINARY_API_KEY;
@@ -73,6 +77,7 @@ for (const kind of Object.keys(FOLDER)) {
     if (file.endsWith('.webp')) queue.push([kind, file]);
   }
 }
+await askForRoom(queue.length);
 const tally = { new: 0, kept: 0, failed: 0 };
 await Promise.all(
   Array.from({ length: 6 }, async () => {

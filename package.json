@@ -27,6 +27,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,json}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json}\"",
     "fonts:web": "node scripts/fonts/build-web-fonts.mjs",
+    "cloudinary:usage": "node --env-file=.env.local scripts/cloudinary/usage.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
     "eas-build-pre-install": "corepack enable"
   },

@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import type { MovieAppearance } from '../types';
 import { COLORS, PAPER_TEXT, ORANGE_INK } from '../constants/colors';
 import { MovieGridModal } from './MovieGridModal';
-import type { HeroTitle } from '../lib/db/titles';
+import type { HeroTitleCard } from '../lib/db/titles';
 import { pickFeaturedTitle } from '../lib/db/titles';
 
 const CARD_W = 100;
@@ -34,12 +34,12 @@ interface StripItem {
   backdropUrl: string | null;
   voteAverage: number | null;
   hasTrailer: boolean;
-  title_ref?: HeroTitle;
+  title_ref?: HeroTitleCard;
   movie?: MovieAppearance;
 }
 
 interface Props {
-  titles?: HeroTitle[];
+  titles?: HeroTitleCard[];
   movies?: MovieAppearance[];
   totalCount: number;
   contentInset?: number;
@@ -81,7 +81,7 @@ function groupByDecade(items: StripItem[]): DecadeGroup[] {
   return groups;
 }
 
-function buildItems(titles?: HeroTitle[], movies?: MovieAppearance[]): StripItem[] {
+function buildItems(titles?: HeroTitleCard[], movies?: MovieAppearance[]): StripItem[] {
   if (titles && titles.length > 0) {
     return titles.map((f) => ({
       key: f.id,
