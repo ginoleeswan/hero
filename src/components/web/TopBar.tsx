@@ -534,7 +534,7 @@ const c = StyleSheet.create({
   // sheet as well as over ink. They are light on every page.
   frostTintDesktop: {
     backgroundImage:
-      'linear-gradient(to bottom, rgba(11,24,32,0.94) 0%, rgba(11,24,32,0.84) 58%, rgba(11,24,32,0.45) 82%, transparent 100%)',
+      'linear-gradient(to bottom, rgba(11,24,32,0.96) 0%, rgba(11,24,32,0.93) 74%, rgba(11,24,32,0.5) 86%, transparent 97%)',
   } as object,
   layerHidden: { opacity: 0 } as object,
   layerShown: { opacity: 1 } as object,

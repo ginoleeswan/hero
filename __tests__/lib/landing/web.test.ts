@@ -1,6 +1,6 @@
 import { circleData as data } from '../../../src/lib/landing/circleData';
 import { circleOf } from '../../../src/lib/landing/circles';
-import { crownOf } from '../../../src/lib/debate/stand';
+import { crownOf, whole } from '../../../src/lib/debate/stand';
 import { CHEST, fits, NAMED, OVER, webLayout } from '../../../src/lib/landing/web';
 
 jest.mock('../../../src/lib/supabase', () => ({ supabase: {} }));
@@ -42,6 +42,43 @@ describe('who goes where round somebody', () => {
   it('leaves room for a name between the two at the bottom', () => {
     for (const width of [280, 362, 640]) {
       expect(webLayout(width, circles[0].groups).between).toBeGreaterThan(width * 0.3);
+    }
+  });
+
+  it('lets nobody up out of the window who was painted cut off, and clears everybody else', () => {
+    let up = 0;
+    for (const width of [280, 362, 640]) {
+      for (const { id, groups } of circles) {
+        const { seats, sill, rises, head, unit, middle } = webLayout(width, groups, id);
+        const top = seats.filter((s) => s.row === 0);
+        const middleTop = middle.y - fits(id, unit, 'middle') * crownOf(id);
+        if (rises) {
+          up += 1;
+          expect({ id, all: top.every((s) => whole(s.tie.who.id)) }).toEqual({ id, all: true });
+          // One on each side, or it is lopsided.
+          expect(top).toHaveLength(2);
+          expect(whole(id) || middleTop > sill).toBe(true);
+        } else {
+          for (const { tie, y } of top) {
+            const crown = fits(tie.who.id, head, 'side') * crownOf(tie.who.id);
+            expect(y - crown).toBeGreaterThan(sill);
+          }
+          expect(middleTop).toBeGreaterThan(sill);
+        }
+        // Everybody under them is all the way in it.
+        for (const { y, row } of seats) if (row > 0) expect(y - head).toBeGreaterThan(sill);
+      }
+    }
+    expect(up).toBeGreaterThan(300);
+  });
+
+  it('shows the same people as they were given, whoever of them is at the top', () => {
+    for (const { groups } of circles) {
+      if (groups.length < 2) continue;
+      const given = groups.flatMap((g) => g.ties.slice(0, 3).map((t) => t.who.id));
+      expect(new Set(webLayout(362, groups).seats.map((s) => s.tie.who.id))).toEqual(
+        new Set(given),
+      );
     }
   });
 

@@ -1,7 +1,7 @@
 // Where everybody goes around whoever is in the middle: who is with them down one side and who
 // is against them down the other, on a curve, with room under each for a name. And the thread
 // to each of them. Everybody is where the middle of their head is, and as big as their head.
-import { crownOf } from '../debate/stand';
+import { crownOf, whole } from '../debate/stand';
 import type { Group, Side, Tie } from './circles';
 
 export interface Point {
@@ -25,6 +25,10 @@ export interface WebLayout {
   /** One head, for whoever is in the middle and for everybody else. */
   unit: number;
   head: number;
+  /** Where the window they are in starts. The two at the top come up out of it. */
+  sill: number;
+  /** False when it has to hold all of them, because one of those was painted cut off. */
+  rises: boolean;
   /** How wide a name can be under the middle, and be clear of whoever is on either side of it. */
   between: number;
   seats: Seat[];
@@ -50,8 +54,12 @@ export const NAMED = { wide: 78, small: 56 };
 const CURVE = 0.86;
 /** How far off straight a thread hangs. */
 const HANG = 0.16;
+/** How far over their eyes the window starts for whoever comes up out of it, in heads. */
+const UP = 0.55;
+/** And over the top of everybody, for when it has to hold them all. */
+const CLEAR = 10;
 
-export function webLayout(width: number, groups: Group[]): WebLayout {
+export function webLayout(width: number, groups: Group[], who = ''): WebLayout {
   const wide = width >= 520;
   const kind = wide ? 'wide' : 'small';
   const unit = Math.round(wide ? Math.min(164, width * 0.24) : Math.min(108, width * 0.262));
@@ -66,7 +74,7 @@ export function webLayout(width: number, groups: Group[]): WebLayout {
   const [first = [], second = []] =
     groups.length === 1 ? halves(groups[0]) : groups.map((g) => g.ties.map((tie) => ({ tie, side: g.side }))); // prettier-ignore
   const column = (all: { tie: Tie; side: Side }[], way: -1 | 1): Seat[] =>
-    all.slice(0, 3).map((one, i, { length }) => {
+    tallFirst(all.slice(0, 3)).map((one, i, { length }) => {
       const from = i - (length - 1) / 2;
       const far = Math.abs(from) > 0.6 ? CURVE : 1;
       // Not on a phone, where they are as near the edge as they go already.
@@ -86,15 +94,27 @@ export function webLayout(width: number, groups: Group[]): WebLayout {
       };
     });
   const between = 2 * (reach * (wide ? CURVE : 1) - head * (wide ? 1.12 : 1.02));
-  return {
-    width,
-    height,
-    middle,
-    unit,
-    head,
-    between,
-    seats: [...column(first, -1), ...column(second, 1)],
-  };
+  const seats = [...column(first, -1), ...column(second, 1)];
+  const top = seats.filter((s) => s.row === 0);
+  const over = (id: string, y: number, size: number, where: keyof typeof TALLEST) =>
+    y - fits(id, size, where) * crownOf(id);
+  const highest = over(who, middle.y, unit, 'middle');
+  const out = top.length === 2 && top[0].y === top[1].y ? top[0].y - head * UP : null;
+  // Down one side only, or with a head that was painted cut off, nobody comes up out of it.
+  const rises =
+    out !== null && top.every((s) => whole(s.tie.who.id)) && (highest > out + CLEAR || whole(who));
+  const sill = Math.round(
+    rises
+      ? out
+      : Math.min(highest, ...top.map((s) => over(s.tie.who.id, s.y, head, 'side'))) - CLEAR,
+  );
+  return { width, height, middle, unit, head, between, seats, sill, rises };
+}
+
+/** Whoever was painted with all of their head goes at the top, where all of it can be seen. */
+function tallFirst<T extends { tie: Tie }>(all: T[]): T[] {
+  const at = all.findIndex(({ tie }) => whole(tie.who.id));
+  return at > 0 ? [all[at], ...all.filter((_, i) => i !== at)] : all;
 }
 
 const put = ({ x, y }: Point) => `${x.toFixed(1)} ${y.toFixed(1)}`;

@@ -19,6 +19,13 @@ page over: type anybody, settle a fight, peel a packet. Nothing on it is a pictu
 | The packet        | `LandingPacket` | Peel the stickers off today's Guess the Hero for its clues. Naming whoever it is happens in the game, which carries on from there |
 | Who's with you?   | `LandingYou`    | Type a name and choose a hero. Your favourite is already chosen                                                                   |
 
+**Dark, paper, dark, paper, dark.** Dark is for what there is to watch or to settle: the story,
+the fight and the teams, and the way in at the end. Paper (`SURFACE.paper`) is for what there is to
+read and to try: "Your turn" with "More than a wiki", and the packet. The ribbon is stuck across
+where the dark first ends (`RIBBON` is its height, and the paper starts half of that up behind
+it); everywhere else it is a `PaperSheet`. The page was once dark from top to bottom, and
+`LandingPage.test.tsx` fails if any part of it is on the wrong one.
+
 All of them are in `src/components/landing/`, and what is in them is in `src/lib/landing/`.
 `CHARACTERS` was taken from the database on 22 December 2026 and rounded down: take it again
 when it is far out.
@@ -58,9 +65,9 @@ middle of the screen whenever it is at rest. Try it with a scrollbar showing as 
 
 ## Lit people, not cards
 
-There are no white cards and no flat bright fields. The ground is `SURFACE.ink` from top to
-bottom, and whoever a scene is about has a light behind them in their own colour (`lamp` in
-`landing/light.ts`, colours from `src/lib/debate/light.ts`).
+There are no white cards and no flat bright fields. On the dark, whoever a scene is about has a
+light behind them in their own colour (`lamp` in `landing/light.ts`, colours from
+`src/lib/debate/light.ts`). On paper people are lit in the same way, but in a window.
 
 - One light is nearly out before the next comes up. Blue and orange together are grey.
 - `bloom` has run out by the edges of whatever it is on, so there is never an edge to it. It
@@ -112,6 +119,10 @@ a second or two.
   teal light, against them down the other in orange, all looking at whoever is in the middle, with
   room under each for a name. `fits` makes somebody with very tall hair a little smaller, so
   that it does not cover the name above.
+- They are in a dark window on the paper, and the two at the top come up out of it. That shows
+  the back of their heads against beige, so it is only for people painted with all of their head
+  (`whole`, `src/lib/debate/stand.ts`); one of those is put at the top of each side when there is
+  one. When there is not, the window grows to hold everybody (`sill` and `rises`).
 - Tapping somebody moves them to the middle, and the lines are drawn again from there.
 - Naming somebody, or tapping a head in the first scene, makes them your favourite for the
   rest of the page. Wandering on from them does not.

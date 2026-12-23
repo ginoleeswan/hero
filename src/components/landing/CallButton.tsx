@@ -8,6 +8,7 @@ export function CallButton({
   label,
   onPress,
   quiet = false,
+  paper = false,
   role = 'link',
   tight = false,
   icon,
@@ -15,6 +16,8 @@ export function CallButton({
   label: string;
   onPress: () => void;
   quiet?: boolean;
+  /** Whether it is on the beige, which only a quiet one has to know. */
+  paper?: boolean;
   role?: 'link' | 'button';
   /** Two of them on the smallest of phones. */
   tight?: boolean;
@@ -26,16 +29,16 @@ export function CallButton({
       onPress={onPress}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.button,
-        quiet && styles.quiet,
+        quiet && (paper ? styles.quietPaper : styles.quiet),
         tight && styles.tight,
-        hovered && (quiet ? styles.quietOver : styles.over),
+        hovered && (quiet ? (paper ? styles.quietPaperOver : styles.quietOver) : styles.over),
         pressed && styles.pressed,
       ]}
     >
       {icon ? (
-        <Ionicons name={icon} size={17} color={quiet ? COLORS.beige : COLORS.deepNavy} />
+        <Ionicons name={icon} size={17} color={quiet && !paper ? COLORS.beige : COLORS.deepNavy} />
       ) : null}
-      <Text style={[styles.text, quiet && styles.light]} numberOfLines={1}>
+      <Text style={[styles.text, quiet && !paper && styles.light]} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -55,6 +58,8 @@ const styles = StyleSheet.create({
   },
   over: { backgroundColor: '#f08a4b' },
   quiet: { backgroundColor: 'rgba(245,235,220,0.16)' },
+  quietPaper: { backgroundColor: 'rgba(41,60,67,0.1)' },
+  quietPaperOver: { backgroundColor: 'rgba(41,60,67,0.17)' },
   quietOver: { backgroundColor: 'rgba(245,235,220,0.26)' },
   tight: { paddingHorizontal: 18 },
   pressed: { transform: [{ scale: 0.97 }] },
