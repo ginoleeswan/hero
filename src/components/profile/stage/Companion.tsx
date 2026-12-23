@@ -16,7 +16,7 @@ import { Melted } from '../../debate/StageFighter';
 import { Lamp } from '../../debate/StageLight';
 import { StageShade } from '../../debate/StageShade';
 import { boxStyle } from '../../game/packet/GuessField';
-import { HeroMonogram } from '../../HeroImage';
+import { Unknown } from '../../ui/Unknown';
 import { GRAIN } from '../../landing/light';
 
 const isWeb = Platform.OS === 'web';
@@ -111,7 +111,7 @@ const Figure = memo(function Figure({
     const box = { x: width - size - head * 0.3, y: eyes - size / 2, w: size, h: size };
     return (
       <View style={[styles.at, boxStyle(box)]}>
-        <HeroMonogram seed={star.id} name={star.name} style={StyleSheet.absoluteFill} />
+        <Unknown style={StyleSheet.absoluteFill} />
       </View>
     );
   }

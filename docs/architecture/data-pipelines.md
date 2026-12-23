@@ -34,7 +34,7 @@ TMDB ──────────────────────→ title
    Wikipedia  → article, pageviews  │
                                     │
                                     ▼   DERIVE (nightly, pure SQL)
-                       enemies/friends/teams[] → hero_relationships (cards)
+                       enemies/friends/teams[] + biographies → hero_relationships (cards)
                        titles.cast_members     → hero_media_appearances
                        wikidata/movie/issue    → fame_score (weekly)
                                     │
@@ -150,14 +150,30 @@ Fold **new SQL housekeeping here. Do not add new crons for it.**
 | `refresh-pulse`           | :12 and :45   | `refresh_section_cache('pulse')` — trailers, surges and issues for the Pulse rail                                                                                         |
 | `refresh-most-feared`     | daily 04:20   | `refresh_section_cache('most_feared')` — the Arena's villain ranking, after the links are rebuilt                                                                         |
 
-- **`rebuild_hero_relationships()`** resolves the `enemies`/`friends`/`teams`
-  name arrays into ally/enemy/teammate **cards**. 80 s or so of reading, so
-  **daily only**, but nobody waits for it: the new cards are built in a temp
-  table and MERGEd in, touching only the rows that differ. (It used to TRUNCATE
-  the live table and hold it until `nightly_maintenance()` committed, which took
-  rivalries and villains off the site for two to three minutes every night.) A
-  row put in by hand is still removed by the next run: change the arrays. Must
-  run after any enrich/merge that changes those arrays, or the cards stay empty.
+- **`rebuild_hero_relationships()`** works out who everybody knows and writes it
+  to `hero_relationships`, closest first. It only sets the work going: a cron job
+  called `relate-heroes` then runs `relating.step()` every ten seconds, 54 small
+  steps in about eleven minutes, each committed by itself, and takes itself off
+  when it is done. `select relating.stop()` stops it early and leaves the live
+  table as it was up to that step. **Never do it in one go.** The database has
+  about 1 GB of memory, and the first version of this took the whole site down
+  for two and a half minutes on 23 December 2026. Try a change on a private copy
+  first, and time the site while the real one runs.
+  - **Where a tie comes from.** The `enemies`/`friends`/`teams` lists, whichever
+    of the two people it is written on; the biographies, which link everybody
+    they mention (`hero_mentions`, kept up by a trigger); and being in the same
+    film. The kinds are `enemy`, `ally`, `teammate` and `story`, and a pair is
+    written down once each way as the closest thing they are.
+  - **Who comes first.** Whoever is written about most, both ways round, from the
+    same world. Teammates from a team of more than sixty only count if they are
+    written about together or share more than two teams.
+  - **The free plan stops at 500 MB** and this is the second biggest table. A run
+    that changes most of it leaves its index at twice the size: afterwards run
+    `reindex index concurrently hero_relationships_pkey`, then `…_reverse`, one at
+    a time. An ordinary night changes very little and needs neither.
+  - A row put in by hand is removed by the next run: change the arrays. Must run
+    after any enrich/merge that changes those arrays, or the cards stay as they
+    were.
 - **`link_tmdb_cast()`** writes `titles.cast_members` → `hero_media_appearances`
   (`source='tmdb_cast'`). Matches a credit segment against `heroes.name`, taking
   the most famous hero per name. Three segment shapes qualify: any segment after

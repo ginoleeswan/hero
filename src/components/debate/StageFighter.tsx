@@ -15,7 +15,7 @@ import { figureUrl } from '../../lib/game/figures';
 import type { Box } from '../../lib/game/packetLayout';
 import type { MatchupSide } from '../../lib/home/matchupVote';
 import { boxStyle } from '../game/packet/GuessField';
-import { HeroMonogram } from '../HeroImage';
+import { Unknown } from '../ui/Unknown';
 import { SETTLE, SLAM_MS } from './FacingPair';
 
 const isWeb = Platform.OS === 'web';
@@ -183,7 +183,7 @@ function Nobody({ who, size, onReady }: { who: Fighter; size: number; onReady: (
   return (
     <View style={styles.nobody}>
       <View style={{ width: size, height: size }}>
-        <HeroMonogram seed={who.id} name={who.name} style={styles.fill} onLoad={onReady} />
+        <Unknown style={styles.fill} onLoad={onReady} />
       </View>
     </View>
   );

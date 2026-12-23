@@ -1171,6 +1171,40 @@ export type Database = {
           },
         ]
       }
+      hero_mentions: {
+        Row: {
+          cv: number[]
+          hero_id: string
+          n: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          cv: number[]
+          hero_id: string
+          n: number[]
+        }
+        Update: {
+          cv?: number[]
+          hero_id?: string
+          n?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hero_mentions_hero_id_fkey"
+            columns: ["hero_id"]
+            isOneToOne: true
+            referencedRelation: "hero_cast_untagged"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hero_mentions_hero_id_fkey"
+            columns: ["hero_id"]
+            isOneToOne: true
+            referencedRelation: "heroes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hero_narrative_facts: {
         Row: {
           content: string
@@ -3874,6 +3908,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      hero_mentions_in: {
+        Args: { p_text: string }
+        Returns: Record<string, unknown>
+      }
       heroes_aliases_text: { Args: { arr: string[] }; Returns: string }
       invoke_edge_function: {
         Args: {
@@ -3907,6 +3945,7 @@ export type Database = {
         }
         Returns: string
       }
+      name_key: { Args: { p: string }; Returns: string }
       nightly_maintenance: {
         Args: Record<PropertyKey, never>
         Returns: undefined

@@ -1,13 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { Text } from './ui/Text';
 import { Image } from 'expo-image';
 import { COLORS } from '../constants/colors';
-import {
-  heroAvatarSource,
-  heroCameoSource,
-  heroInitials,
-  monogramColor,
-} from '../constants/heroImages';
+import { heroAvatarSource, heroCameoSource } from '../constants/heroImages';
+import { Unknown, UnknownHead } from './ui/Unknown';
 
 interface HeroAvatarProps {
   id: string | number;
@@ -33,7 +28,7 @@ interface HeroAvatarProps {
  * nodes, chips — where a cropped comic cover is unreadable mush at 30pt.
  *
  * Three tiers, in order: the flat icon avatar, then the portrait cover-crop that
- * these slots used before, then the initials monogram. Avatars only exist for the
+ * these slots used before, then somebody behind a mask. Avatars only exist for the
  * most famous heroes, so the fallbacks are the common path, not an edge case.
  *
  * Avatars are transparent PNGs, so this always paints a light chip behind them —
@@ -81,13 +76,7 @@ export function HeroAvatar({
     );
   }
 
-  return (
-    <View style={[box, styles.mono, { backgroundColor: monogramColor(id) }]}>
-      <Text style={[styles.monoText, { fontSize: Math.round(size * 0.4) }]} numberOfLines={1}>
-        {heroInitials(name)}
-      </Text>
-    </View>
-  );
+  return bare ? <UnknownHead size={size} /> : <Unknown style={box} />;
 }
 
 const styles = StyleSheet.create({
@@ -96,11 +85,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { width: '100%', height: '100%' },
-  mono: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  monoText: {
-    fontFamily: 'Flame-Regular',
-    color: 'white',
-    includeFontPadding: false,
-    textAlign: 'center',
-  },
 });

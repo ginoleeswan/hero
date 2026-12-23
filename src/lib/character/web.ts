@@ -201,3 +201,41 @@ export function pairOf(
     { ...me, x: x + (size * step) / 2 },
   ];
 }
+
+/** The order they go round in, and whoever is being looked at if there was no seat for them. */
+export function lineOf({ seats }: Pick<Orbit, 'seats'>, focus: string): string[] {
+  const ids = [...seats].sort((a, b) => a.angle - b.angle).map((s) => s.id);
+  return ids.includes(focus) ? ids : [focus, ...ids];
+}
+
+export interface Row {
+  /** The middle of it, which is the gap whoever is being looked at came out of. */
+  x: number;
+  y: number;
+  /** Of one face. */
+  size: number;
+  /** From the middle of one to the middle of the next. */
+  gap: number;
+}
+
+/**
+ * The web while two of them are being looked at: folded up into one row under them, still in
+ * the order it goes round in, so that the next person is always there to go on to. Whoever was
+ * before them is on the left and whoever is after them on the right.
+ */
+export function rowOf(
+  ids: string[],
+  focus: string,
+  row: Pick<Row, 'x' | 'gap'>,
+): Map<string, number> {
+  const at = ids.indexOf(focus);
+  const n = ids.length;
+  const seats = new Map<string, number>();
+  if (at < 0) return seats;
+  const after = Math.ceil((n - 1) / 2);
+  for (let i = 1; i < n; i++) {
+    const step = i <= after ? i - 0.5 : i - n + 0.5;
+    seats.set(ids[(at + i) % n], row.x + step * row.gap);
+  }
+  return seats;
+}

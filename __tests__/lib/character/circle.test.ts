@@ -8,12 +8,39 @@ const [JOKER, SUPERMAN, HARLEY, NOBODY] = [who('370', 'Joker', 'bad'), who('644'
 const none = { kin: new Set<string>(), against: new Set<string>() };
 
 describe('everybody in their life', () => {
-  it('leaves out what they have none of, and whoever has no page', () => {
-    const known = new Map([['Joker', JOKER]]);
-    const names = { enemy: ['Joker', 'Somebody Else'], ally: ['Nobody at all'], teammate: [] };
-    expect(circleOf({ publisher: 'DC Comics', alignment: 'good' }, names, known)).toMatchObject([
+  const batman = { publisher: 'DC Comics', alignment: 'good' };
+  it('leaves out what they have none of', () => {
+    expect(circleOf(batman, { enemies: [JOKER], allies: [], teammates: [] })).toMatchObject([
       { key: 'enemy', people: [JOKER] },
     ]);
+    expect(circleOf(batman, undefined)).toEqual([]);
+  });
+
+  it('has everybody once, as whatever they are first', () => {
+    const groups = circleOf(batman, { enemies: [JOKER], allies: [SUPERMAN], teammates: [SUPERMAN, JOKER], story: [NOBODY] }); // prettier-ignore
+    expect(groups.map((g) => [g.key, g.people.map((p) => p.name)])).toEqual([
+      ['enemy', ['Joker']],
+      ['ally', ['Superman']],
+      ['story', ['Nobody']],
+    ]);
+  });
+
+  it('has a friend he once fought as a friend, and an enemy he once helped as an enemy', () => {
+    const groups = circleOf(batman, { enemies: [SUPERMAN, JOKER], allies: [JOKER, SUPERMAN] });
+    expect(groups.map((g) => [g.key, g.people])).toEqual([
+      ['enemy', [JOKER]],
+      ['ally', [SUPERMAN]],
+    ]);
+  });
+
+  it('puts one or two who are only on a team with the friends', () => {
+    const groups = circleOf(batman, { allies: [SUPERMAN], teammates: [who('a', 'Dolphin')] });
+    expect(groups.map((g) => [g.key, g.people.length])).toEqual([['ally', 2]]);
+  });
+
+  it('keeps two different people who have the same name', () => {
+    const twins = [who('a', 'Red Hood', 'bad'), who('b', 'Red Hood', 'bad')];
+    expect(circleOf(batman, { enemies: twins })[0].people).toEqual(twins);
   });
 
   it('has the fight everybody knows first, and whoever cannot be stood there last', () => {

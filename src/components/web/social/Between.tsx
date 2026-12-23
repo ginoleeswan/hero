@@ -2,7 +2,6 @@
 // them, what they are both in, and where to go from here.
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
 import { COLORS, INK_TEXT } from '../../../constants/colors';
 import type { Known } from '../../../lib/character/web';
 import type { NeighborNode } from '../../../lib/db/heroes/neighborhood';
@@ -27,7 +26,6 @@ export function Between({
   onFight,
   onMeet,
   onTitle,
-  onStep,
 }: {
   me: NeighborNode;
   who: Known;
@@ -44,7 +42,6 @@ export function Between({
   onFight: () => void;
   onMeet: () => void;
   onTitle: (id: string) => void;
-  onStep: (by: number) => void;
 }) {
   const wide = width >= 700;
   const edge = wide ? 48 : 20;
@@ -118,23 +115,6 @@ export function Between({
           <More dark label={`Meet ${node.name}`} onPress={onMeet} />
         </View>
       )}
-      {wide
-        ? ([-1, 1] as const).map((by) => (
-            <Pressable
-              key={by}
-              role="button"
-              accessibilityLabel={by < 0 ? 'The one before' : 'The next one'}
-              onPress={() => onStep(by)}
-              style={[styles.round, styles.step, by < 0 ? { left: edge } : { right: edge }]}
-            >
-              <Ionicons
-                name={by < 0 ? 'chevron-back' : 'chevron-forward'}
-                size={22}
-                color={COLORS.beige}
-              />
-            </Pressable>
-          ))
-        : null}
     </View>
   );
 }
@@ -173,14 +153,4 @@ const styles = StyleSheet.create({
   } as object,
   filmOver: { transform: [{ scale: 1.08 }] },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 18 }, // prettier-ignore
-  round: {
-    position: 'absolute',
-    width: 44,
-    height: 44,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(245,235,220,0.12)',
-  },
-  step: { top: 20 },
 });

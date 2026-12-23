@@ -15,7 +15,7 @@ import { figureUrl } from '../../lib/game/figures';
 import { fitLine } from '../../lib/game/fit';
 import { faceCrop, groundOf } from '../../lib/matchmaker/faceCrop';
 import type { PickedHero, Rect, Side } from '../../lib/matchmaker/types';
-import { HeroMonogram } from '../HeroImage';
+import { Unknown } from '../ui/Unknown';
 import { Text } from '../ui/Text';
 
 const isWeb = Platform.OS === 'web';
@@ -76,7 +76,7 @@ export const Face = memo(function Face({
   const crop = useMemo(() => faceCrop(hero.id, w, h), [hero.id, w, h]);
   const art = hero.portrait_url ?? hero.image_url ?? null;
   if (!crop && !hasRealArt(art)) {
-    return <HeroMonogram seed={hero.id} name={hero.name} style={styles.fill} />;
+    return <Unknown style={styles.fill} />;
   }
   const uri =
     crop?.art === 'figure'

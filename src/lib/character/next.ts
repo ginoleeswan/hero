@@ -15,7 +15,7 @@ export interface NextUp {
 }
 
 const MOST = 6;
-const WHY: Record<Tie, string> = { enemy: 'An enemy', ally: 'An ally', teammate: 'On their team' };
+const WHY: Record<Tie, string> = { enemy: 'An enemy', ally: 'An ally', teammate: 'On their team', story: 'In their story' }; // prettier-ignore
 const NOTHING = { kin: new Set<string>(), against: new Set<string>() };
 
 export function nextUp(about: string, groups: Group[], teams: TeamFaces[]): NextUp[] {

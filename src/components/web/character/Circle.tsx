@@ -14,6 +14,7 @@ import { INK } from '../../landing/light';
 import { FACE_TAB, FaceTab } from '../../ui/FaceTab';
 import { PAPER_SHEET_RADIUS } from '../../ui/PaperSheet';
 import { Text } from '../../ui/Text';
+import { allOf, CROWD, Everybody } from './Everybody';
 import { Choices, More, type Column } from './parts';
 import { Together } from './Together';
 import type { CharacterPageModel } from './types';
@@ -38,6 +39,7 @@ export function Circle({
   const [tie, setTie] = useState<Tie>(groups[0].key);
   const [chosen, setChosen] = useState<string | null>(null);
   const [further, setFurther] = useState(false);
+  const [all, setAll] = useState(false);
   const began = useRef<{ x: number; y: number } | null>(null);
   const ref = useRef<View>(null);
   const near = useInViewOnce(ref, { rootMargin: '600px 0px' });
@@ -91,6 +93,7 @@ export function Circle({
             setTie(k);
             setChosen(null);
             setFurther(false);
+            setAll(false);
           }}
           c={c}
         />
@@ -163,9 +166,20 @@ export function Circle({
           />
         </View>
         <View style={styles.door}>
+          {people.length > CROWD ? (
+            <More dark role="button" label={allOf(group, all)} onPress={() => setAll(!all)} />
+          ) : null}
           <More dark label="See how everyone’s connected" onPress={() => go(`/social-web/${id}`)} />
         </View>
       </View>
+      {all ? (
+        <Everybody
+          dark
+          people={people}
+          c={c}
+          onGo={(p) => go(`/character/${p.id}?name=${encodeURIComponent(p.name)}`)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -208,6 +222,12 @@ const styles = StyleSheet.create({
     textWrap: 'balance',
   } as object,
   noteWide: { fontSize: 18, lineHeight: 29 },
-  door: { alignItems: 'center' },
+  door: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    columnGap: 24,
+    rowGap: 14,
+  },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
 });

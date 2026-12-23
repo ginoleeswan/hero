@@ -4,7 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { closeUp, hang, pictureFor } from '../../lib/landing/frame';
 import { boxStyle } from '../game/packet/GuessField';
-import { HeroMonogram } from '../HeroImage';
+import { Unknown } from '../ui/Unknown';
 
 export interface Sitter {
   id: string;
@@ -32,7 +32,7 @@ export function Framed({
   style?: StyleProp<ViewStyle>;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
-  const { id, name, art } = who;
+  const { id, art } = who;
   const picture = useMemo(() => pictureFor({ id, art }, w), [id, art, w]);
   const at = useMemo(
     () => (picture?.painted ? (close ? closeUp : hang)(id, w, h) : null),
@@ -51,7 +51,7 @@ export function Framed({
           accessible={false}
         />
       ) : (
-        <HeroMonogram seed={id} name={name} style={StyleSheet.absoluteFill} />
+        <Unknown style={StyleSheet.absoluteFill} far={w > 300} />
       )}
     </View>
   );

@@ -1,13 +1,13 @@
 // Everybody in somebody's life, by what they are to them, and where two of them stand for it.
 // An enemy is facing them. Anybody on their side is next to them, looking the same way, the
 // way there are two people on a coin.
-import type { RelatedHeroCard } from '../db/heroes';
+import type { RelatedHeroCard, RelationKind } from '../db/heroes';
 import { famousPair } from '../debate/famous';
 import { frontOf, stand, type Standing } from '../debate/stand';
 import { LAST, stands } from '../debate/stands';
 import { likeliest } from './page';
 
-export type Tie = 'enemy' | 'ally' | 'teammate';
+export type Tie = RelationKind;
 export interface Group {
   key: Tie;
   label: string;
@@ -20,17 +20,42 @@ const TIES: Omit<Group, 'people'>[] = [
   { key: 'enemy', label: 'Enemies', alone: 'Their enemies' },
   { key: 'ally', label: 'Allies', alone: 'Their allies' },
   { key: 'teammate', label: 'Team', alone: 'Their teammates' },
+  { key: 'story', label: 'In the story', alone: 'In their story' },
 ];
+
+export type Related = Record<'enemies' | 'allies' | 'teammates' | 'story', RelatedHeroCard[]>;
+const FROM = { enemy: 'enemies', ally: 'allies', teammate: 'teammates', story: 'story' } as const;
+
+const opposed = (a?: string | null, b?: string | null) =>
+  (a === 'good' && b === 'bad') || (a === 'bad' && b === 'good');
 
 export function circleOf(
   about: { publisher?: string | null; alignment?: string | null },
-  names: Record<Tie, string[]>,
-  known: Map<string, RelatedHeroCard>,
+  related: Partial<Related> | undefined,
 ): Group[] {
-  return TIES.map((tie) => {
-    const people = names[tie.key].flatMap((n) => known.get(n) ?? []);
-    return { ...tie, people: tie.key === 'teammate' ? people : likeliest(tie.key, about, people) };
-  }).filter((g) => g.people.length > 0);
+  const from = (key: Tie) => related?.[FROM[key]] ?? [];
+  // Batman against Superman is a famous fight, and he is still a friend first. Whoever is written
+  // down as both is an enemy only from the other side of good and evil.
+  const friends = new Set([...from('ally'), ...from('teammate')].map((p) => p.id));
+  const falling = (p: RelatedHeroCard) =>
+    friends.has(p.id) && !opposed(about.alignment, p.alignment);
+  // Nobody is in it twice. Whatever they are first is what they are most.
+  const seen = new Set<string>();
+  const groups = TIES.map((tie) => {
+    const people = from(tie.key).filter(
+      (p) => !seen.has(p.id) && !(tie.key === 'enemy' && falling(p)),
+    );
+    people.forEach((p) => seen.add(p.id));
+    const sided = tie.key === 'enemy' || tie.key === 'ally';
+    return {
+      ...tie,
+      people: sided ? likeliest(tie.key as 'enemy' | 'ally', about, people) : people,
+    };
+  });
+  // One or two left over from a team are not worth a place of their own.
+  const [ally, team] = [groups[1], groups[2]];
+  if (ally.people.length && team.people.length < 3) ally.people.push(...team.people.splice(0));
+  return groups.filter((g) => g.people.length > 0);
 }
 
 /**

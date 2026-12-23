@@ -26,7 +26,7 @@ import {
 } from '../../lib/debate/painting';
 import type { Box } from '../../lib/game/packetLayout';
 import type { MatchupSide } from '../../lib/home/matchupVote';
-import { HeroMonogram } from '../HeroImage';
+import { Unknown } from '../ui/Unknown';
 
 const isWeb = Platform.OS === 'web';
 
@@ -253,7 +253,7 @@ export const FacingPair = memo(function FacingPair({
             onError={loaded}
           />
         ) : (
-          <HeroMonogram seed={who.id} name={who.name} style={art()} onLoad={loaded} />
+          <Unknown style={art()} onLoad={loaded} />
         )}
         <Animated.View
           pointerEvents="none"

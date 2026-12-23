@@ -1,6 +1,7 @@
 // Everybody somebody knows, going round them on threads of light, as something to take hold of
 // and turn. Each of them is the icon of their face, which is them at any size. Pick one, and
-// the two of them come up out of it as they were painted, face to face or side by side. Go on
+// the two of them come up out of it as they were painted, face to face or side by side, and the
+// web folds up into a row of faces under them, so the next one is always there to go on to. Go
 // into theirs, and whoever is in both goes from where they were to where they are.
 //
 // Everybody has somewhere to be, worked out by lib/character/web, and on every frame they are
@@ -15,10 +16,13 @@ import { heroNodeTextureSource } from '../../../constants/heroImages';
 import { deriveCharacterTheme } from '../../../lib/accent';
 import {
   pairOf,
+  lineOf,
   placeOf,
+  rowOf,
   type Known,
   type Orbit,
   type Pose,
+  type Row,
   type Side,
 } from '../../../lib/character/web';
 import type { NeighborEdge, NeighborNode } from '../../../lib/db/heroes/neighborhood';
@@ -30,6 +34,7 @@ import { bloom, warm } from '../../landing/light';
 import { STRANDS } from '../../landing/Threads';
 import { PairLight } from '../character/PairLight';
 import { Body, type Bare } from './Body';
+import { UnknownHead } from '../../ui/Unknown';
 
 /** What each of them is, as the colour of the light they are in. */
 export const LIGHTS: Record<Side, string> = { foe: '#d8402c', friend: '#2f8fd0', kin: '#e39a34' };
@@ -41,6 +46,8 @@ const ICON = 256;
 const SLIP = 6;
 /** How much of the way they go in one frame. */
 const EASE = 0.14;
+/** As far as this across, and it is on to the next of them. */
+const PULL = 36;
 /** What all of these are for one of, in milliseconds. */
 const FRAME = 1000 / 60;
 /** It goes round by itself for a little, so that anybody can see it does. */
@@ -67,9 +74,12 @@ export function WebStage({
   focus,
   facing,
   pair,
+  row,
   width,
   height,
   onLook,
+  onStep,
+  onInto,
 }: {
   me: Bare & Partial<NeighborNode>;
   known: Known[];
@@ -79,9 +89,15 @@ export function WebStage({
   facing: boolean;
   /** Where the two of them stand, when it is two of them. */
   pair: { x: number; y: number; size: number };
+  /** Where everybody else goes meanwhile. */
+  row: Row;
   width: number;
   height: number;
   onLook: (id: string | null) => void;
+  /** On to the next of them, or back to the one before. */
+  onStep: (by: number) => void;
+  /** Into the web of whoever is being looked at. */
+  onInto: () => void;
 }) {
   const still = useReducedMotion();
   const other = focus ? known.find((k) => k.node.id === focus) : undefined;
@@ -92,6 +108,11 @@ export function WebStage({
   );
   const [over, setOver] = useState<string | null>(null);
   const seats = useMemo(() => new Map(orbit.seats.map((s) => [s.id, s])), [orbit]);
+  const folded = useMemo(
+    () => (poses && focus ? rowOf(lineOf(orbit, focus), focus, row) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the numbers in it
+    [poses, focus, orbit, row.x, row.y, row.size, row.gap],
+  );
   const friendsOf = useMemo(() => {
     if (!over) return null;
     return new Set(
@@ -119,6 +140,11 @@ export function WebStage({
     said: new Map<string, number>(),
     /** When a finger last moved. */
     last: 0,
+    /** How far along the row has been pulled, and where from. */
+    along: 0,
+    from: { x: 0, y: 0 },
+    /** How much of the web there is: all of it, or none while it is a row. */
+    open: 1,
   });
 
   const draw = useRef<(frames: number) => boolean>(() => false);
@@ -140,7 +166,10 @@ export function WebStage({
       const l = live.current;
       /** This much of what is left, however long it has been. */
       const some = (part: number) => 1 - (1 - part) ** frames;
-      const ease = still ? 1 : some(EASE);
+      const ease = still ? 1 : some(poses && l.held ? 0.5 : EASE);
+      if (!l.held) l.along += (0 - l.along) * (still ? 1 : some(0.2));
+      if (Math.abs(l.along) < 0.3 && !l.held) l.along = 0;
+      l.open += ((poses ? 0 : 1) - l.open) * (still ? 1 : some(0.2));
       const roomy = orbit.rx > 400;
       if (!l.held) {
         l.to += l.speed * frames;
@@ -149,8 +178,13 @@ export function WebStage({
       l.spin += (l.to - l.spin) * (still ? 1 : some(l.held ? 0.5 : 0.12));
       const drifting = !still && !l.held && !poses && !over && performance.now() < l.until;
       if (drifting) l.to += DRIFT.by * frames;
-      let moving = drifting || l.speed !== 0 || Math.abs(l.to - l.spin) > 0.0005;
-      const names: { id: string; el: HTMLElement; near: number; x: number; y: number; half: number; high: number; seen: number }[] = []; // prettier-ignore
+      let moving =
+        drifting ||
+        l.speed !== 0 ||
+        l.along !== 0 ||
+        Math.abs(l.to - l.spin) > 0.0005 ||
+        Math.abs((poses ? 0 : 1) - l.open) > 0.01;
+      const names: { id: string; el: HTMLElement; near: number; x: number; y: number; face: number; size: number; half: number; high: number; seen: number }[] = []; // prettier-ignore
 
       const go = (id: string, x: number, y: number, scale: number, seen: number, near: number) => {
         // They come out of the middle, which is where everybody they know is from.
@@ -191,9 +225,14 @@ export function WebStage({
           near: id === over ? 2 : near,
           x: next.x + keep,
           y: next.y + (DRAWN / 2) * next.scale,
+          face: next.x,
+          size: DRAWN * next.scale,
           half,
           high: LINE * next.scale * up,
-          seen: Math.max(roomy ? 0.7 : 0, Math.min(1, (near + 0.62) * 2.2)),
+          // In the row there is only room for the name of whoever is being pointed at.
+          seen: poses
+            ? Number(id === over)
+            : Math.max(roomy ? 0.7 : 0, Math.min(1, (near + 0.62) * 2.2)),
         });
         return next;
       };
@@ -213,6 +252,22 @@ export function WebStage({
         const picked = poses && node.id === focus;
         const p = placeOf(seat ?? { angle: 0, ring: 1.6 }, orbit, l.spin, l.zoom);
         const lit = !friendsOf || node.id === over || friendsOf.has(node.id) ? 1 : 0.24;
+        const inRow = folded?.get(node.id);
+        if (inRow !== undefined) {
+          const x = inRow + l.along;
+          // Whoever is off the end of it waits there, and does not cross the whole screen.
+          const near = Math.max(-row.gap, Math.min(width + row.gap, x));
+          const there = Math.max(0, Math.min(1, (Math.min(x, width - x) + row.size) / row.gap));
+          const big = (row.size / DRAWN) * (node.id === over ? 1.16 : 1);
+          // Round from one end of it to the other is somewhere else, and not past everybody.
+          const was = l.now.get(node.id);
+          if (was && l.open < 0.05 && Math.abs(was.x - near) > row.gap * 4)
+            l.now.set(node.id, { x: near, y: row.y, scale: big, seen: 0 });
+          const at = go(node.id, near, row.y, big, there, 0);
+          if (at.seen * l.open > 0.02)
+            threads.push({ at: { ...at, seen: at.seen * l.open }, side, id: node.id });
+          continue;
+        }
         const at = go(
           node.id,
           picked ? poses[1].x : seat ? p.x : (l.now.get(node.id)?.x ?? orbit.x),
@@ -223,20 +278,33 @@ export function WebStage({
           poses || !seat ? 0 : (0.72 + (p.near + 1) * 0.14) * lit,
           p.near,
         );
-        if (at.seen > 0.02) threads.push({ at, side, id: node.id });
+        if (at.seen * l.open > 0.02)
+          threads.push({ at: { ...at, seen: at.seen * l.open }, side, id: node.id });
       }
       // No name is written over another. The nearer of the two is the one there is.
       names.sort((a, b) => b.near - a.near);
+      const faces = poses ? [] : names;
       const shown: typeof names = [];
       for (const n of names) {
         const was = l.said.get(n.id) ?? 0;
         // One that is there stays until it is well in the way, or two of them side by side would
         // take it in turns all the way round.
         const spare = was > 0.5 ? 14 : 4;
-        const under = shown.some((o) => Math.abs(o.x - n.x) < o.half + n.half - spare && Math.abs(o.y - n.y) < (o.high + n.high) / 2); // prettier-ignore
+        const under =
+          shown.some((o) => Math.abs(o.x - n.x) < o.half + n.half - spare && Math.abs(o.y - n.y) < (o.high + n.high) / 2) || // prettier-ignore
+          // Nor behind somebody's face, where half of it is worse than none.
+          faces.some(
+            (o) =>
+              o.id !== n.id &&
+              o.near > n.near &&
+              Math.abs(o.face - n.x) < o.size * 0.34 + n.half - spare &&
+              n.y + n.high > o.y - o.size * 0.9 + spare / 2 &&
+              n.y < o.y - o.size * 0.12 - spare / 2,
+          );
         if (!under) shown.push(n);
         const to = under ? 0 : n.seen;
-        const now = still ? to : was + (to - was) * some(0.2);
+        // On the way into a row they would all be on top of each other, so they are gone first.
+        const now = still ? to : was + (to - was) * (poses && to < was ? 1 : some(0.2));
         if (Math.abs(to - now) > 0.01) moving = true;
         l.said.set(n.id, now);
         n.el.style.opacity = now.toFixed(3);
@@ -245,7 +313,7 @@ export function WebStage({
       return moving;
     };
     wake();
-  }, [me.id, known, seats, orbit, poses, focus, still, over, friendsOf, width, height, wake]);
+  }, [me.id, known, seats, orbit, poses, focus, folded, row.gap, row.size, row.y, still, over, friendsOf, width, height, wake]); // prettier-ignore
 
   useEffect(() => {
     // Somebody else's, so it comes round as it opens.
@@ -271,9 +339,11 @@ export function WebStage({
   const angleAt = (x: number, y: number) =>
     Math.atan2((x - orbit.x) / orbit.rx, (y - orbit.y) / orbit.ry);
   const hold = (e: React.PointerEvent) => {
-    if (poses) return;
     const l = live.current;
-    if (l.fingers.size === 0) l.moved = 0;
+    if (l.fingers.size === 0) {
+      l.moved = 0;
+      l.from = { x: e.clientX, y: e.clientY };
+    }
     l.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     l.held = true;
     l.speed = 0;
@@ -288,6 +358,12 @@ export function WebStage({
     l.moved += far;
     l.fingers.set(e.pointerId, at);
     if (l.moved <= SLIP) return;
+    if (poses) {
+      // The row goes with the finger, wherever on the screen that is.
+      l.along = at.x - l.from.x;
+      wake();
+      return;
+    }
     if (others) {
       const apart = (p: { x: number; y: number }) => Math.hypot(p.x - others.x, p.y - others.y);
       l.zoom = Math.max(0.8, Math.min(2.2, (l.zoom * apart(at)) / Math.max(20, apart(was))));
@@ -309,6 +385,15 @@ export function WebStage({
     if (l.fingers.size === 0) {
       // Held where it is and then let go of is not thrown.
       if (l.held && e.timeStamp - l.last > 90) l.speed = 0;
+      if (l.held && poses && Math.abs(l.along) > PULL) {
+        // As many along as it was pulled in the row, and one if it was the two of them.
+        const by =
+          l.from.y > row.y - row.size ? Math.round(-l.along / row.gap) : -Math.sign(l.along);
+        if (by !== 0) {
+          l.along += by * row.gap;
+          onStep(by);
+        }
+      }
       l.held = false;
     }
     wake();
@@ -366,13 +451,16 @@ export function WebStage({
             label={k ? `${node.name}, ${word(k)}` : null}
             word={k?.word ?? null}
             here={!k || seats.has(node.id)}
-            off={!!poses}
+            off={!!poses && !folded?.has(node.id)}
+            quiet={!!poses}
             hold={(el) => {
               if (el) els.current.set(node.id, el);
               else els.current.delete(node.id);
             }}
             onOver={(on) => setOver(on ? node.id : null)}
-            onReach={() => bring(node.id)}
+            onReach={() => {
+              if (!poses) bring(node.id);
+            }}
             onPick={() => {
               if (live.current.moved <= SLIP) onLook(node.id);
             }}
@@ -394,6 +482,24 @@ export function WebStage({
           <Come key={other.node.id} who={other.node} pose={poses[1]} />
           <Come key={me.id} who={me} pose={poses[0]} />
         </View>
+      ) : null}
+      {/* It is their face anybody would press, so that goes where the button does. */}
+      {other && poses ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          onClick={() => {
+            if (live.current.moved <= SLIP) onInto();
+          }}
+          style={{
+            ...PRESS,
+            left: poses[1].x - pair.size * 0.8,
+            top: poses[1].y - pair.size,
+            width: pair.size * 1.6,
+            height: pair.size * 2.1,
+          }}
+        />
       ) : null}
     </div>
   );
@@ -429,6 +535,7 @@ function Icon({
   word,
   here,
   off,
+  quiet,
   hold,
   onOver,
   onReach,
@@ -442,6 +549,8 @@ function Icon({
   /** Whether they are in it just now. There is no need for a picture of them before that. */
   here: boolean;
   off: boolean;
+  /** In the row, where it is only just enough to say which of them they are. */
+  quiet: boolean;
   hold: (el: HTMLElement | null) => void;
   onOver: (on: boolean) => void;
   onReach: () => void;
@@ -452,7 +561,7 @@ function Icon({
   if (here && !met) setMet(true);
   // Looking straight out if they have been drawn like that, the same as in the family tree. Then
   // from the side, cut out of their painting, then as much of the painting as there is, and then
-  // their first letter.
+  // nobody knows what they look like.
   const all = [
     heroNodeTextureSource(who.avatar_url, null, ICON)?.uri,
     headOf(who.id),
@@ -464,7 +573,13 @@ function Icon({
   const face = (
     <>
       {side ? (
-        <span style={{ ...GLOW, backgroundImage: bloom(LIGHTS[side], '50% 50%', 0.8) }} />
+        <span
+          style={{
+            ...GLOW,
+            backgroundImage: bloom(LIGHTS[side], '50% 50%', 0.8),
+            opacity: quiet ? 0.3 : 1,
+          }}
+        />
       ) : null}
       {uri && met ? (
         <img
@@ -476,7 +591,9 @@ function Icon({
           style={whole ? PAINTED : FACE}
         />
       ) : met ? (
-        <span style={LETTER}>{who.name.replace(/^the /i, '').charAt(0)}</span>
+        <span style={FACE}>
+          <UnknownHead />
+        </span>
       ) : null}
     </>
   );
@@ -569,7 +686,19 @@ const AT: React.CSSProperties = {
   opacity: 0,
   willChange: 'transform, opacity',
 };
-const GLOW: React.CSSProperties = { position: 'absolute', inset: -DRAWN * 0.42 };
+const PRESS: React.CSSProperties = {
+  position: 'absolute',
+  zIndex: 200,
+  padding: 0,
+  border: 0,
+  background: 'none',
+  cursor: 'pointer',
+};
+const GLOW: React.CSSProperties = {
+  position: 'absolute',
+  inset: -DRAWN * 0.42,
+  transition: 'opacity 320ms ease',
+};
 const FACE: React.CSSProperties = {
   position: 'absolute',
   inset: 0,
@@ -588,18 +717,6 @@ const PAINTED: React.CSSProperties = {
   objectFit: 'cover',
   objectPosition: '50% 0',
   borderRadius: '26%',
-};
-const LETTER: React.CSSProperties = {
-  position: 'absolute',
-  inset: '10%',
-  borderRadius: '30%',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  backgroundColor: '#e9ddc9',
-  color: COLORS.deepNavy,
-  fontFamily: 'Flame-Regular',
-  fontSize: 38,
 };
 const NAMES: React.CSSProperties = {
   position: 'absolute',

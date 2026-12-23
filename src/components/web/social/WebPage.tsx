@@ -7,7 +7,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { COLORS, INK_TEXT, SURFACE } from '../../../constants/colors';
 import { useSocialWeb } from '../../../hooks/useSocialWeb';
-import { knownOf, orbitOf, type Room, type Side } from '../../../lib/character/web';
+import { fitLine } from '../../../lib/game/fit';
+import {
+  knownOf,
+  lineOf,
+  orbitOf,
+  type Room,
+  type Row,
+  type Side,
+} from '../../../lib/character/web';
 import { stashFighters } from '../../../lib/compareHandoff';
 import { subjectKind, type NeighborKind } from '../../../lib/db/heroes/neighborhood';
 import { getSharedTitles } from '../../../lib/db/heroes/sharedTitles';
@@ -61,10 +69,11 @@ export function WebPage({ id }: { id: string }) {
 
   const step = useCallback(
     (by: number) => {
-      const at = known.findIndex((k) => k.node.id === focus);
-      if (at >= 0) look(known[(at + by + known.length) % known.length].node.id);
+      if (!focus) return;
+      const line = lineOf(orbit, focus);
+      look(line[(((line.indexOf(focus) + by) % line.length) + line.length) % line.length]);
     },
-    [known, focus, look],
+    [orbit, focus, look],
   );
   useEffect(() => {
     if (!focus) return;
@@ -85,12 +94,26 @@ export function WebPage({ id }: { id: string }) {
     return subjectKind(data.edges, drawn, who) === 'teammate' ? 'teammate' : 'ally';
   };
 
-  // A short screen has less of them in it, and what there is to say always fits under them.
-  const left = height - room.top;
-  const short = left < (wide ? 740 : 640);
-  const size = Math.round(Math.min(wide ? 200 : width * 0.27, left * (short ? 0.165 : 0.2)));
-  const spare = Math.max(0, left - size * 2.68 - 370) / 2;
+  // The two of them, what there is to say about them, and everybody else in a row under that. A
+  // short screen has less to say, and it is their faces that give way last.
+  const row: Row = wide
+    ? { x: width / 2, y: height - 60, size: 56, gap: 78 }
+    : height < 720
+      ? { x: width / 2, y: height - 36, size: 40, gap: 56 }
+      : { x: width / 2, y: height - 46, size: 44, gap: 58 };
+  const left = row.y - row.size * 0.72 - room.top;
+  // As much as there ever is to say, or the buttons end up on somebody's face. Their films are
+  // only for a tall window.
+  const short = left < (wide ? 740 : 540);
+  const words = wide ? (short ? 292 : 380) : short ? 272 : 300;
+  const size = Math.round(Math.max(60, Math.min(wide ? 200 : width * 0.27, (left - words) / 2.68)));
+  const spare = Math.max(0, left - size * 2.68 - words) / 2;
   const pair = { x: width / 2, y: room.top + size * 1.32 + Math.min(44, spare), size };
+  // A long name is said without the rest of it before it is cut short.
+  const across = width - (wide ? 420 : 236);
+  const whose = me ? `${me.name}’s web` : ' ';
+  const says = me && fitLine(whose, across, 23) < 17 ? me.name : whose;
+  const titled = Math.max(15, Math.floor(fitLine(says, across, 23)));
   const nobody = !!data && known.length === 0;
   const lost = !!data && !me;
 
@@ -112,9 +135,12 @@ export function WebPage({ id }: { id: string }) {
           focus={other ? focus : null}
           facing={facing}
           pair={pair}
+          row={row}
           width={width}
           height={height}
           onLook={look}
+          onStep={step}
+          onInto={() => other && travel(other.node.id)}
         />
       ) : null}
 
@@ -135,8 +161,14 @@ export function WebPage({ id }: { id: string }) {
           <Ionicons name={other ? 'close' : 'arrow-back'} size={20} color={INK_TEXT.primary} />
         </Pressable>
         <View style={styles.titles}>
-          <Text role="heading" aria-level={1} numberOfLines={1} style={styles.title}>
-            {me ? `${me.name}’s web` : ' '}
+          <Text
+            role="heading"
+            aria-level={1}
+            aria-label={whose}
+            numberOfLines={1}
+            style={[styles.title, { fontSize: titled }]}
+          >
+            {says}
           </Text>
           <UniverseTrail
             trail={trail}
@@ -172,7 +204,6 @@ export function WebPage({ id }: { id: string }) {
             go(`/character/${other.node.id}?name=${encodeURIComponent(other.node.name)}`)
           }
           onTitle={(title) => go(`/title/${title}`)}
-          onStep={step}
         />
       ) : null}
 

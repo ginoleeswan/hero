@@ -1504,7 +1504,7 @@ export default function CharacterScreen() {
                     heroMap={relatedHeroMap}
                     kind="enemy"
                     edgeTint
-                    monogramTiles
+                    faceTiles
                     onPressHero={(h) =>
                       router.push(`/character/${h.id}?name=${encodeURIComponent(h.name)}`)
                     }
@@ -1517,7 +1517,7 @@ export default function CharacterScreen() {
                     heroMap={relatedHeroMap}
                     kind="ally"
                     edgeTint
-                    monogramTiles
+                    faceTiles
                     onPressHero={(h) =>
                       router.push(`/character/${h.id}?name=${encodeURIComponent(h.name)}`)
                     }
@@ -1530,7 +1530,7 @@ export default function CharacterScreen() {
                     heroMap={relatedHeroMap}
                     kind="teammate"
                     edgeTint
-                    monogramTiles
+                    faceTiles
                     onPressHero={(h) =>
                       router.push(`/character/${h.id}?name=${encodeURIComponent(h.name)}`)
                     }

@@ -3,6 +3,7 @@
 // (avatar, name, top favourites, taste, badges, wordmark) rendered at a fixed
 // 1080×1080 so it snapshots to a PNG (react-native-view-shot on native; the
 // .web sibling redraws it via canvas because RN-web snapshots render blank).
+import { Unknown } from '../ui/Unknown';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../ui/Text';
 import { Image } from 'expo-image';
@@ -45,9 +46,7 @@ function HeroTile({ hero }: { hero: UniverseHero }) {
           style={s.tileImg}
         />
       ) : (
-        <View style={[s.tileImg, s.tileFallback]}>
-          <Text style={s.tileInitial}>{hero.name.charAt(0)}</Text>
-        </View>
+        <Unknown style={s.tileImg} />
       )}
       <View style={s.tileScrim} />
       <Text style={s.tileName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
@@ -171,8 +170,6 @@ const s = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   tileImg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as object,
-  tileFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#243842' },
-  tileInitial: { fontFamily: 'Flame-Regular', fontSize: 140, color: INK_TEXT.faint },
   tileScrim: {
     position: 'absolute',
     left: 0,

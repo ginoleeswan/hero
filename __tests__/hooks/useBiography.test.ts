@@ -7,6 +7,7 @@ import {
   flattenTables,
   resolveBioLink,
   splitSections,
+  textOf,
 } from '../../src/hooks/useBiography';
 
 jest.mock('../../src/lib/db/heroes', () => ({
@@ -189,5 +190,15 @@ describe('splitSections', () => {
   it('handles headings with attributes and mixed case', () => {
     const html = `<H2 class="x">One</H2><p>a</p><h2>Two</h2><p>b</p>`;
     expect(splitSections(html)).toHaveLength(2);
+  });
+});
+
+describe('textOf', () => {
+  it('has only the words in it', () => {
+    expect(textOf(' <h2>The <b>Dark</b> Knight</h2> ')).toBe('The Dark Knight');
+  });
+
+  it('leaves no tag behind that was made of what was round another', () => {
+    expect(textOf('<<b>script>alert(1)<<b>/script>')).not.toMatch(/<[^>]+>/);
   });
 });

@@ -1,4 +1,4 @@
-import { knownOf, orbitOf, pairOf, placeOf } from '../../../src/lib/character/web';
+import { knownOf, lineOf, orbitOf, pairOf, placeOf, rowOf } from '../../../src/lib/character/web';
 import type { Neighborhood } from '../../../src/lib/db/heroes/neighborhood';
 
 const node = (id: string, more = {}) => ({ id, name: id, avatar_url: 'a.png', portrait_url: 'p.jpg', image_url: null, image_md_url: null, is_subject: false, fame_score: 50, ...more }); // prettier-ignore
@@ -76,5 +76,34 @@ describe('two of them', () => {
     expect(a.size).toBe(b.size);
     const [c, d] = pairOf('69', '644', false, at);
     expect(c.looks).toBe(d.looks);
+  });
+});
+
+describe('everybody else, in a row, once somebody has been picked', () => {
+  const orbit = orbitOf(knownOf(web(8, 3, 6), 'me'), PHONE);
+  const row = { x: 195, y: 798, size: 44, gap: 58 };
+
+  it('has all of them in the order they go round, and whoever has no seat first', () => {
+    const line = lineOf(orbit, orbit.seats[2].id);
+    expect(new Set(line).size).toBe(orbit.seats.length);
+    expect(line).toEqual(lineOf(orbit, orbit.seats[5].id));
+    expect(lineOf(orbit, 'somebody else')[0]).toBe('somebody else');
+  });
+
+  it('leaves the one who has been picked out of it, with the next either side of the middle', () => {
+    const line = lineOf(orbit, orbit.seats[0].id);
+    const at = rowOf(line, line[4], row);
+    expect(at.has(line[4])).toBe(false);
+    expect(at.get(line[5])).toBe(195 + 29);
+    expect(at.get(line[3])).toBe(195 - 29);
+    expect(at.size).toBe(line.length - 1);
+  });
+
+  it('goes round for ever, and nobody is on top of anybody', () => {
+    const line = lineOf(orbit, orbit.seats[0].id);
+    const at = rowOf(line, line[0], row);
+    expect(at.get(line.at(-1)!)).toBe(195 - 29);
+    const xs = [...at.values()].sort((a, b) => a - b);
+    xs.slice(1).forEach((x, i) => expect(x - xs[i]).toBe(58));
   });
 });

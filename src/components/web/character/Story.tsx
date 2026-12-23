@@ -1,4 +1,4 @@
-// Who they are, in one big line, and then the whole of their story on a shelf.
+// Who they are, in a line or two, and then the whole of their story on a shelf.
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { PAPER_TEXT } from '../../../constants/colors';
@@ -19,15 +19,8 @@ import type { CharacterPageModel } from './types';
 /** How much more shelf there is on either side of a set that has the words next to it. */
 const OVER = 32;
 
-/** The first line is as big as it can be and still be read in one go. */
-const sizeOf = (said: string, wide: boolean, beside: boolean): [size: number, line: number] => {
-  const long = said.length;
-  if (beside) return long < 110 ? [33, 43] : [27, 38];
-  if (wide) return long < 110 ? [40, 50] : long < 190 ? [33, 43] : [27, 38];
-  return long < 80 ? [29, 37] : long < 170 ? [25, 33] : [22, 30];
-};
-
-const LOUD = 220;
+/** All of it in one sentence is as much as the rest of it put together, and is that size. */
+const BRIEF = 220;
 
 export function Story({
   c,
@@ -68,9 +61,6 @@ export function Story({
   const long = contents ? takes(contents.minutes) : null;
   // A few of them stand next to the words. More than that have the shelf to themselves.
   const few = c.wide && shelved && contents ? shortSet(contents.chapters, c.column) : null;
-  const [fontSize, lineHeight] = sizeOf(lead, c.wide, few !== null);
-  // All of it in one sentence is something to read, not something to say.
-  const loud = lead.length <= LOUD;
 
   const shelf = (on: Column) =>
     shelved && contents ? (
@@ -118,7 +108,13 @@ export function Story({
               </View>
             ) : summary ? (
               <>
-                <Text style={[styles.lead, { fontSize, lineHeight }, !loud && styles.even]}>
+                <Text
+                  style={[
+                    styles.lead,
+                    c.wide && styles.leadWide,
+                    lead.length > BRIEF && (c.wide ? styles.longWide : styles.longer),
+                  ]}
+                >
                   {lead}
                 </Text>
                 {rest ? <Text style={[styles.rest, c.wide && styles.restWide]}>{rest}</Text> : null}
@@ -172,15 +168,24 @@ const styles = StyleSheet.create({
   close: { gap: 32 },
   briefly: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 40, rowGap: 14 },
   waiting: { gap: 12, minHeight: 110 },
-  // Never one word on a line of its own.
-  lead: { fontFamily: 'Flame-Regular', color: PAPER_TEXT.primary, textWrap: 'pretty' } as object,
-  even: { fontFamily: 'FlameSans-Regular' },
+  // Said, where the title over it is a sign. The two of them were one face, one colour and all
+  // but one size, and nobody could tell which was which. Never one word on a line of its own.
+  lead: {
+    fontFamily: 'FlameSans-Regular',
+    fontSize: 18,
+    lineHeight: 28,
+    color: PAPER_TEXT.primary,
+    textWrap: 'pretty',
+  } as object,
+  leadWide: { fontSize: 23, lineHeight: 35 },
+  longer: { fontSize: 15, lineHeight: 25 },
+  longWide: { fontSize: 18, lineHeight: 29 },
   rest: {
     marginTop: 14,
     fontFamily: 'FlameSans-Regular',
     fontSize: 15,
     lineHeight: 25,
-    color: PAPER_TEXT.primary,
+    color: PAPER_TEXT.muted,
   },
   restWide: { marginTop: 16, fontSize: 18, lineHeight: 29 },
   whole: { marginTop: 30 },

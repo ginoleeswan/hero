@@ -109,20 +109,17 @@ const BATMAN = {
   setFactsEditing: jest.fn(),
   setEditTarget,
   editValues: {},
-  enemyNames: ['Superman', 'Joker'],
-  allyNames: ['Robin'],
-  teammateNames: ['Cyborg'],
+  related: {
+    enemies: [person('644', 'Superman', 'good'), person('370', 'Joker', 'bad')],
+    allies: [person('cv-1', 'Robin', 'good')],
+    teammates: [person('194', 'Cyborg', 'good'), person('720', 'Wonder Woman', 'good'), person('38', 'Aquaman', 'good')], // prettier-ignore
+    story: [person('cv-2', 'Vicki Vale', 'neutral')],
+  },
   affiliations: ['Justice League', 'Gotham Knights'],
   resolveTeamId: (n: string) => (n === 'Justice League' ? '31' : undefined),
   teamFaces: [
     { id: '31', name: 'Justice League', members: 188, people: [{ id: '69', name: 'Batman' }, { id: '644', name: 'Superman' }, { id: '720', name: 'Wonder Woman' }] }, // prettier-ignore
   ],
-  relatedHeroMap: new Map([
-    ['Superman', person('644', 'Superman', 'good')],
-    ['Joker', person('370', 'Joker', 'bad')],
-    ['Robin', person('cv-1', 'Robin', 'good')],
-    ['Cyborg', person('194', 'Cyborg', 'good')],
-  ]),
   titles: [
     title('tmdb:272', 'Batman Begins', 'film', { backdropUrl: 'b.jpg', trailerKey: 'abc' }),
     title('tmdb:2098', 'Batman: The Animated Series', 'tv', { year: 1992 }),
@@ -194,7 +191,8 @@ describe('CharacterPage', () => {
       // everybody in their life
       'enemies',
       'allies',
-      'team 1',
+      'team 3',
+      'in the story',
       'the family',
       'martha wayne',
       'mother',
@@ -331,7 +329,7 @@ describe('CharacterPage', () => {
     press('Allies  1');
     expect(said()).toContain('robin');
     expect(said()).toContain('batman and robin');
-    press('Team  1');
+    press('Team  3');
     expect(said()).toContain('batman and cyborg');
   });
 
@@ -402,9 +400,7 @@ describe('CharacterPage', () => {
       canFight: false,
       powerScore: null,
       percentile: null, // prettier-ignore
-      enemyNames: [],
-      allyNames: [],
-      teammateNames: [],
+      related: { enemies: [], allies: [], teammates: [], story: [] },
       affiliations: [],
       teamFaces: [],
       family: [],
@@ -431,6 +427,24 @@ describe('CharacterPage', () => {
     ])
       // prettier-ignore
       expect(all).not.toContain(word);
+  });
+
+  it('has everybody they know at once for whoever asks, and puts them away again', () => {
+    const enemies = Array.from({ length: 14 }, (_, i) => person(`e${i}`, `Villain ${i}`, 'bad'));
+    show({ related: { enemies, allies: [], teammates: [], story: [] } });
+    expect(screen.queryAllByLabelText('Villain 13')).toHaveLength(0);
+    fireEvent.press(screen.getByText('See all 14 enemies'));
+    for (const { name } of enemies)
+      expect(screen.getAllByLabelText(name).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getAllByLabelText('Villain 13')[0]);
+    expect(mockPush).toHaveBeenCalledWith('/character/e13?name=Villain%2013');
+    fireEvent.press(screen.getByText('Show fewer'));
+    expect(screen.queryAllByLabelText('Villain 13')).toHaveLength(0);
+  });
+
+  it('does not offer all of them when they are all there already', () => {
+    show();
+    expect(screen.queryByText(/^See all \d+ (enemies|allies)/)).toBeNull();
   });
 
   it('is never wider than the phone, whatever flies off the side of it', () => {
@@ -464,7 +478,7 @@ describe('CharacterPage', () => {
     show();
     expect(sheets()).toBe(4);
     screen.unmount();
-    const alone = { enemyNames: [], allyNames: [], teammateNames: [] };
+    const alone = { related: undefined };
     show({ titles: [], portrayals: null, newIssues: [], ...alone });
     expect(sheets()).toBe(1);
   });

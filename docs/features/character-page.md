@@ -138,6 +138,7 @@ puts things), which is where to test it.
 | `Shelf.tsx`             | the whole story as a collector's set, one book for each chapter, with one picture across them   |
 | `People.tsx`            | the plain rows of enemies, allies and teammates, for whoever cannot be stood on a stage         |
 | `Circle.tsx`            | friends and enemies on one stage, with `Together` (the two of them) and `PairLight` (the light) |
+| `Everybody.tsx`         | "See all 65 enemies": all of them at once, for `People` and `Circle`                            |
 | `Family.tsx`            | the family tree as the page goes by, as far as grandparents and grandchildren                   |
 | `FamilyTree.tsx`        | the tree itself: branches and leaves, faces, names, generations. The page and the walk share it |
 | `FamilyWalk.tsx`        | all of it, over the page: step to anybody and see the family from where they stand              |
@@ -160,6 +161,16 @@ The opening, the fight, what they have been in and the comics are on ink;
 everything else is on `PaperSheet`s that come up over them. `CharacterPage` lists
 what goes on each sheet and `sheetsOf` joins two that have nothing big between
 them, so a page never has an empty dark gap.
+
+**Friends and enemies are people, not names.** `useRelatedHeroes` brings up to 80
+of each of four kinds (enemies, allies, teammates and whoever else is in their
+story) and `circleOf` (`src/lib/character/circle.ts`) puts everybody in one of
+them. Somebody who is both a friend and a famous opponent, like Batman and
+Superman, is a friend unless they are on opposite sides of good and evil, and a
+team with one or two left in it goes in with the allies.
+
+**Nothing at the top is pinned on a phone.** iPhone Safari moves whatever is
+pinned when its toolbar comes back on the way up, and the big name shook.
 
 **The two that stop.** The family tree and the comics are held still while they
 play out by how far somebody has scrolled, and then let go (`Halted` in
@@ -253,10 +264,9 @@ dropped by either.
 says, or anywhere it goes, is lost.
 
 The page's signature move is the **curtain scroll**: the portrait pins to the
-top (native: parallax at ~0.3× scroll with overscroll zoom; web: fixed) while a
+top (native only: parallax at ~0.3× scroll with overscroll zoom) while a
 beige content sheet rises over it with a rounded lip (`SHEET_TOP` /
-`SHEET_OVERLAP` in the native file; on the web `Opening` is sticky on a phone and
-the sheets have a higher `zIndex`).
+`SHEET_OVERLAP` in the native file). On the web the opening goes up with the page.
 
 ## Arrival transitions
 
@@ -608,6 +618,14 @@ half-buried under the nav.
 going round whoever it is about, on a canvas and plain elements, no three.js)
 and `Between` (what there is between two of them). `useSocialWeb` has whose web
 it is and the way back, and where everybody goes is `src/lib/character/web.ts`.
+
+**Pressing somebody never leaves the page.** The two of them come together in the
+middle with what there is between them, and everybody else folds into a row along
+the bottom (`lineOf` and `rowOf`), so the next person is one press, one swipe or
+one arrow key away. Pressing the big face, or "Into Joker's web", makes it their
+web, with the way back at the top. The close button or Escape opens the web out
+again.
+
 On native it is still the three.js constellation, `UniverseScene.dom.tsx`, a
 `'use dom'` component in a WebView, with `SocialWebFocusCard` /
 `SocialWebSearch` / `UniverseTrail` / `ShareUniverseButton` round it. Both are
@@ -619,6 +637,9 @@ the link under friends and enemies; native has `SocialWebPortal`
 **Which face somebody has is the same in the web and in the family tree:**
 their front-on icon (`avatar_url`), then their head cut out of their painting
 (`headOf` in `src/lib/family/heads.ts`), and after that whatever there is.
+Somebody there is no picture of is behind the mask in the logo (`Unknown` and
+`UnknownHead`, `src/components/ui/`), in every place there would be a picture and
+on the phone app too. About 9,000 characters have none. It is never their initials.
 A new icon takes over by itself the moment `avatar_url` is set, and `yarn icons`
 makes them ([`icons.md`](../architecture/icons.md)). No discs behind
 them and no rings round them. Edge copy comes from hand-written blurbs in

@@ -90,14 +90,12 @@ export interface CharacterPageModel {
   editValues: Record<string, string | null | undefined>;
 
   // Sections
-  enemyNames: HeroDetail['enemyNames'];
-  allyNames: HeroDetail['allyNames'];
-  teammateNames: HeroDetail['teammateNames'];
+  /** Everybody in their life, by what they are to them. */
+  related: HeroDetail['related'];
   affiliations: string[];
   resolveTeamId: (name: string) => string | undefined;
   /** Who else is in each of them. */
   teamFaces: TeamFaces[];
-  relatedHeroMap: HeroDetail['relatedHeroMap'];
   titles: HeroDetail['titles'];
   eventMoments: HeroDetail['eventMoments'];
   portrayals: HeroDetail['portrayals'];

@@ -43,17 +43,12 @@ export function CharacterPage({
   area: { width: number; height: number };
   setReportCtx: Dispatch<SetStateAction<ReportTarget | null>>;
 }) {
-  const { id, stats, enemyNames, allyNames, teammateNames, relatedHeroMap } = page;
+  const { id, stats, related } = page;
   const { publisher, alignment } = stats.biography;
   const c = columnOf(area.width);
   const groups = useMemo(
-    () =>
-      circleOf(
-        { publisher, alignment },
-        { enemy: enemyNames, ally: allyNames, teammate: teammateNames },
-        relatedHeroMap,
-      ),
-    [publisher, alignment, enemyNames, allyNames, teammateNames, relatedHeroMap],
+    () => circleOf({ publisher, alignment }, related),
+    [publisher, alignment, related],
   );
   const staged = groups.length > 0 && stands(id);
   const [kin, team] = [page.family.length > 0, page.affiliations.length > 0];

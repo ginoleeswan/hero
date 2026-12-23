@@ -144,6 +144,7 @@ function Above({ place, page, width }: { place: Place; page: Model; width: numbe
             contentFit={at ? 'fill' : 'cover'}
             contentPosition="top"
             style={at ? [styles.at, boxStyle(at)] : StyleSheet.absoluteFill}
+            far
             recyclingKey={id}
             // The card it came from, or a very small copy, until the real one is here.
             placeholderUri={morphGridUri ?? (at ? `/backup/painting/${encodeURIComponent(id)}.avif` : undefined)}
@@ -186,13 +187,7 @@ export function Opening({
     still ? null : comes({ transform: [{ translateY: 22 }, { translateX: 0 }] }, 90 + i * 70);
 
   return (
-    <View
-      style={[
-        styles.stage,
-        beside ? { minHeight: place.height + SHEET } : styles.pinned,
-        beside && styles.middle,
-      ]}
-    >
+    <View style={[styles.stage, beside && [styles.middle, { minHeight: place.height + SHEET }]]}>
       {beside ? (
         <Beside place={place} page={page} width={width} />
       ) : (
@@ -258,9 +253,11 @@ export function Opening({
 const SHEET = 24;
 
 const styles = StyleSheet.create({
+  /**
+   * It goes up with the page. Held still on a phone with the page coming over it, Safari moved
+   * it every time its own bar came back, which is on every scroll up, and the name shook.
+   */
   stage: { width: '100%', backgroundColor: INK },
-  /** It stays where it is and the page comes up over it. */
-  pinned: { position: 'sticky' as 'relative', top: 0, zIndex: 0 },
   middle: { justifyContent: 'center' },
   clip: { overflow: 'hidden' },
   at: { position: 'absolute' },

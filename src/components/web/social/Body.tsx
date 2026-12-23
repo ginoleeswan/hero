@@ -3,7 +3,6 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { INK_TEXT } from '../../../constants/colors';
 import type { NeighborNode } from '../../../lib/db/heroes/neighborhood';
 import { TO_NOSE } from '../../../lib/character/web';
 import { stand } from '../../../lib/debate/stand';
@@ -13,7 +12,6 @@ import { boxStyle } from '../../game/packet/GuessField';
 import { HeroImage } from '../../HeroImage';
 import { runOut } from '../../landing/Bust';
 import { cutout } from '../../landing/cutout';
-import { Text } from '../../ui/Text';
 
 export type Bare = Pick<
   NeighborNode,
@@ -53,22 +51,17 @@ export const Body = memo(function Body({
   const box = { left: -size * 0.72, top: -size * 0.95, width: size * 1.44, height: size * 1.95 };
   return (
     <View style={[styles.at, styles.window, box]}>
-      {who.portrait_url ? (
-        <HeroImage
-          id={who.id}
-          name={who.name}
-          imageUrl={who.image_url}
-          portraitUrl={who.portrait_url}
-          imageMdUrl={who.image_md_url}
-          grid
-          contentFit="cover"
-          contentPosition="top"
-          style={StyleSheet.absoluteFill}
-        />
-      ) : (
-        // Nobody has painted them, and a grey head is nobody. It is their name that is there.
-        <Text style={styles.initial}>{who.name.replace(/^the /i, '').charAt(0)}</Text>
-      )}
+      <HeroImage
+        id={who.id}
+        name={who.name}
+        imageUrl={who.image_url}
+        portraitUrl={who.portrait_url}
+        imageMdUrl={who.image_md_url}
+        grid
+        contentFit="cover"
+        contentPosition="top"
+        style={StyleSheet.absoluteFill}
+      />
     </View>
   );
 });
@@ -84,5 +77,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(245,235,220,0.12)',
   },
-  initial: { fontFamily: 'Flame-Regular', fontSize: 46, lineHeight: 58, color: INK_TEXT.muted },
 });

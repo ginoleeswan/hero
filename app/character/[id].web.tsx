@@ -91,10 +91,7 @@ export default function WebCharacterScreen() {
     retryLoad,
     toggleFavourite,
     percentile,
-    relatedHeroMap,
-    enemyNames,
-    allyNames,
-    teammateNames,
+    related,
   } = useHeroDetail({ id });
   const heroHouses = useHeroHouses(heroRow?.id ?? null);
 
@@ -387,13 +384,10 @@ export default function WebCharacterScreen() {
     setFactsEditing,
     setEditTarget,
     editValues,
-    enemyNames,
-    allyNames,
-    teammateNames,
+    related,
     affiliations,
     resolveTeamId,
     teamFaces,
-    relatedHeroMap,
     titles,
     eventMoments,
     portrayals,
