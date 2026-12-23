@@ -15,12 +15,29 @@ import { warm } from './light';
 /** From the nose back to the middle of a head. */
 export const BACK = 0.75;
 
-/** Running out at the bottom before the picture of them does, and at the back of them too. */
-export function runOut(gone: number, h: number, painted: 'left' | 'right'): object {
+/**
+ * Running out at the bottom before the picture of them does, and at the back of them too: all
+ * the way up, or only from this far down for somebody whose head is all there.
+ */
+export function runOut(
+  gone: number,
+  h: number,
+  painted: 'left' | 'right',
+  from: number | null = null,
+): object {
   const end = Math.min(100, (gone / h) * 100);
   const down = `linear-gradient(to bottom, #000 ${(end * 0.66).toFixed(1)}%, transparent ${end.toFixed(1)}%)`;
+  const back = `linear-gradient(to ${painted}, transparent, #000 24%)`;
+  if (from !== null) {
+    const top = (from / h) * 100;
+    return {
+      maskImage: `${down}, linear-gradient(to bottom, #000 ${top.toFixed(1)}%, transparent ${(top + 14).toFixed(1)}%), ${back}`,
+      maskComposite: 'intersect, add, add',
+      WebkitMaskComposite: 'source-in, source-over, source-over',
+    };
+  }
   return {
-    maskImage: `${down}, linear-gradient(to ${painted}, transparent, #000 24%)`,
+    maskImage: `${down}, ${back}`,
     maskComposite: 'intersect',
     WebkitMaskComposite: 'source-in',
   };
@@ -37,6 +54,7 @@ export function Bust({
   size,
   looks,
   down,
+  up = false,
   eager = false,
 }: {
   who: Person;
@@ -46,6 +64,8 @@ export function Bust({
   looks: 'left' | 'right';
   /** How far under their eyes there is any of them, in heads. */
   down: number;
+  /** Up out of the top of a window, where none of the back of their head may run out. */
+  up?: boolean;
   eager?: boolean;
 }) {
   const nose = x + (looks === 'right' ? BACK : -BACK) * size;
@@ -78,7 +98,7 @@ export function Bust({
         style={[
           StyleSheet.absoluteFill,
           spot.flip && styles.flip,
-          runOut(y + size * down - spot.y, spot.h, spot.painted),
+          runOut(y + size * down - spot.y, spot.h, spot.painted, up ? y - spot.y : null),
         ]}
         accessible={false}
       />

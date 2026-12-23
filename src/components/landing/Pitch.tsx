@@ -2,7 +2,7 @@
 // as it goes by. Everything above it is to look at, and everything below it is to play.
 import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { COLORS } from '../../constants/colors';
+import { ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
 import { FLAME_LINE, fitLine } from '../../lib/game/fit';
 import { Text } from '../ui/Text';
 import { Move, Passing } from './Scrub';
@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
   scene: { alignItems: 'center', paddingVertical: 96 },
   sceneWide: { paddingVertical: 150 },
   line: { flexDirection: 'row', justifyContent: 'center' },
-  word: { fontFamily: 'Flame-Regular', color: COLORS.beige },
-  play: { color: COLORS.orange },
+  word: { fontFamily: 'Flame-Regular', color: PAPER_TEXT.primary },
+  play: { color: ORANGE_INK },
 });

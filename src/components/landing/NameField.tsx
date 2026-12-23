@@ -84,6 +84,7 @@ export function NameField({
         autoCapitalize="words"
         spellCheck={false}
         returnKeyType="go"
+        style={styles.field}
       />
       {open && typed && (found.length > 0 || nobody || more.searching) ? (
         <View style={styles.list} role="list" aria-label="Matching names">
@@ -124,6 +125,8 @@ export function NameField({
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, flexShrink: 1, minWidth: 0, zIndex: 30 },
+  /** White, or it would not be there: it is on the beige. */
+  field: { backgroundColor: '#fff' },
   list: {
     position: 'absolute',
     top: 60,
@@ -133,8 +136,8 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     paddingVertical: 6,
     overflow: 'hidden',
-    backgroundColor: COLORS.beige,
-    boxShadow: '0 18px 50px rgba(0,0,0,0.55)',
+    backgroundColor: '#fff',
+    boxShadow: '0 18px 44px rgba(11,24,32,0.3)',
   } as object,
   option: {
     minHeight: 52,

@@ -46,7 +46,7 @@ export const backOf = (id: string): number => Math.min(LONGEST, Math.abs(BACKS[i
 /** Whether all of the top of them is there to be seen, up out of a frame. */
 export function whole(id: string): boolean {
   const back = BACKS[id] ?? 0;
-  return back >= 0 && back <= LONGEST && (CUTOUTS[id]?.[1] ?? 0) >= 6;
+  return figureOf(id) !== null && back >= 0 && back <= LONGEST && (CUTOUTS[id]?.[1] ?? 0) >= 6;
 }
 
 export interface Standing extends Box {

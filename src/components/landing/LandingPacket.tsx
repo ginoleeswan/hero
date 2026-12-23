@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
-import { COLORS, INK_TEXT } from '../../constants/colors';
+import { PAPER_TEXT } from '../../constants/colors';
 import type { BackAgain } from '../../hooks/useBackAgain';
 import { useFirstPeels } from '../../hooks/useFirstPeels';
 import { useInViewOnce } from '../../hooks/useInViewOnce';
@@ -17,8 +17,6 @@ import { Text } from '../ui/Text';
 import { Reveal } from '../web/Reveal';
 import { CallButton } from './CallButton';
 import { PeelPacket } from './PeelPacket';
-import { EMBER } from '../../lib/debate/light';
-import { GRAIN, INK, lamp } from './light';
 
 const SPRING = cubicBezier(0.3, 1.6, 0.5, 1);
 /** A clue, once its sticker is off. */
@@ -143,21 +141,7 @@ export function LandingPacket({
     );
 
   return (
-    <View
-      ref={scene}
-      style={[
-        styles.scene,
-        wide && styles.sceneWide,
-        {
-          backgroundImage: lamp(
-            `50% ${wide ? 88 + tall / 2 : 130 + tall / 2}px`,
-            `${wide ? 640 : width * 0.95}px ${tall * (wide ? 0.68 : 0.8)}px`,
-            EMBER,
-          ),
-        } as object,
-      ]}
-    >
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.grain]} />
+    <View ref={scene} style={[styles.scene, wide && styles.sceneWide]}>
       {wide ? (
         <View role="heading" aria-level={2} accessibilityLabel={asks} style={styles.question}>
           <Text aria-hidden style={[styles.title, styles.before, word, { width: half }]}>
@@ -178,7 +162,7 @@ export function LandingPacket({
       )}
       <View style={styles.words}>{words}</View>
       <View style={styles.call}>
-        <CallButton label={call} quiet={opened} onPress={onPlay} />
+        <CallButton label={call} quiet={opened} paper onPress={onPlay} />
         <Text style={styles.next}>
           {opened ? `The next one is here in ${next}` : `A new one in ${next}`}
         </Text>
@@ -195,7 +179,6 @@ const styles = StyleSheet.create({
     paddingBottom: 64,
     paddingHorizontal: 20,
     overflow: 'hidden',
-    backgroundColor: INK,
   },
   sceneWide: { paddingTop: 88, paddingBottom: 104, gap: 28 },
   question: { flexDirection: 'row', alignItems: 'center', gap: 56 },
@@ -206,14 +189,14 @@ const styles = StyleSheet.create({
     fontFamily: 'Flame-Regular',
     fontSize: 23,
     lineHeight: 30,
-    color: COLORS.beige,
+    color: PAPER_TEXT.primary,
     textAlign: 'center',
   },
   clueWide: { fontSize: 38, lineHeight: 47 },
   offs: { flexDirection: 'row', gap: 6 },
   off: { width: 48, height: 48 },
   dim: { opacity: 0.45 },
-  title: { fontFamily: 'Flame-Regular', color: COLORS.beige, textAlign: 'center' },
+  title: { fontFamily: 'Flame-Regular', color: PAPER_TEXT.primary, textAlign: 'center' },
   before: { textAlign: 'right' },
   after: { textAlign: 'left' },
   line: {
@@ -221,12 +204,11 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 15,
     lineHeight: 21,
-    color: INK_TEXT.muted,
+    color: PAPER_TEXT.muted,
     textAlign: 'center',
     textWrap: 'balance',
   } as object,
   call: { alignItems: 'center', gap: 14 },
-  next: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: INK_TEXT.muted },
+  next: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: PAPER_TEXT.muted },
   lineWide: { fontSize: 18, lineHeight: 26, maxWidth: 720 },
-  grain: { opacity: 0.16, backgroundImage: GRAIN, mixBlendMode: 'overlay' } as object,
 });

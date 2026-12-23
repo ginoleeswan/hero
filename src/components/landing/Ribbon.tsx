@@ -18,6 +18,9 @@ const GO = {
   animationTimingFunction: 'linear',
 } as object;
 
+/** How tall it is. */
+export const RIBBON = { wide: 64, small: 50 };
+
 export function Ribbon({ width }: { width: number }) {
   const ref = useRef<View>(null);
   const going = useInView(ref);
@@ -35,7 +38,7 @@ export function Ribbon({ width }: { width: number }) {
   );
   return (
     <View ref={ref} aria-hidden pointerEvents="none" style={styles.cut}>
-      <View style={[styles.ribbon, { height: wide ? 64 : 50 }]}>
+      <View style={[styles.ribbon, { height: RIBBON[wide ? 'wide' : 'small'] }]}>
         <Animated.View
           style={[
             styles.names,

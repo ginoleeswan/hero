@@ -14,6 +14,7 @@ import { useStageArea } from '../../hooks/useStageArea';
 import { circleOf, type Person } from '../../lib/landing/circles';
 import { fightOf } from '../../lib/landing/fights';
 import { withViewTransition } from '../../lib/viewTransition';
+import { PAPER_SHEET_FOOT, PAPER_SHEET_RADIUS, PaperSheet } from '../ui/PaperSheet';
 import { PageEndCap } from '../web/PageEndCap';
 import { TOPBAR_HEIGHT } from '../web/TopBar';
 import { Connections } from './Connections';
@@ -22,7 +23,7 @@ import { LandingPacket } from './LandingPacket';
 import { LandingYou } from './LandingYou';
 import { Pitch } from './Pitch';
 import { Rally } from './Rally';
-import { Ribbon } from './Ribbon';
+import { Ribbon, RIBBON } from './Ribbon';
 import { Story } from './Story';
 
 const NOBODY: never[] = [];
@@ -93,17 +94,20 @@ export function LandingPage() {
       {ready ? (
         <>
           <Ribbon width={width} />
-          <View ref={known} style={styles.over}>
-            <Connections
-              width={column}
-              edge={edge}
-              around={around}
-              chosen={star !== null || around.from !== null}
-              onName={name}
-              onMeet={meet}
-            />
+          {/* It starts behind the ribbon, which is stuck across where the dark ends. */}
+          <View style={[styles.paper, { marginTop: -RIBBON[width >= 768 ? 'wide' : 'small'] / 2 }]}>
+            <View ref={known} style={styles.over}>
+              <Connections
+                width={column}
+                edge={edge}
+                around={around}
+                chosen={star !== null || around.from !== null}
+                onName={name}
+                onMeet={meet}
+              />
+            </View>
+            <Pitch width={width} />
           </View>
-          <Pitch width={width} />
         </>
       ) : null}
       <View ref={fight} style={styles.dark}>
@@ -118,8 +122,12 @@ export function LandingPage() {
       </View>
       {ready ? (
         <>
-          <Rally width={width} onGo={go} />
-          <LandingPacket width={width} back={back} onPlay={() => go('/play')} />
+          <View style={styles.under}>
+            <Rally width={width} onGo={go} />
+          </View>
+          <PaperSheet foot>
+            <LandingPacket width={width} back={back} onPlay={() => go('/play')} />
+          </PaperSheet>
           <View style={{ paddingHorizontal: edge }}>
             <LandingYou width={column} edge={edge} mine={mine} onJoin={() => go('/signup')} />
           </View>
@@ -134,5 +142,7 @@ const styles = StyleSheet.create({
   page: { backgroundColor: SURFACE.ink },
   /** The names that match can hang over the start of the next one. */
   over: { zIndex: 1 },
-  dark: { paddingTop: 24 },
+  dark: { paddingTop: 48 },
+  paper: { backgroundColor: SURFACE.paper, ...PAPER_SHEET_FOOT },
+  under: { paddingBottom: PAPER_SHEET_RADIUS },
 });
