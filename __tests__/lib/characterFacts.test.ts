@@ -83,3 +83,12 @@ it('does not count nothing at all as a size, or a label as an answer', () => {
   for (const fact of ['178 cm', '100 kg', "10'0", 'The Unknown', 'Unknown Soldier'])
     expect(isPresentableFact(fact)).toBe(true);
 });
+
+it('answers a long, odd value at once', () => {
+  // The first version of the "0 cm" rule doubled its work with every repeat.
+  // At this length it would never have finished.
+  const started = Date.now();
+  expect(isPresentableFact(`${'-m '.repeat(5000)}x`)).toBe(true);
+  expect(isPresentableFact('-m '.repeat(5000))).toBe(false);
+  expect(Date.now() - started).toBeLessThan(1000);
+});

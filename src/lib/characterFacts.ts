@@ -42,7 +42,9 @@ export function isPresentableFact(value: string | null | undefined): boolean {
   // "height / height" where both sides were empty, an en dash.
   if (/^[\s/–-]*$/.test(v)) return false;
   // Nobody is no height at all: "0 cm", "- lb", "- lb / 0 kg".
-  if (/^(?:[-–0]\s*(?:cm|m|kg|lb)\s*\/?\s*)+$/i.test(v)) return false;
+  // One run of spaces and slashes, not `\s*\/?\s*`: that can share the same
+  // spaces out in many ways, and a long enough value would hang the page.
+  if (/^(?:[-–0]\s*(?:cm|m|kg|lb)[\s/]*)+$/i.test(v)) return false;
   // The same blank with its own label written into it.
   if (/^(?:place of birth|base of operations|occupation) unknown$/i.test(v)) return false;
   return true;
