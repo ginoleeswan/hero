@@ -1,12 +1,13 @@
 // app/(tabs)/versus.tsx: the native Arena, in three acts.
 //
-//   1. Today: the debate, then today's three games as stickers to collect.
-//   2. Make a fight: everything that starts one, ordered by how much say you
-//      want. Build it, take one that is ready, or let the app choose.
-//   3. Fight a villain: the ones with the most enemies.
+//   1. Today's debate, on the dark.
+//   2. On the beige, what there is to look through: today's three games, and
+//      everybody's fights.
+//   3. On the dark again, a fight of your own: build it, let the app choose, or
+//      pick who faces a villain.
 //
 // The web's is versus.web.tsx. Both use DebateStage, TodayStrip and useVersusHub.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -16,8 +17,9 @@ import { DebateStage } from '../../src/components/debate/DebateStage';
 import { DebateWaiting } from '../../src/components/debate/DebateWaiting';
 import { TodayStrip } from '../../src/components/debate/TodayStrip';
 import { HallOfInfamy } from '../../src/components/home/HallOfInfamy';
-import { PageColumn, READING_MAX_WIDTH } from '../../src/components/ui/PageColumn';
+import { PAPER_SHEET_RADIUS, PaperSheet } from '../../src/components/ui/PaperSheet';
 import { MakeAFight } from '../../src/components/versus/MakeAFight';
+import { PickAFight } from '../../src/components/versus/PickAFight';
 import { COLORS, SURFACE } from '../../src/constants/colors';
 import { tabTopClearance, TAB_BAR_CLEARANCE } from '../../src/constants/layout';
 import { useDailyStreak } from '../../src/hooks/useDailyStreak';
@@ -26,7 +28,7 @@ import { useStageArea } from '../../src/hooks/useStageArea';
 import { useVersusHub } from '../../src/hooks/useVersusHub';
 import { useWeek } from '../../src/hooks/useWeek';
 import { stashFighters, type FighterArt } from '../../src/lib/compareHandoff';
-import { pickRandomPair, spreadRivalries } from '../../src/lib/versus';
+import { pickRandomPair } from '../../src/lib/versus';
 
 export default function VersusScreen() {
   const router = useRouter();
@@ -34,10 +36,10 @@ export default function VersusScreen() {
   const topInset = useStableTopInset();
   const area = useStageArea();
   const page = useRef<ScrollView>(null);
-  const { matchup, hookText, takesCount, rivalries, iconicPool, loading, mostFeared } =
-    useVersusHub();
+  const { matchup, hookText, takesCount, iconicPool, loading, mostFeared } = useVersusHub();
   const { week, fresh, refresh } = useWeek();
   const streak = useDailyStreak();
+  const edge = area.width >= 760 ? 32 : 20;
 
   const openArena = (a: FighterArt, b: FighterArt) => {
     stashFighters(a, b);
@@ -71,9 +73,6 @@ export default function VersusScreen() {
     }
     router.push(`/compare/${keep.id}/pick?name=${encodeURIComponent(keep.name ?? '')}`);
   };
-
-  // One fighter per card until the list is exhausted — see spreadRivalries.
-  const spreadRail = useMemo(() => spreadRivalries(rivalries), [rivalries]);
 
   return (
     // NO collapsable={false} here, deliberately. Adding it let iOS pair this
@@ -114,18 +113,28 @@ export default function VersusScreen() {
               failed={!loading}
             />
           )}
-          <PageColumn maxWidth={READING_MAX_WIDTH} style={styles.today}>
-            <TodayStrip
-              day={week?.find((d) => d.today) ?? null}
-              fresh={fresh}
-              streak={streak}
-              wide={false}
-              onDebate={() => page.current?.scrollTo({ y: 0, animated: true })}
-            />
-          </PageColumn>
         </View>
 
-        {/* ── Act 2 — everything that starts a fight, in one place ── */}
+        <PaperSheet foot style={styles.sheet}>
+          <TodayStrip
+            day={week?.find((d) => d.today) ?? null}
+            fresh={fresh}
+            streak={streak}
+            wide={area.width >= 900}
+            onDebate={() => page.current?.scrollTo({ y: 0, animated: true })}
+            style={{ marginHorizontal: edge }}
+          />
+          <PickAFight
+            width={area.width}
+            edge={edge}
+            onFight={openArena}
+            onAgainst={(who) =>
+              router.push(`/compare/${who.id}/pick?name=${encodeURIComponent(who.name)}`)
+            }
+          />
+        </PaperSheet>
+
+        {/* ── A fight of your own, in one place ── */}
         <MakeAFight
           pair={dealt}
           onFight={() => dealt && openArena(dealt[0], dealt[1])}
@@ -136,11 +145,9 @@ export default function VersusScreen() {
           // query string. The builder routes: one-a-side goes to
           // /compare/[a]/[b], anything larger to the team draft.
           onDraft={() => router.push('/compare/pick?mode=team')}
-          rivalries={spreadRail}
-          onOpenRivalry={openArena}
         />
 
-        {/* ── Act 3 — a third way to start a fight, not a browse rail ──
+        {/* ── A third way to start a fight, not a browse rail ──
               These cards opened the character page, which is what the same
               component does on Explore and exactly wrong here: a tab that
               spends two acts starting fights ended on a row that quietly
@@ -162,9 +169,9 @@ export default function VersusScreen() {
 
 const styles = StyleSheet.create({
   /** What the fight ends in. */
-  stage: { backgroundColor: SURFACE.ink },
+  stage: { paddingBottom: PAPER_SHEET_RADIUS, backgroundColor: SURFACE.ink },
   root: { flex: 1, backgroundColor: COLORS.deepNavy },
   scroll: { flex: 1, backgroundColor: COLORS.deepNavy },
 
-  today: { paddingHorizontal: 16, paddingBottom: 18 },
+  sheet: { paddingTop: 26, paddingBottom: 44, marginBottom: 28, gap: 48 },
 });

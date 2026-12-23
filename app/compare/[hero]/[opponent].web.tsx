@@ -177,6 +177,7 @@ export default function FightWeb() {
               <DealtFight
                 wide={wide}
                 onFight={fightNext}
+                onKeep={(who) => go(`/compare/${who.id}/pick?name=${encodeURIComponent(who.name)}`)}
                 onChoose={() => go('/compare/pick')}
                 onTeams={() => go('/compare/pick?mode=team')}
               />

@@ -87,4 +87,5 @@ export const titleKeys = {
   heroes: (id: string) => ['titles', 'heroes', id] as const,
   recs: (id: string) => ['titles', 'recs', id] as const,
   collection: (id: string) => ['titles', 'collection', id] as const,
+  with: (heroId: string) => ['titles', 'with', heroId] as const,
 };

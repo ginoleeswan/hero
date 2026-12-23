@@ -10,6 +10,7 @@ import {
   getTitleHeroes,
   getRecommendedTitles,
   getCollectionTitles,
+  getTitlesWith,
   type HeroTitle,
 } from '../db/titles';
 import { titleKeys } from './keys';
@@ -55,6 +56,16 @@ export function useCollectionTitles(film: HeroTitle | null | undefined) {
     queryKey: film ? titleKeys.collection(film.id) : titleKeys.collection('disabled'),
     enabled: !!film,
     queryFn: () => getCollectionTitles(film!),
+    staleTime: RECS_STALE,
+  });
+}
+
+/** Everything else somebody is in, once somebody has been picked. */
+export function useTitlesWith(heroId: string | undefined) {
+  return useQuery({
+    queryKey: titleKeys.with(heroId ?? 'disabled'),
+    enabled: !!heroId,
+    queryFn: () => getTitlesWith(heroId!),
     staleTime: RECS_STALE,
   });
 }

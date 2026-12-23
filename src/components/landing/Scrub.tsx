@@ -156,16 +156,19 @@ export function Pinned({
 /** Not pinned: what is in it moves as it goes by, from the bottom of the screen to the top. */
 export function Passing({
   still,
+  rest = 0.66,
   style,
   children,
 }: {
   still: boolean;
+  /** How far by it is in the picture there is of it when nothing moves. */
+  rest?: number;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
   const track = useRef<View>(null);
   // From 0, when the top of it shows, to 1, when the last of it has gone.
-  const reel = useReel(track, 'cover', 1, still ? 0.66 : null);
+  const reel = useReel(track, 'cover', 1, still ? rest : null);
   return (
     <ReelContext.Provider value={reel}>
       <View ref={track} style={style}>

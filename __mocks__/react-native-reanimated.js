@@ -95,6 +95,8 @@ module.exports = {
   runOnJS,
   runOnUI,
   createAnimatedComponent,
+  cubicBezier: () => 'ease',
+  useReducedMotion: () => false,
   Extrapolation: { CLAMP: 'clamp', EXTEND: 'extend', IDENTITY: 'identity' },
   Extrapolate: { CLAMP: 'clamp', EXTEND: 'extend', IDENTITY: 'identity' },
   interpolate: NOOP,

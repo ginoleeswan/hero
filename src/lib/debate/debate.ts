@@ -5,6 +5,7 @@ import { figureOf } from '../game/figures';
 import type { CrowdSplit, MatchupSide } from '../home/matchupVote';
 import type { MatchupHero } from '../matchup';
 import type { HeroStats } from '../../types';
+import { LAST, stands } from './stands';
 
 const STAT = {
   strength: 'strength',
@@ -122,10 +123,10 @@ export function debateWords(
   };
 }
 
-/** Everybody who can be dealt: the squads' fighters, once each. */
+/** Everybody who can be dealt: the squads' fighters, once each, who can stand on a stage. */
 const DECK: Fighter[] = [
   ...new Map(SQUADS.flatMap((s) => s.fighters.map((f) => [f.id, f] as const))).values(),
-];
+].filter((f) => stands(f.id) && !LAST.has(f.id));
 const TEAM_MATES = new Map<string, Set<string>>();
 for (const squad of SQUADS) {
   for (const f of squad.fighters) {

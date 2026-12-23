@@ -11,7 +11,7 @@ import {
 } from '@tanstack/react-query';
 import { resolveBattleRoute } from '../lib/battleRoute';
 import { findSquad, PLAIN_TINT, SQUADS, type Fighter } from '../lib/clash/clash';
-import { getHeroesByIds, getRelatedHeroes, searchHeroes } from '../lib/db/heroes';
+import { getHeroesByIds, searchHeroes } from '../lib/db/heroes';
 import type { AlignmentFilter, PublisherFilter } from '../lib/db/heroes/types';
 import { figureOf } from '../lib/game/figures';
 import {
@@ -23,8 +23,9 @@ import {
   type Table,
 } from '../lib/matchmaker/builder';
 import { dealFight, FAMOUS } from '../lib/matchmaker/deal';
-import { deckSections, rankCircle, type Shown } from '../lib/matchmaker/deck';
+import { deckSections, type Shown } from '../lib/matchmaker/deck';
 import type { DeckFilter, FightBuilder, PickedHero, Side, Size } from '../lib/matchmaker/types';
+import { circleQuery as related } from '../lib/query/circle';
 import { useHeroSearchInfinite } from '../lib/query/heroQueries';
 import { flushWhenBlank, useDebouncedValue } from './useDebouncedValue';
 import { useScreenFocused } from './useScreenFocused';
@@ -71,19 +72,6 @@ function fighterOf(seat: Seat): Fighter | null {
   FIGHTERS.set(seat, fighter);
   return fighter;
 }
-
-const related = (id: string, kind: Hint['kind']) => ({
-  queryKey: ['matchmaker', kind, id],
-  staleTime: HALF_HOUR,
-  queryFn: async () => {
-    // Plenty of them, because the likely ones are not always the famous ones.
-    const [people, [about]] = await Promise.all([
-      getRelatedHeroes(id, kind, { limit: 60 }),
-      getHeroesByIds([id]),
-    ]);
-    return rankCircle(kind, about, people);
-  },
-});
 
 const famous = (client: QueryClient) =>
   client.fetchQuery({

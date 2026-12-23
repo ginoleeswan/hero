@@ -1,48 +1,47 @@
-// app/(tabs)/versus.web.tsx: the web Arena. Today's debate fills the first
-// screen on ink; everything that can be done next is on the paper under it.
-// Native is versus.tsx. Both use DebateStage, TodayStrip and useVersusHub.
+// app/(tabs)/versus.web.tsx: the web Arena. The two fights you have a say in, today's debate
+// and any two you like, are each on a dark stage. Everything there is to look through is on
+// the beige in between: what else there is today and everybody's fights, and then teams of
+// five and the villains the most people are against.
+// Native is versus.tsx. Both use DebateStage, TodayStrip, PickAFight and useVersusHub.
 import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { DealtFight } from '../../src/components/debate/DealtFight';
 import { DebateStage } from '../../src/components/debate/DebateStage';
 import { DebateWaiting } from '../../src/components/debate/DebateWaiting';
 import { TodayStrip } from '../../src/components/debate/TodayStrip';
-import { PageEndCap } from '../../src/components/web/PageEndCap';
 import { PAPER_SHEET_RADIUS, PaperSheet } from '../../src/components/ui/PaperSheet';
-import { HallOfInfamy } from '../../src/components/web/home/HallOfInfamy';
+import { Text } from '../../src/components/ui/Text';
+import { PickAFight } from '../../src/components/versus/PickAFight';
+import { SectionTitle } from '../../src/components/versus/SectionTitle';
+import { PageEndCap } from '../../src/components/web/PageEndCap';
 import { Reveal } from '../../src/components/web/Reveal';
 import { SeoHead } from '../../src/components/web/SeoHead';
 import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
-import { MatchupCard } from '../../src/components/web/versus/MatchupCard';
 import { TeamCard } from '../../src/components/web/versus/TeamCard';
-import { MATCHUP_GAP, MatchupRow } from '../../src/components/web/versus/MatchupRow';
-import { SURFACE } from '../../src/constants/colors';
+import { Villains } from '../../src/components/web/versus/Villains';
+import { PAPER_TEXT, SURFACE } from '../../src/constants/colors';
 import { useDailyStreak } from '../../src/hooks/useDailyStreak';
-import { useDiscoveryRows } from '../../src/hooks/useDiscoveryRows';
 import { useScreenChrome } from '../../src/hooks/useScreenChrome';
 import { useStageArea } from '../../src/hooks/useStageArea';
 import { useVersusHub } from '../../src/hooks/useVersusHub';
 import { useWeek } from '../../src/hooks/useWeek';
-import { clashDay, clashesAfter } from '../../src/lib/clash/clash';
+import { clashDay, clashesAfter, clashSlug } from '../../src/lib/clash/clash';
 import { stashFighters, type FighterArt } from '../../src/lib/compareHandoff';
-import type { Matchup } from '../../src/lib/discovery';
-import { spreadRivalries } from '../../src/lib/versus';
 import { withViewTransition } from '../../src/lib/viewTransition';
 
 const COLUMN = 1180;
-/** A card is never drawn narrower than this in the grid. */
-const CARD_MIN = 200;
-const RAIL_CARD = 196;
+/** How much of what is next there is to be seen under today's debate. */
+const PEEK = 96;
+const TEAMS = { gap: 24, rail: 300, most: 6 };
 
 export default function ArenaWeb() {
   useScreenChrome({ top: SURFACE.ink, canvas: SURFACE.ink });
   const router = useRouter();
   const area = useStageArea();
   const wide = area.width >= 900;
-  const pad = area.width < 640 ? 16 : 32;
+  const edge = Math.max(area.width < 640 ? 16 : 32, (area.width - COLUMN) / 2);
   const { matchup, hookText, takesCount, loading, mostFeared } = useVersusHub();
-  const rows = useDiscoveryRows();
   const { week, fresh, refresh } = useWeek();
   const streak = useDailyStreak();
 
@@ -52,34 +51,24 @@ export default function ArenaWeb() {
     stashFighters(a, b);
     go(`/compare/${a.id}/${b.id}`);
   };
+  const against = (who: { id: string; name: string }) =>
+    go(`/compare/${who.id}/pick?name=${encodeURIComponent(who.name)}`);
 
-  const rivalries = useMemo(() => spreadRivalries(rows.rivalries), [rows.rivalries]);
-  const clashes = useMemo(() => clashesAfter(clashDay(), 6), []);
-
-  // Whole rows only: a grid that ends on two cards out of five looks unfinished.
-  const content = Math.min(area.width - pad * 2, COLUMN);
-  const across = Math.floor((content + MATCHUP_GAP.grid) / (CARD_MIN + MATCHUP_GAP.grid));
-  const grid = area.width >= 640;
-  const cardW = grid ? Math.floor((content - (across - 1) * MATCHUP_GAP.grid) / across) : RAIL_CARD;
-  const bleed = grid ? null : pad;
-  const fit = <T,>(list: T[], deep = 1): T[] => (grid ? list.slice(0, across * deep) : list);
-
-  const rail = (title: string, blurb: string, list: Matchup[], deep?: number) =>
-    list.length > 0 ? (
-      <Reveal>
-        <MatchupRow title={title} blurb={blurb} bleed={bleed}>
-          {fit(list, deep).map((m) => (
-            <MatchupCard
-              key={`${m.a.id}-${m.b.id}`}
-              a={m.a}
-              b={m.b}
-              width={cardW}
-              onOpen={() => openArena(m.a, m.b)}
-            />
-          ))}
-        </MatchupRow>
-      </Reveal>
-    ) : null;
+  const teams = useMemo(() => clashesAfter(clashDay(), TEAMS.most), []);
+  const grid = area.width >= 760;
+  const across = area.width >= 1000 ? 3 : 2;
+  const teamW = grid
+    ? Math.floor((area.width - edge * 2 - TEAMS.gap * (across - 1)) / across)
+    : TEAMS.rail;
+  const cards = teams.map(([a, b]) => (
+    <TeamCard
+      key={`${a.id}-${b.id}`}
+      a={a}
+      b={b}
+      width={teamW}
+      onOpen={() => go(`/versus/team/${clashSlug([a, b])}`)}
+    />
+  ));
 
   return (
     <View style={s.root}>
@@ -88,7 +77,7 @@ export default function ArenaWeb() {
         description="A new hero debate every day. Pick a side, see who the numbers favour, then set up any fight you like."
         path="/versus"
       />
-      <View style={s.stage as object}>
+      <View style={s.stage}>
         {area.ready && matchup ? (
           <DebateStage
             key={`${matchup.heroA.id}-${matchup.heroB.id}`}
@@ -96,7 +85,7 @@ export default function ArenaWeb() {
             hook={hookText}
             takes={takesCount}
             width={area.width}
-            height={area.height - PAPER_SHEET_RADIUS}
+            height={area.height - PEEK}
             top={TOPBAR_HEIGHT}
             onOpen={() => openArena(matchup.heroA, matchup.heroB)}
             onVoted={refresh}
@@ -104,7 +93,7 @@ export default function ArenaWeb() {
         ) : (
           <DebateWaiting
             width={area.width}
-            height={area.height - PAPER_SHEET_RADIUS}
+            height={area.height - PEEK}
             top={TOPBAR_HEIGHT}
             measured={area.ready}
             failed={!loading}
@@ -112,68 +101,109 @@ export default function ArenaWeb() {
         )}
       </View>
 
-      <PaperSheet style={[s.sheet, { paddingHorizontal: pad, paddingTop: wide ? 40 : 20 }]}>
-        <View style={[s.column, { gap: wide ? 64 : 40 }]}>
-          <TodayStrip
-            day={week?.find((d) => d.today) ?? null}
-            fresh={fresh}
-            streak={streak}
-            wide={wide}
-            onDebate={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          />
-          <DealtFight
-            wide={wide}
-            onFight={openArena}
-            onChoose={() => go('/compare/pick')}
-            onTeams={() => go('/compare/pick?mode=team')}
-          />
-          {rows.settled ? (
-            <>
-              {rail('Greatest rivalries', 'The ones that never get settled.', rivalries, 2)}
-              {rail('Marvel against DC', 'Two universes, one winner.', rows.dream)}
-              {rail('David and Goliath', 'An underdog against a heavyweight.', rows.goliath)}
-              <Reveal>
-                <MatchupRow
-                  title="Team battles"
-                  blurb="Pick a side and send them in, one at a time."
-                  bleed={bleed}
-                >
-                  {fit(clashes).map(([a, b]) => (
-                    <TeamCard
-                      key={`${a.id}-${b.id}`}
-                      a={a}
-                      b={b}
-                      width={cardW}
-                      onOpen={() => go(`/versus/team/${a.id}-vs-${b.id}`)}
-                    />
-                  ))}
-                </MatchupRow>
-              </Reveal>
-              {mostFeared.length > 0 ? (
-                <Reveal>
-                  <HallOfInfamy
-                    villains={mostFeared}
-                    bleed={pad}
-                    onPick={(v) => go(`/compare/${v.id}/pick?name=${encodeURIComponent(v.name)}`)}
-                  />
-                </Reveal>
-              ) : null}
-            </>
-          ) : null}
-        </View>
+      <PaperSheet foot style={[s.sheet, wide && s.sheetWide]}>
+        <TodayStrip
+          day={week?.find((d) => d.today) ?? null}
+          fresh={fresh}
+          streak={streak}
+          wide={wide}
+          onDebate={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          style={{ marginHorizontal: edge }}
+        />
+        <PickAFight width={area.width} edge={edge} onFight={openArena} onAgainst={against} />
+      </PaperSheet>
+
+      <Reveal style={[s.any, wide && [s.anyWide, { paddingHorizontal: edge }]]}>
+        <DealtFight
+          wide={wide}
+          bare
+          onFight={openArena}
+          onKeep={against}
+          onChoose={() => go('/compare/pick')}
+        />
+      </Reveal>
+
+      <PaperSheet style={[s.sheet, wide && s.sheetWide]}>
+        <Reveal style={s.section}>
+          <SectionTitle
+            title="Five against five"
+            blurb="Pick a side and send them in, one at a time."
+            wide={grid}
+            edge={edge}
+          >
+            {grid ? <BuildTeams onPress={() => go('/compare/pick?mode=team')} /> : null}
+          </SectionTitle>
+          {grid ? (
+            <View style={[s.grid, { paddingHorizontal: edge }]}>{cards}</View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: edge, gap: 14 }}
+            >
+              {cards}
+            </ScrollView>
+          )}
+          {grid ? null : (
+            <View style={{ paddingHorizontal: edge }}>
+              <BuildTeams onPress={() => go('/compare/pick?mode=team')} />
+            </View>
+          )}
+        </Reveal>
+        {mostFeared.length > 0 ? (
+          <Reveal style={s.section}>
+            <SectionTitle
+              title="Fight a villain"
+              blurb="You choose who faces them."
+              wide={grid}
+              edge={edge}
+            />
+            <Villains villains={mostFeared} wide={wide} edge={edge} onPick={against} />
+          </Reveal>
+        ) : null}
       </PaperSheet>
       <PageEndCap />
     </View>
   );
 }
 
+function BuildTeams({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      role="link"
+      onPress={onPress}
+      style={(p: { pressed: boolean; hovered?: boolean }) => [
+        s.build,
+        p.hovered && s.buildOver,
+        p.pressed && s.pressed,
+      ]}
+    >
+      <Text style={s.buildText}>Build two teams</Text>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: SURFACE.ink },
-  stage: {
-    overflow: 'hidden',
-    paddingBottom: PAPER_SHEET_RADIUS,
-    backgroundColor: SURFACE.ink,
+  /** The beige comes up over the end of both of them. */
+  stage: { overflow: 'hidden', paddingBottom: PAPER_SHEET_RADIUS, backgroundColor: SURFACE.ink },
+  any: { paddingTop: 56, paddingBottom: 48 + PAPER_SHEET_RADIUS },
+  anyWide: { paddingTop: 88, paddingBottom: 88 + PAPER_SHEET_RADIUS },
+  sheet: { paddingTop: 26, paddingBottom: 48, gap: 56 },
+  sheetWide: { paddingTop: 48, paddingBottom: 88, gap: 88 },
+  section: { gap: 26 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: TEAMS.gap, rowGap: 36 },
+  build: {
+    height: 48,
+    paddingHorizontal: 24,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(41,60,67,0.1)',
+    cursor: 'pointer',
+    transition: 'background-color 200ms ease',
   } as object,
-  sheet: { paddingBottom: 40 },
-  column: { width: '100%', maxWidth: COLUMN, alignSelf: 'center' },
+  buildOver: { backgroundColor: 'rgba(41,60,67,0.17)' },
+  pressed: { transform: [{ scale: 0.97 }] },
+  buildText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: PAPER_TEXT.primary },
 });

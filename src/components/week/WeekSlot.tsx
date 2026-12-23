@@ -26,6 +26,7 @@ const SHAPE = 0.9;
 export function WeekSlot({
   slot,
   today,
+  vivid = false,
   tilt,
   height,
   delay,
@@ -33,6 +34,8 @@ export function WeekSlot({
 }: {
   slot: Slot;
   today: boolean;
+  /** In colour before it is played as well, where it is there to be played. */
+  vivid?: boolean;
   tilt: number;
   height: number;
   /** When it fills in, or null if that was a while ago. */
@@ -67,10 +70,10 @@ export function WeekSlot({
               { scale: over ? 1.07 : 1 },
             ],
           },
-          !slot.done && PRINTED,
-          !slot.done && today && !slot.away && styles.printedToday,
-          open && over && styles.lifted,
-          slot.done && isWeb && styles.shadow,
+          !slot.done && !vivid && PRINTED,
+          !slot.done && today && !slot.away && !vivid && styles.printedToday,
+          open && over && !vivid && styles.lifted,
+          (slot.done || vivid) && isWeb && styles.shadow,
         ]}
       >
         <Animated.View style={[styles.fill, slap]}>

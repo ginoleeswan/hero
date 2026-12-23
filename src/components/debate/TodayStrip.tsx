@@ -1,11 +1,10 @@
-// Today's three games, as the week's chart shows them: printed in faint ink
-// until they are played, and filled in once they are.
+// Today's three games, the first thing on the beige under today's debate. What each of them is about is there
+// to be seen before it is played, and how it went is under it once it has been.
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
 import { GAMES, type Game, type WeekDay } from '../../lib/week/week';
-import { PaperCard } from '../ui/PaperCard';
 import { Text } from '../ui/Text';
 import { WeekSlot } from '../week/WeekSlot';
 
@@ -34,10 +33,10 @@ export function TodayStrip({
   style?: StyleProp<ViewStyle>;
 }) {
   const router = useRouter();
-  const height = wide ? 132 : 96;
+  const height = wide ? 112 : 92;
   const go = (path: string) => router.push(path as Parameters<typeof router.push>[0]);
   return (
-    <PaperCard style={[styles.card, wide && styles.cardWide, style]}>
+    <View style={[wide && styles.cardWide, style]}>
       <View style={[styles.head, wide && styles.headWide]}>
         <Text role="heading" aria-level={2} style={[styles.title, wide && styles.titleWide]}>
           {day?.full ? 'All three done' : 'Today’s three'}
@@ -46,7 +45,7 @@ export function TodayStrip({
           <Text style={styles.blurb}>
             {day?.full
               ? 'That’s a full day on your chart. New ones at midnight UTC.'
-              : 'Play one and it fills in.'}
+              : 'A minute each, and new ones every day.'}
           </Text>
         ) : null}
         <Pressable
@@ -72,6 +71,7 @@ export function TodayStrip({
                   key={slot.done ? 'done' : 'open'}
                   slot={slot}
                   today
+                  vivid
                   height={height}
                   tilt={TILT[i]}
                   delay={landing < 0 ? null : 200 + landing * 200}
@@ -82,31 +82,22 @@ export function TodayStrip({
           );
         })}
       </View>
-    </PaperCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { paddingTop: 16, paddingBottom: 12, paddingHorizontal: 12 },
-  cardWide: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 28,
-    paddingHorizontal: 48,
-    gap: 48,
-  },
+  cardWide: { flexDirection: 'row', alignItems: 'center', gap: 48 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
     marginBottom: 14,
   },
   headWide: {
     flex: 2,
     flexDirection: 'column',
     alignItems: 'flex-start',
-    paddingHorizontal: 0,
     marginBottom: 0,
     gap: 6,
   },
@@ -118,8 +109,8 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: 'Flame-Regular',
-    fontSize: 23,
-    lineHeight: 30,
+    fontSize: 30,
+    lineHeight: 37,
     color: PAPER_TEXT.primary,
   },
   titleWide: { fontSize: 38, lineHeight: 47 },

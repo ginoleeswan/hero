@@ -3,6 +3,9 @@
 // to a head behind it. And how far a brow, a visor or a hat goes past their nose, level with
 // the VS, because it is the front of somebody that has to be clear of it, whatever that is.
 // Only whoever is taller than most, or goes out further than most, is written down.
+// And how far behind their nose the top of their head goes, for the cards where it comes up
+// out of the frame, so that it is never the edge of the card that ends it. Below nought is
+// somebody whose painting ended it already, in a straight line.
 //
 //   node scripts/game/measure-crowns.mjs     (after cut-figures.mjs and `scripts/art/backup.mjs`)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -10,6 +13,9 @@ import sharp from 'sharp';
 
 const TALL = 1.2;
 const PROUD = 0.05;
+const LONG = 1.7;
+/** Out of the frame is everything from this far over their eyes, in heads. */
+const OUT = 0.7;
 /** Level with the VS: from this far over their eyes to this far under, in heads. */
 const LEVEL = [-0.75, 0.6];
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
@@ -45,18 +51,26 @@ async function measure(id) {
       if (data[y * w + (leftward ? w - 1 - at : at)] > 140) front = at - nose;
     }
   }
+  let far = 0;
+  for (let y = 0; y < eyes - OUT * head; y++) {
+    for (let at = 0; at < nose - far; at++) {
+      if (data[y * w + (leftward ? w - 1 - at : at)] > 140) far = nose - at;
+    }
+  }
+  const open = back < 6 && far > nose - 1.5;
   const share = (px) => Math.round((px / head) * 100) / 100;
-  return { crown: share(eyes - top), front: share(front) };
+  return { crown: share(eyes - top), front: share(front), back: share(far) * (open ? -1 : 1) };
 }
 
-const [crowns, fronts] = [{}, {}];
+const [crowns, fronts, backs] = [{}, {}, {}];
 for (const id of Object.keys(cutouts)) {
   if (!faces[id] || !existsSync(picture(id))) continue;
-  const { crown, front } = await measure(id);
+  const { crown, front, back } = await measure(id);
   if (crown > TALL) crowns[id] = crown;
   if (front > PROUD) fronts[id] = front;
+  if (back < 0 || back > LONG) backs[id] = back;
 }
-for (const [name, all] of Object.entries({ crowns, fronts })) {
+for (const [name, all] of Object.entries({ crowns, fronts, backs })) {
   writeFileSync(`src/lib/debate/${name}.json`, `${JSON.stringify(all, null, 2)}\n`);
   console.log(`${name}: ${Object.keys(all).length} of them more than most`);
 }

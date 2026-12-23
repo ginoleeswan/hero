@@ -1,3 +1,4 @@
+import { stands } from '../../../src/lib/debate/stands';
 import { SQUADS } from '../../../src/lib/clash/clash';
 import {
   dealFight,
@@ -147,6 +148,8 @@ describe('dealing a fight', () => {
     for (let i = 0; i < 400; i++) {
       const [a, b] = dealFight(last, rng);
       expect(a.id).not.toBe(b.id);
+      // Or there would be nobody there.
+      expect([a, b].every((f) => stands(f.id))).toBe(true);
       expect(last.some((l) => l.id === a.id || l.id === b.id)).toBe(false);
       expect(SQUADS.some((s) => [a, b].every((f) => s.fighters.some((m) => m.id === f.id)))).toBe(
         false,
