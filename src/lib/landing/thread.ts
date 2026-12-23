@@ -192,9 +192,9 @@ export function webOf({
   const begin = (i: number) => from + LEAD + i * LINK;
   const far = begin(chain.length);
   const leave = to - 0.2;
-  const track: [at: number, shot: Shot, ease?: string][] = [
+  const track: [at: number, shot: Shot, ease?: 'linear'][] = [
     [from - 0.04, shotOf(before)],
-    ...shots.flatMap((shot, i): [number, Shot, string?][] => [
+    ...shots.flatMap((shot, i): [number, Shot, 'linear'?][] => [
       [begin(i) + GOING, shot, 'linear'],
       [begin(i + 1), nearer(shot, 1.03)],
     ]),

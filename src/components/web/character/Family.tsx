@@ -1,6 +1,6 @@
 // The family, as far as their grandparents and grandchildren, with everybody looking out of it.
-// It is come upon close up, on whoever it is about, and draws back as you scroll while all of
-// them arrive on their branches (lib/family/camera). The rest of it, a dozen generations for
+// It is come upon close up, on whoever it is about, and grows out of them as you scroll while
+// all of the others arrive on their branches (lib/family/camera). The rest of it, a dozen generations for
 // some, is a press away, and is there to be walked about in. It is drawn with FamilyTree, and
 // where everybody is is lib/family/tree.
 import { lazy, Suspense, useMemo, useState } from 'react';
@@ -14,7 +14,7 @@ import { INTO, treeOf, type Seat } from '../../../lib/family/tree';
 import { HouseFooterLink } from '../../family/HouseLinks';
 import type { Key as MoveKey } from '../../../lib/landing/scroll';
 import { shotsOf } from '../../../lib/family/camera';
-import { Bloom, Halted, Move, Passing, Unroll } from '../../landing/Scrub';
+import { Halted, Move, Passing, Uncover } from '../../landing/Scrub';
 import { CallButton } from '../../landing/CallButton';
 import { PAPER_SHEET_RADIUS } from '../../ui/PaperSheet';
 import { Text } from '../../ui/Text';
@@ -30,26 +30,10 @@ const TIP = 0.26;
 /** How many generations each way there are here. */
 const NEAR = 2;
 const NOBODY: Seat[] = [];
-
-const LANDS = 'cubic-bezier(0.2, 0.8, 0.3, 1)';
-/** The same, when it is only a moment of it and not so many points of the page. */
-const swings = (t: number, way: 1 | -1): MoveKey[] => [
-  [t, { s: 0.4, r: 18 * way }, LANDS],
-  [t + 0.09, { s: 1, r: -8 * way }],
-  [t + 0.15, { r: 4 * way }],
-  [t + 0.21, { r: 0 }],
-];
+/** How far past the top and the bottom of the tree there may be a leaf. */
+const PAST = 20;
 /** What it is called, and under that how many of them there are. */
 const LINE = { wide: 26, narrow: 44 };
-
-/** Out of the end of the branch, and to and fro on it until it has stopped. */
-const swung = (at: (y: number) => number, y: number, way: 1 | -1): MoveKey[] => [
-  [at(y - 80), { s: 0.55, r: 15 * way }, LANDS],
-  [at(y - 10), { s: 1, r: -9 * way }],
-  [at(y + 60), { r: 5 * way }],
-  [at(y + 125), { r: -2.5 * way }],
-  [at(y + 180), { r: 0 }],
-];
 
 export function Family({
   c,
@@ -74,22 +58,12 @@ export function Family({
     () => treeOf(family, { width: c.column, wide: c.wide, near: NEAR, grand }),
     [family, c.column, c.wide, grand],
   );
-  const { height, seats, strands, rows, listed, deeper } = tree;
+  const { height, seats, rows, listed, deeper } = tree;
   const halts = grand && !still && seats.length > 0;
   const [touched, setTouched] = useState<Seat | null>(null);
   if (family.length === 0) return null;
   const go = (who: { id: string; name: string }) =>
     router.push(`/character/${who.id}?name=${encodeURIComponent(who.name)}` as Parameters<typeof router.push>[0]); // prettier-ignore
-  const ends = new Set(
-    strands
-      .filter((t) => t.kind !== 'wed' && t.kind !== 'stem')
-      .map((t) => {
-        const [[x0], [x, y]] = [t.path[t.path.length - 2], t.path[t.path.length - 1]];
-        return Math.abs(x0 - x) < 1 ? `${x}|${y}` : '';
-      }),
-  );
-  /** Down from a branch, and not out from the side of one. */
-  const hangs = (s: Seat) => ends.has(`${s.x}|${s.y}`);
   /** When the end of the line has come down this far. */
   const at = (y: number) => (y + TIP * screen) / (height + screen);
   const me = {
@@ -115,35 +89,54 @@ export function Family({
   const shots = halts
     ? shotsOf(tree, { width: c.column, above, screen, clear: above - INTO - (c.wide ? 10 : 8) })
     : null;
-  const turns = (s: Seat) => (s.x > c.column / 2 ? 1 : -1);
+  // They come up to the size they are and stay there. To swing on the end of a branch by how far
+  // somebody has scrolled is to shake whenever their thumb does.
   const arrives = (s: Seat): MoveKey[] => {
-    if (shots) {
-      const t = shots.arrives(s);
-      if (!s.member) return [[0, {}]];
-      return hangs(s)
-        ? [[t, { o: 0 }, LANDS], [t + 0.05, { o: 1 }]] // prettier-ignore
-        : [[t, { s: 0.4, o: 0 }, LANDS], [t + 0.1, { s: 1, o: 1 }]]; // prettier-ignore
-    }
-    return hangs(s)
-      ? [[at(s.y - 80), { o: 0 }, LANDS], [at(s.y - 10), { o: 1 }]] // prettier-ignore
-      : [
-          [at(s.y - 70), { y: 22, s: s.member ? 0.92 : 0.8, o: 0 }, LANDS],
-          [at(s.y + 20), { y: 0, s: 1, o: 1 }],
-        ];
+    if (shots && !s.member) return shots.me;
+    const [from, to] = shots ? shots.arrives(s) : [at(s.y - 70), at(s.y + 60)];
+    return [
+      [from, { s: 0.7, y: shots ? 0 : 16, o: 0 }],
+      [to, { s: 1, y: 0, o: 1 }],
+    ];
   };
-  const vine = <Vine tree={tree} width={c.column} wide={c.wide} near={touched} />;
+  /** All of the branches between here and there. */
+  const vine = (from: number, to: number) => (
+    <Vine calm tree={tree} width={c.column} wide={c.wide} near={touched} part={[from, to]} />
+  );
+  const middle = seats.find((s) => !s.member)?.y ?? height / 2;
   const names = <Generations rows={rows} width={c.column} wide={c.wide} />;
   const drawn = (
     <>
       <style>{LEAVES}</style>
       {shots ? (
-        <Bloom from={shots.from} reach={shots.reach} span={shots.grows} style={styles.fill}>
-          {vine}
-        </Bloom>
+        <>
+          <Uncover
+            way="up"
+            height={middle + INTO + PAST}
+            span={shots.grows}
+            style={{ top: -INTO - PAST }}
+          >
+            {vine(-INTO - PAST, middle)}
+          </Uncover>
+          <Uncover
+            way="down"
+            height={height + PAST - middle}
+            span={shots.grows}
+            style={{ top: middle }}
+          >
+            {vine(middle, height + PAST)}
+          </Uncover>
+        </>
       ) : (
-        <Unroll span={[at(0), at(height)]} style={styles.fill}>
-          {vine}
-        </Unroll>
+        <Uncover
+          steady
+          way="down"
+          height={height + INTO + PAST}
+          span={[at(-INTO), at(height + PAST)]}
+          style={{ top: -INTO }}
+        >
+          {vine(-INTO, height + PAST)}
+        </Uncover>
       )}
       {shots ? (
         <Move
@@ -160,18 +153,15 @@ export function Family({
         <Move
           key={s.member?.id ?? 'me'}
           keys={arrives(s)}
-          style={[styles.at, { left: s.x - s.w / 2, top: s.y - s.w / 2, width: s.w }]}
+          style={[
+            styles.at,
+            { left: s.x - s.w / 2, top: s.y - s.w / 2, width: s.w },
+            !s.member && styles.before,
+          ]}
         >
           <Person
             onNear={() => setTouched(s)}
             seat={s}
-            swing={
-              !hangs(s)
-                ? undefined
-                : shots
-                  ? swings(shots.arrives(s), turns(s))
-                  : swung(at, s.y, turns(s))
-            }
             looks={s.x > c.column / 2 ? 'left' : 'right'}
             who={me}
             onPress={setOpen}
@@ -268,7 +258,7 @@ export function Family({
       <View style={{ height: over }}>
         {down && shots ? (
           <Move
-            keys={[[shots.grows[1] - 0.12, { o: 0 }], [shots.grows[1], { o: 1 }]]} // prettier-ignore
+            keys={[[shots.grows[1] - 0.1, { o: 0 }], [shots.grows[1] + 0.04, { o: 1 }]]} // prettier-ignore
           >
             {down}
           </Move>
@@ -298,9 +288,13 @@ export function Family({
         <Halted far={shots.far}>
           {headed}
           {gap}
-          <Move keys={shots.camera} style={box}>
-            {drawn}
-          </Move>
+          {shots.camera ? (
+            <Move keys={shots.camera} style={box}>
+              {drawn}
+            </Move>
+          ) : (
+            <View style={box}>{drawn}</View>
+          )}
         </Halted>
       ) : (
         <>
@@ -316,6 +310,8 @@ export function Family({
 
 const styles = StyleSheet.create({
   at: { position: 'absolute' },
+  /** In front of everybody, for as long as they are any bigger. */
+  before: { zIndex: 1 },
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   /** What the first of them are is written over them, and not over what this is called. */
   under: { marginTop: 50 },

@@ -55,7 +55,7 @@ function Standing({ id, w, h, i }: { id: string; w: number; h: number; i: number
         <Move
           style={StyleSheet.absoluteFill}
           keys={[
-            [0.02 + i * 0.016, { y: h * 0.62 }, 'cubic-bezier(0.2, 0.8, 0.3, 1)'],
+            [0.02 + i * 0.016, { y: h * 0.62 }],
             [0.3 + i * 0.016, { y: 0 }],
           ]}
         >

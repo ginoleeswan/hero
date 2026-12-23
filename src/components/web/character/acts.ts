@@ -40,15 +40,19 @@ const SOFT = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const HIT = 'cubic-bezier(0.7, 0, 0.9, 0.4)';
 
+/** Knocked, once, and it settles. */
 const shake = (u: number, from: number): Frames => [
   { transform: at(0), offset: 0 },
   { transform: at(0), offset: from },
-  { transform: at(u * 0.07, -u * 0.03), offset: from + 0.05 },
-  { transform: at(-u * 0.06, u * 0.03), offset: from + 0.11 },
-  { transform: at(u * 0.04, u * 0.02), offset: from + 0.18 },
-  { transform: at(-u * 0.02), offset: from + 0.25 },
+  { transform: at(u * 0.045, -u * 0.02), offset: from + 0.06 },
+  { transform: at(-u * 0.03, u * 0.014), offset: from + 0.16 },
+  { transform: at(u * 0.014), offset: from + 0.28 },
+  { transform: at(0), offset: from + 0.42 },
   { transform: at(0), offset: 1 },
 ];
+/** Blue with cold, from not at all to as cold as it gets. */
+const ice = (k: number) =>
+  `sepia(${0.9 * k}) hue-rotate(${165 * k}deg) saturate(${1 + 0.5 * k}) brightness(${1 + 0.15 * k})`;
 const PULSE: Frames = [{ opacity: 1 }, { opacity: 0.45, offset: 0.3 }, { opacity: 1 }];
 const DIM: Frames = [
   { opacity: 1 },
@@ -56,7 +60,7 @@ const DIM: Frames = [
   { opacity: 0.16, offset: 0.72 },
   { opacity: 1 },
 ];
-const FLICKER: Frames = [1, 0.6, 1, 0.72, 0.95, 0.55, 1, 0.8, 1].map((opacity) => ({ opacity }));
+const FLICKER: Frames = [1, 0.68, 0.96, 0.74, 1, 0.7, 1].map((opacity) => ({ opacity }));
 
 /** The same few places every time, so that nothing has to be worked out or kept. */
 const SPREAD = [0.08, 0.62, 0.34, 0.86, 0.2, 0.74, 0.48, 0.95, 0.02, 0.55, 0.28, 0.8];
@@ -265,12 +269,12 @@ export const ACTS: Record<Act, Performance> = {
     ms: 2600,
     hue: '#5f7f8c',
     them: () => [
-      { opacity: 1, filter: 'blur(0px)' },
+      { opacity: 1, filter: 'blur(0px) brightness(1)' },
       { opacity: 0.5, filter: 'blur(5px) brightness(1.6)', offset: 0.16 },
       { opacity: 0.04, filter: 'blur(1px) brightness(1.6)', offset: 0.28 },
       { opacity: 0.04, filter: 'blur(1px) brightness(1.6)', offset: 0.7 },
       { opacity: 0.6, filter: 'blur(5px) brightness(1.6)', offset: 0.84 },
-      { opacity: 1, filter: 'blur(0px)' },
+      { opacity: 1, filter: 'blur(0px) brightness(1)' },
     ],
   },
   shade: {
@@ -288,11 +292,11 @@ export const ACTS: Record<Act, Performance> = {
     ms: 2200,
     hue: '#e2571b',
     them: (u) => [
-      { filter: 'brightness(1)', transform: REST },
+      { filter: 'brightness(1) saturate(1)', transform: REST },
       { filter: 'brightness(1.3) saturate(1.4)', transform: at(0, 0, 1.04), offset: 0.25 },
       { filter: 'brightness(1.05) saturate(1.2)', transform: at(u * 0.02), offset: 0.45 },
       { filter: 'brightness(1.35) saturate(1.4)', transform: at(0, 0, 1.05), offset: 0.65 },
-      { filter: 'brightness(1)', transform: REST },
+      { filter: 'brightness(1) saturate(1)', transform: REST },
     ],
     light: FLICKER,
     bits: (s) => drift(s, round('#ffb35c', '#ff7a1a'), true),
@@ -301,14 +305,16 @@ export const ACTS: Record<Act, Performance> = {
     ms: 2400,
     hue: '#2f8fc4',
     them: (u) => [
-      { filter: 'none', transform: REST },
-      { filter: 'sepia(0.9) hue-rotate(165deg) saturate(1.5) brightness(1.15)', transform: REST, offset: 0.25 }, // prettier-ignore
-      ...[0.36, 0.4, 0.44, 0.48, 0.52, 0.56, 0.6].map((offset, i) => ({
-        filter: 'sepia(0.9) hue-rotate(165deg) saturate(1.5) brightness(1.15)',
-        transform: at((i % 2 ? -1 : 1) * u * 0.025),
+      { filter: ice(0), transform: REST },
+      { filter: ice(1), transform: REST, offset: 0.25 },
+      // A shiver, and not a rattle.
+      ...[0.34, 0.41, 0.48, 0.55].map((offset, i) => ({
+        filter: ice(1),
+        transform: at((i % 2 ? -1 : 1) * u * 0.018),
         offset,
       })),
-      { filter: 'none', transform: REST },
+      { filter: ice(1), transform: REST, offset: 0.63 },
+      { filter: ice(0), transform: REST },
     ],
     shout: 'freezing',
     bits: (s) => drift(s, round('#eaf7ff', '#9fd8ff'), false),
@@ -524,8 +530,8 @@ export const ACTS: Record<Act, Performance> = {
     them: (u) => [
       { transform: REST, easing: SOFT },
       { transform: at(-u * 0.1, 0, 1, -4), offset: 0.14 },
-      ...[0.22, 0.29, 0.36, 0.43, 0.5, 0.57, 0.64].map((offset, i) => ({
-        transform: at(u * (0.08 + (i % 2) * 0.03), 0, 1.04, i % 2 ? 1 : 3),
+      ...[0.28, 0.4, 0.52, 0.64].map((offset, i) => ({
+        transform: at(u * (0.08 + (i % 2) * 0.025), 0, 1.04, i % 2 ? 1.5 : 3),
         offset,
       })),
       { transform: REST },

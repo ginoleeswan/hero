@@ -85,7 +85,7 @@ function Picture({
               key={id}
               style={StyleSheet.absoluteFill}
               keys={[
-                [0.03 + i * 0.02 + k * 0.03, { y: h * 0.8, x: way * -18 }, 'cubic-bezier(0.2, 0.8, 0.3, 1)'], // prettier-ignore
+                [0.03 + i * 0.02 + k * 0.03, { y: h * 0.8, x: way * -18 }],
                 [0.24 + i * 0.02 + k * 0.03, { y: 0, x: 0 }],
               ]}
             >

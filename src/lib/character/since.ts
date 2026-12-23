@@ -27,10 +27,8 @@ const across = (year: number) =>
   [...String(year)].reduce((sum, digit) => sum + WIDE[Number(digit)], 0);
 /** From the bottom of the row to how many of them there are. */
 export const OUT = 74;
-/** How far one goes to be clear of the next. */
-const CLEAR = 0.86;
-const SOFT = 'cubic-bezier(0.45, 0, 0.2, 1)';
-const LANDS = 'cubic-bezier(0.2, 0.8, 0.3, 1)';
+/** From the middle of one year to the middle of the next: clear of it when either is still. */
+export const CLEAR = 1.2;
 
 export function sinceOf({
   years,
@@ -57,7 +55,7 @@ export function sinceOf({
   const rowH = Math.round(Math.min(wide ? 330 : height * 0.3625, h * 0.78));
   const row = { y: Math.round(top + (h - rowH) * 0.42), w: Math.round(rowH * SHAPE), h: rowH, gap: wide ? 20 : 14 }; // prettier-ignore
   return {
-    far: Math.round(screen * 1.1),
+    far: Math.round(screen * 1.35),
     // Only as much as there is of it, so that what comes next is not a long way down.
     height: Math.max(top + h + 100, row.y + row.h + OUT + 60),
     lit: height,
@@ -69,55 +67,51 @@ export function sinceOf({
   };
 }
 
-/** The year it was, the start of every ten years since, and the year it is. */
+/** Any more than this many on the way, and they go by too fast for anybody to read. */
+const ON_THE_WAY = 4;
+
+/** The year it was, a few round ones in between, and the year it is. */
 export function yearsBetween(from: number, to: number): number[] {
-  const tens: number[] = [];
-  for (let y = (Math.floor(from / 10) + 1) * 10; y < to; y += 10) tens.push(y);
-  return [from, ...tens, to];
+  const step = [5, 10, 20, 25, 50, 100].find((s) => (to - from) / s <= ON_THE_WAY);
+  const round: number[] = [];
+  if (step && to - from >= 10)
+    for (let y = Math.ceil(from / step) * step; y < to; y += step)
+      if (Math.min(y - from, to - y) >= step * 0.4) round.push(y);
+  return [from, ...round, to];
 }
 
-const ROLLS: [number, number] = [0.1, 0.72];
-
-/** One of them going by, from under to over, with the first and the last staying where they are. */
-export function rolls(i: number, of: number, size: number): Key[] {
-  const [from, to] = ROLLS;
-  const each = (to - from) / (of - 1);
-  const at = from + each * i;
-  const [under, over] = [
-    { y: size * CLEAR, o: 0 },
-    { y: -size * CLEAR, o: 0 },
-  ];
-  return [
-    ...(i === 0 ? [] : [[at - each, under, 'linear'] as Key]),
-    [at, { y: 0, o: 1 }, i === of - 1 ? SOFT : 'linear'],
-    ...(i === of - 1 ? [] : [[at + each, over] as Key]),
-  ];
-}
+/**
+ * All of them go by together, one under another, and it slows down to stop on the last. Each of
+ * them setting off and stopping on its own is a jolt for every one.
+ */
+export const rolls = (of: number, size: number): Key[] => [
+  [0.08, { y: 0 }],
+  [0.76, { y: -(of - 1) * size * CLEAR }],
+];
 
 /** From out in front on its own to the first of the row. */
 export const goesOver = ({ first, row }: Since, edge: number): Key[] => {
   const slot = { x: edge + row.w / 2, y: row.y + row.h / 2 };
   return [
-    [0, { x: 0, y: 8, r: -1.5 }],
-    [0.12, { x: 0, y: 0, r: -1.5 }, SOFT],
-    [0.66, { x: slot.x - first.x, y: slot.y - first.y - first.h / 2, s: row.h / first.h, r: 0 }],
+    [0.08, { x: 0, y: 0, r: -1.5 }],
+    [0.72, { x: slot.x - first.x, y: slot.y - first.y - first.h / 2, s: row.h / first.h, r: 0 }],
   ];
 };
 
-/** And the others, one after another, from the side that they are out on. */
+/** And the others, one after another, from a little way off on the side that they are out on. */
 export const comesIn = (i: number, width: number): Key[] => [
-  [0.34 + i * 0.05, { x: width * 0.55, y: 46, r: 9, o: 0 }, LANDS],
-  [0.64 + i * 0.05, { x: 0, y: 0, r: 0, o: 1 }],
+  [0.36 + i * 0.045, { x: Math.min(170, width * 0.34), y: 14, r: 3, o: 0 }],
+  [0.72 + i * 0.045, { x: 0, y: 0, r: 0, o: 1 }],
 ];
 
 /** What is said about the first, and then what is said about the rest. */
 export const SAID: { then: Key[]; now: Key[] } = {
   then: [
-    [0.14, { y: 0, o: 1 }],
-    [0.3, { y: -18, o: 0 }],
+    [0.04, { y: 0, o: 1 }],
+    [0.2, { y: -16, o: 0 }],
   ],
   now: [
-    [0.46, { y: 18, o: 0 }],
-    [0.64, { y: 0, o: 1 }],
+    [0.54, { y: 16, o: 0 }],
+    [0.76, { y: 0, o: 1 }],
   ],
 };

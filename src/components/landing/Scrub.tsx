@@ -15,12 +15,11 @@ import {
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import {
   drawnOf,
-  unrolled,
   framesOf,
-  bloomed,
   isGone,
   poseAt,
   transformOf,
+  uncovered,
   type Key,
 } from '../../lib/landing/scroll';
 
@@ -43,11 +42,19 @@ interface TimelineWindow {
 }
 type Range = 'contain' | 'cover';
 
-/** One scroll listener for everything on one stage. */
+/** How long it takes to be most of the way to where the page has got to, in milliseconds. */
+const CATCHES_UP = 70;
+
+/**
+ * One scroll listener for everything on one stage. The page only says where it has got to every
+ * so often, and not as evenly as it moves, so this catches up with it and does not jump.
+ */
 function winder(subject: Element, range: Range, far: number | null) {
   const all = new Set<Animated>();
   let asked = 0;
-  const wind = () => {
+  let now: number | null = null;
+  let before = 0;
+  const wind = (t: number) => {
     asked = 0;
     const { top, height } = subject.getBoundingClientRect();
     const seen = window.innerHeight;
@@ -55,18 +62,25 @@ function winder(subject: Element, range: Range, far: number | null) {
       range === 'contain'
         ? -top / Math.max(1, far ?? height - seen)
         : (seen - top) / (height + seen);
-    const time = Math.min(1, Math.max(0, at)) * WHOLE;
-    all.forEach((one) => (one.currentTime = time));
+    const there = Math.min(1, Math.max(0, at)) * WHOLE;
+    const since = Math.min(64, before ? t - before : 16);
+    const next: number = now === null ? there : now + (there - now) * (1 - Math.exp(-since / CATCHES_UP)); // prettier-ignore
+    const done = Math.abs(there - next) < 0.05;
+    now = done ? there : next;
+    before = done ? 0 : t;
+    all.forEach((one) => (one.currentTime = now));
+    if (!done) ask();
   };
-  const ask = () => {
+  function ask() {
     if (!asked) asked = requestAnimationFrame(wind);
-  };
+  }
   return (one: Animated) => {
     if (all.size === 0) {
       window.addEventListener('scroll', ask, { passive: true });
       window.addEventListener('resize', ask);
     }
     all.add(one);
+    if (now !== null) one.currentTime = now;
     ask();
     return () => {
       all.delete(one);
@@ -293,64 +307,33 @@ export function Draw({
   );
 }
 
-/** A drawing that is uncovered from here outwards, all the way round. */
-export function Bloom({
-  from: [x, y],
-  reach,
-  span,
-  style,
-  children,
-}: {
-  from: [x: number, y: number];
-  reach: number;
-  span: [from: number, to: number];
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  const reel = useContext(ReelContext);
-  if (!reel) throw new Error('Bloom is for something on a stage: put it in Pinned or Passing.');
-  const el = useRef<View>(null);
-  const { screens, held, play } = reel;
-  const [start, end] = span;
-  useEffect(() => {
-    const own = el.current as unknown as HTMLElement | null;
-    if (!own || held !== null) return;
-    return play(own, bloomed([x, y], reach, [start, end], screens) as unknown as Keyframe[]);
-  }, [x, y, reach, start, end, screens, held, play]);
-  return (
-    <View
-      ref={el}
-      pointerEvents="none"
-      style={[style, held === null && ({ clipPath: `circle(0px at ${x}px ${y}px)` } as object)]}
-    >
-      {children}
-    </View>
-  );
-}
+/** How far out past the sides of it there may be something to see. */
+const PAST = 60;
 
-/** A drawing that is uncovered from the top down, at the speed the page goes by. */
-export function Unroll({
-  span: [from, to],
+/** A drawing that is uncovered from the top of it down, or from the bottom of it up. */
+export function Uncover({
+  way,
+  height,
+  span,
+  steady = false,
   style,
   children,
 }: {
+  way: 'up' | 'down';
+  height: number;
   span: [from: number, to: number];
+  /** At the speed the page goes by, all the way. */
+  steady?: boolean;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
-  const reel = useContext(ReelContext);
-  if (!reel) throw new Error('Unroll is for something on a stage: put it in Pinned or Passing.');
-  const el = useRef<View>(null);
-  const { screens, held, play } = reel;
-  useEffect(() => {
-    const own = el.current as unknown as HTMLElement | null;
-    if (!own || held !== null) return;
-    return play(own, unrolled([from, to], screens) as unknown as Keyframe[]);
-  }, [from, to, screens, held, play]);
+  const { window, inside } = uncovered(way, height, span, steady);
   return (
-    <View ref={el} pointerEvents="none" style={style}>
-      {children}
-    </View>
+    <Move pointerEvents="none" style={[styles.window, { height }, style]} keys={window}>
+      <Move pointerEvents="none" style={styles.inside} keys={inside}>
+        {children}
+      </Move>
+    </Move>
   );
 }
 
@@ -359,4 +342,6 @@ const styles = StyleSheet.create({
   halted: { position: 'sticky', top: 0 } as object,
   held: { overflow: 'hidden' },
   hidden: { visibility: 'hidden' } as object,
+  window: { position: 'absolute', left: -PAST, right: -PAST, overflow: 'hidden' },
+  inside: { position: 'absolute', left: PAST, right: PAST, top: 0, bottom: 0 },
 });

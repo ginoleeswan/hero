@@ -8,6 +8,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { COLORS, INK_TEXT, ORANGE_INK, PAPER_TEXT } from '../../../constants/colors';
 import { coverImageSource } from '../../../constants/heroImages';
 import {
+  CLEAR,
   comesIn,
   goesOver,
   OUT,
@@ -124,16 +125,13 @@ function Year({ at, years }: { at: Since; years: number[] }) {
       pointerEvents="none"
       style={[styles.years, { top: y - size * 0.18, height: size * LINE }]}
     >
-      {years.map((year, i) => (
-        <Move
-          key={year}
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-          keys={rolls(i, years.length, size)}
-        >
-          <Text style={[styles.big, { fontSize: size, lineHeight: size * LINE }]}>{year}</Text>
-        </Move>
-      ))}
+      <Move pointerEvents="none" style={StyleSheet.absoluteFill} keys={rolls(years.length, size)}>
+        {years.map((year, i) => (
+          <View key={year} style={[styles.top, { top: i * size * CLEAR }]}>
+            <Text style={[styles.big, { fontSize: size, lineHeight: size * LINE }]}>{year}</Text>
+          </View>
+        ))}
+      </Move>
     </View>
   );
 }
@@ -236,8 +234,8 @@ function FromTheFirst({
   );
   const stage = (
     <View style={{ height: at.height }}>
-      {light([[0.2, { o: 1 }], [0.42, { o: 0 }]], EMBER) /* prettier-ignore */}
-      {light([[0.38, { o: 0 }], [0.66, { o: 1 }]], lightOf(groundOf(id))) /* prettier-ignore */}
+      {light([[0.2, { o: 1 }], [0.52, { o: 0 }]], EMBER) /* prettier-ignore */}
+      {light([[0.36, { o: 0 }], [0.68, { o: 1 }]], lightOf(groundOf(id))) /* prettier-ignore */}
       <View style={[styles.top, { top: at.heading }]}>
         <Move keys={SAID.then} pointerEvents="none">
           <Text role="heading" aria-level={2} style={[styles.title, c.wide && styles.titleWide]}>
@@ -421,7 +419,7 @@ function Covers({
                   key={k}
                   style={styles.covers}
                   keys={[
-                    [0, { x: drift * (k + 1) }, 'cubic-bezier(0.2, 0.7, 0.3, 1)'],
+                    [0, { x: drift * (k + 1) }],
                     [0.56, { x: 0 }],
                   ]}
                 >

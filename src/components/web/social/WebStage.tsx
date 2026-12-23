@@ -41,6 +41,8 @@ const ICON = 256;
 const SLIP = 6;
 /** How much of the way they go in one frame. */
 const EASE = 0.14;
+/** What all of these are for one of, in milliseconds. */
+const FRAME = 1000 / 60;
 /** It goes round by itself for a little, so that anybody can see it does. */
 const DRIFT = { for: 9000, by: 0.0016 };
 const NAME_SIZE = 18;
@@ -113,32 +115,42 @@ export function WebStage({
     until: 0,
     /** How wide each of their names is, which is only worth measuring once. */
     wide: new Map<string, number>(),
+    /** How much of each name there is just now. */
+    said: new Map<string, number>(),
+    /** When a finger last moved. */
+    last: 0,
   });
 
-  const draw = useRef<() => boolean>(() => false);
+  const draw = useRef<(frames: number) => boolean>(() => false);
   const wake = useCallback(() => {
     const l = live.current;
     if (l.frame) return;
-    const tick = () => {
-      l.frame = draw.current() ? requestAnimationFrame(tick) : 0;
+    let before = 0;
+    const tick = (t: number) => {
+      // As fast on a screen that is drawn twice as often, and no leap after one that was missed.
+      const frames = before ? Math.min(3, (t - before) / FRAME) : 1;
+      before = t;
+      l.frame = draw.current(frames) ? requestAnimationFrame(tick) : 0;
     };
     l.frame = requestAnimationFrame(tick);
   }, []);
 
   useEffect(() => {
-    draw.current = () => {
+    draw.current = (frames) => {
       const l = live.current;
-      const ease = still ? 1 : EASE;
+      /** This much of what is left, however long it has been. */
+      const some = (part: number) => 1 - (1 - part) ** frames;
+      const ease = still ? 1 : some(EASE);
       const roomy = orbit.rx > 400;
       if (!l.held) {
-        l.to += l.speed;
-        l.speed = Math.abs(l.speed) < 0.0004 || still ? 0 : l.speed * 0.94;
+        l.to += l.speed * frames;
+        l.speed = Math.abs(l.speed) < 0.0004 || still ? 0 : l.speed * 0.94 ** frames;
       }
-      l.spin += (l.to - l.spin) * (still || l.held ? 1 : 0.12);
+      l.spin += (l.to - l.spin) * (still ? 1 : some(l.held ? 0.5 : 0.12));
       const drifting = !still && !l.held && !poses && !over && performance.now() < l.until;
-      if (drifting) l.to += DRIFT.by;
+      if (drifting) l.to += DRIFT.by * frames;
       let moving = drifting || l.speed !== 0 || Math.abs(l.to - l.spin) > 0.0005;
-      const names: { el: HTMLElement; near: number; x: number; y: number; half: number; high: number; seen: number }[] = []; // prettier-ignore
+      const names: { id: string; el: HTMLElement; near: number; x: number; y: number; half: number; high: number; seen: number }[] = []; // prettier-ignore
 
       const go = (id: string, x: number, y: number, scale: number, seen: number, near: number) => {
         // They come out of the middle, which is where everybody they know is from.
@@ -169,8 +181,12 @@ export function WebStage({
         const keep = Math.max(half, Math.min(width - half, next.x)) - next.x;
         name.style.transform = `translateX(-50%) translateX(${keep / next.scale}px) scale(${up})`;
         // Whoever is not in it just now has no name to be in the way.
-        if (seen <= 0.2) return next;
+        if (seen <= 0.2) {
+          l.said.delete(id);
+          return next;
+        }
         names.push({
+          id,
           el: name,
           near: id === over ? 2 : near,
           x: next.x + keep,
@@ -211,10 +227,20 @@ export function WebStage({
       }
       // No name is written over another. The nearer of the two is the one there is.
       names.sort((a, b) => b.near - a.near);
-      names.forEach((n, i) => {
-        const under = names.some((o, j) => j < i && o.el.style.opacity !== '0' && Math.abs(o.x - n.x) < o.half + n.half - 8 && Math.abs(o.y - n.y) < (o.high + n.high) / 2); // prettier-ignore
-        n.el.style.opacity = under ? '0' : String(n.seen);
-      });
+      const shown: typeof names = [];
+      for (const n of names) {
+        const was = l.said.get(n.id) ?? 0;
+        // One that is there stays until it is well in the way, or two of them side by side would
+        // take it in turns all the way round.
+        const spare = was > 0.5 ? 14 : 4;
+        const under = shown.some((o) => Math.abs(o.x - n.x) < o.half + n.half - spare && Math.abs(o.y - n.y) < (o.high + n.high) / 2); // prettier-ignore
+        if (!under) shown.push(n);
+        const to = under ? 0 : n.seen;
+        const now = still ? to : was + (to - was) * some(0.2);
+        if (Math.abs(to - now) > 0.01) moving = true;
+        l.said.set(n.id, now);
+        n.el.style.opacity = now.toFixed(3);
+      }
       light(canvas.current, width, height, centre, threads, over, friendsOf);
       return moving;
     };
@@ -271,14 +297,20 @@ export function WebStage({
       // Right by the middle a small move is a long way round.
       by = Math.max(-0.22, Math.min(0.22, by));
       l.to += by;
-      l.speed = by * 0.7;
+      // How fast it has been going, and not only how far the last of it was.
+      l.speed = l.speed * 0.6 + by * 0.7 * 0.4;
+      l.last = e.timeStamp;
     }
     wake();
   };
   const leave = (e: React.PointerEvent) => {
     const l = live.current;
     l.fingers.delete(e.pointerId);
-    if (l.fingers.size === 0) l.held = false;
+    if (l.fingers.size === 0) {
+      // Held where it is and then let go of is not thrown.
+      if (l.held && e.timeStamp - l.last > 90) l.speed = 0;
+      l.held = false;
+    }
     wake();
   };
 

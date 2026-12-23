@@ -69,8 +69,7 @@ export function HeightChart({
           pointerEvents="none"
           style={[styles.bar, { top: top - 1.5 }]}
           keys={[
-            [0.14, { y: -top - 30 }, 'cubic-bezier(0.3, 0, 0.3, 1)'],
-            [0.37, { y: 4 }],
+            [0.12, { y: -top - 30 }],
             [0.4, { y: 0 }],
           ]}
         >

@@ -1,4 +1,5 @@
 import {
+  CLEAR,
   comesIn,
   goesOver,
   OUT,
@@ -11,10 +12,16 @@ import { poseAt } from '../../../src/lib/landing/scroll';
 const phone = { years: [1938, 2026] as [number, number], width: 390, column: 350, screen: 844, wide: false }; // prettier-ignore
 
 describe('from the first comic to this week', () => {
-  it('goes by every ten years, and stops on the two that matter', () => {
-    expect(yearsBetween(1938, 2026)).toEqual([1938, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020, 2026]); // prettier-ignore
+  it('goes by a few round years, and stops on the two that matter', () => {
+    expect(yearsBetween(1938, 2026)).toEqual([1938, 1950, 1975, 2000, 2026]);
+    expect(yearsBetween(1977, 2026)).toEqual([1977, 2000, 2026]);
     expect(yearsBetween(2024, 2026)).toEqual([2024, 2026]);
-    expect(yearsBetween(1990, 2000)).toEqual([1990, 2000]);
+    for (let from = 1900; from < 2026; from++) {
+      const years = yearsBetween(from, 2026);
+      expect(years.length).toBeLessThanOrEqual(6);
+      expect([years[0], years[years.length - 1]]).toEqual([from, 2026]);
+      expect(years).toEqual([...new Set(years)].sort((a, b) => a - b));
+    }
   });
 
   it.each([
@@ -37,15 +44,19 @@ describe('from the first comic to this week', () => {
     expect(at.height).toBeGreaterThan(row.y + row.h + OUT);
   });
 
-  it('has one year at a time in the middle, and leaves the last one there', () => {
-    const of = 11;
-    const seen = (p: number) =>
-      Array.from({ length: of }, (_, i) => poseAt(rolls(i, of, 100), p)).filter((k) => k.o > 0.5 && Math.abs(k.y) < 40).length; // prettier-ignore
-    expect(poseAt(rolls(0, of, 100), 0)).toMatchObject({ y: 0, o: 1 });
-    expect(poseAt(rolls(of - 1, of, 100), 1)).toMatchObject({ y: 0, o: 1 });
-    for (let p = 0; p <= 1; p += 0.05) expect(seen(p)).toBeLessThanOrEqual(1);
-    expect(seen(0)).toBe(1);
-    expect(seen(1)).toBe(1);
+  it('starts on the first year and stops on the last, with nothing of the ones beside them', () => {
+    expect(poseAt(rolls(5, 100), 0).y).toBe(0);
+    expect(poseAt(rolls(5, 100), 1).y).toBeCloseTo(-4 * 100 * CLEAR);
+    // Numbers are 0.7 as high as they are big, and the window is out of sight 0.5 either way.
+    expect(CLEAR - 0.35).toBeGreaterThan(0.8);
+  });
+
+  it('goes by slowly enough to be read', () => {
+    const at = sinceOf(phone);
+    const [[from], [to]] = rolls(yearsBetween(1938, 2026).length, at.year.size);
+    const gone = (yearsBetween(1938, 2026).length - 1) * at.year.size * CLEAR;
+    // Across the screen, for each point of scrolling.
+    expect(gone / ((to - from) * at.far)).toBeLessThan(1.2);
   });
 
   it('puts the first one down exactly where the row starts', () => {

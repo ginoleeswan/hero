@@ -162,13 +162,24 @@ them, so a page never has an empty dark gap.
 **The two that stop.** The family tree and the comics are held still while they
 play out by how far somebody has scrolled, and then let go (`Halted` in
 `src/components/landing/Scrub.tsx`). Nothing is waited for: scroll fast and it is
-over fast. `shotsOf` (`src/lib/family/camera.ts`) is close up on the face, back
-until the whole family is there, then in to the top of it at reading size.
-`sinceOf` (`src/lib/character/since.ts`) has the first comic in front of its
-year, the years go by, and it goes over to be the first of the ones that are out
-this week. That needs both a first cover and something out this week
-(`hasStory`); without them the comics are ordinary sections. With Reduce Motion
-both are ordinary sections for everybody.
+over fast. `shotsOf` (`src/lib/family/camera.ts`) starts close up on the face,
+which goes back to its place while the tree grows out of it up and down, and then
+goes in to the top of it at reading size. Only that one face is ever big: to come
+back from it with the whole tree would throw everybody across the screen at three
+times the speed of the finger. `sinceOf` (`src/lib/character/since.ts`) has the
+first comic in front of its year, a few round years go by as one strip, and it
+goes over to be the first of the ones that are out this week. That needs both a
+first cover and something out this week (`hasStory`); without them the comics are
+ordinary sections. With Reduce Motion both are ordinary sections for everybody.
+
+**What a power looks like when it is tapped** is a list of poses in
+`src/components/web/character/acts.ts`. `smoothly` puts one curve through them,
+since a browser left to itself goes between two poses at one speed and turns a
+corner at each. A blow that should land has an `easing` of its own and is left
+alone. All of a performance's poses need the same functions in the same order
+(`blur(0px) brightness(1)`, not `blur(0px)`), or there is nothing to put a curve
+through. Asking for another in the middle of one carries on from where they are,
+and one light comes up over the last.
 
 **The page is clipped sideways** (`overflowX: 'clip'` in `CharacterPage`).
 Something flying off the edge used to make the page wider than the phone, and

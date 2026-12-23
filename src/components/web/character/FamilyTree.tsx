@@ -8,8 +8,6 @@ import { Image } from 'expo-image';
 import { COLORS, PAPER_TEXT } from '../../../constants/colors';
 import { heroNodeTextureSource } from '../../../constants/heroImages';
 import type { Walker } from '../../../hooks/useFamilyWalk';
-import type { Key as MoveKey } from '../../../lib/landing/scroll';
-import { Move } from '../../landing/Scrub';
 import { treeDisplayName } from '../../../lib/family/displayName';
 import { headShapeForRole } from '../../../lib/family/kinshipGender';
 import { isLineal } from '../../../lib/family/layoutFamily';
@@ -205,7 +203,6 @@ export function Person({
   who,
   looks = 'right',
   bare = false,
-  swing,
   role = 'button',
   onNear,
   onPress,
@@ -217,8 +214,6 @@ export function Person({
   looks?: 'left' | 'right';
   /** Too far off to read what they are called. */
   bare?: boolean;
-  /** Their head and not what they are called, on the end of its branch as the page goes by. */
-  swing?: MoveKey[];
   role?: 'button' | 'link';
   /** Somebody is about to press them. */
   onNear?: (id: string) => void;
@@ -236,13 +231,7 @@ export function Person({
   const face = <Face who={member ?? who} w={w} looks={looks} />;
   const inside = (
     <>
-      {swing ? (
-        <Move keys={swing} style={styles.swing}>
-          {face}
-        </Move>
-      ) : (
-        face
-      )}
+      {face}
       <span
         style={{ ...WORDS, left: (w - wide) / 2, width: wide, top: w + 8, opacity: bare ? 0 : 1 }}
       >
@@ -308,6 +297,9 @@ const LEAVED = [
 /** Whoever is being touched has theirs as dark as they are. */
 const TOUCHED = ['#5b7b71', '#456159'];
 
+/** How far past the sides of the tree there may be a leaf. */
+const SIDE = 40;
+
 /** The tree they are all on. */
 export function Vine({
   tree: { strands, seats, height },
@@ -315,6 +307,8 @@ export function Vine({
   wide,
   thick = 0,
   near,
+  part,
+  calm = false,
 }: {
   tree: Pick<Tree, 'strands' | 'seats' | 'height'>;
   width: number;
@@ -323,7 +317,12 @@ export function Vine({
   thick?: number;
   /** Whoever somebody has just touched: the leaves by them move. */
   near?: Seat | null;
+  /** Only from here down to there, on a drawing no bigger than that. */
+  part?: [from: number, to: number];
+  /** The leaves are there already, and only move when they are touched. */
+  calm?: boolean;
 }) {
+  const [from, to] = part ?? [0, height];
   const bare = thick > 0;
   const { limbs, leaves, ties } = useMemo(
     () => vineOf({ strands, seats }, { width, bend: wide ? BEND.wide : BEND.narrow, leaf: (wide ? 25 : 20) * (bare ? 1.5 : 1), thick: thick || 1, wordsOf: bare ? () => [0, 0] : wordsOf }), // prettier-ignore
@@ -332,10 +331,15 @@ export function Vine({
   const me = seats.find((s) => !s.member);
   return (
     <svg
-      width={width}
-      height={height}
       aria-hidden
-      style={{ overflow: 'visible', display: 'block' }}
+      {...(part
+        ? { width: width + SIDE * 2, height: to - from, viewBox: `${-SIDE} ${from} ${width + SIDE * 2} ${to - from}` } // prettier-ignore
+        : { width, height })}
+      style={{
+        overflow: part ? 'hidden' : 'visible',
+        display: 'block',
+        marginLeft: part ? -SIDE : 0,
+      }}
     >
       {limbs.map(({ key, kind, d, shade, to }) => {
         const on = !!near?.member && to?.member?.id === near.member.id;
@@ -357,13 +361,14 @@ export function Vine({
         );
       })}
       {leaves.map(({ x, y, turn, size, hue }, i) => {
+        if (part && (y < from - size || y > to + size)) return null;
         const far = me ? Math.hypot(x - me.x, y - me.y) : 0;
         const moved = near?.member && Math.hypot(x - near.x, y - near.y) < near.w * 1.5;
         const [light, dark] = moved ? TOUCHED : LEAVED[hue];
         return (
           <g key={i} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}>
             <g
-              className={moved ? 'leaf leaf-near' : 'leaf'}
+              className={`${calm ? 'on' : 'leaf'}${moved ? ' leaf-near' : ''}`}
               style={{
                 animationDelay: moved ? `${(i % 5) * 30}ms` : `${Math.round(260 + far * 0.9)}ms`,
               }}
@@ -375,11 +380,13 @@ export function Vine({
           </g>
         );
       })}
-      {ties.map(({ x, y, turn, w }, i) => (
-        <g key={i} transform={`translate(${x} ${y}) rotate(${turn})`}>
-          <Tied w={w} />
-        </g>
-      ))}
+      {ties.map(({ x, y, turn, w }, i) =>
+        part && (y < from - 20 || y > to + 20) ? null : (
+          <g key={i} transform={`translate(${x} ${y}) rotate(${turn})`}>
+            <Tied w={w} />
+          </g>
+        ),
+      )}
     </svg>
   );
 }
@@ -423,14 +430,6 @@ const WORDS: React.CSSProperties = {
 };
 
 const styles = StyleSheet.create({
-  swing: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    transformOrigin: '50% -14%',
-  },
   name: {
     fontFamily: 'Nunito_800ExtraBold',
     fontSize: 13.5,

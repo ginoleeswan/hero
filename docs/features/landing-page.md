@@ -66,6 +66,14 @@ arithmetic, tested. Nothing listens to the scroll and sets state.
 - `Pinned` is the stage, `Passing` is a part that goes by, and `Move` is one thing on either. A
   `Move` has `keys`: `[at, pose, ease?]`, where `at` is screens of scroll and a pose is x, y,
   scale, turn and how visible. What a key leaves out stays as it was. `Draw` is a line that draws itself.
+- **There are no eases to choose.** `framesOf` puts one curve through all of the keys
+  (`src/lib/curve.ts`): slowly off, slowly home, and straight through whatever is in between at
+  the speed it was going. An ease for each stretch is a stop at every key. `'linear'` is only for
+  the first or last stretch of something that is already on its way.
+- **Nothing should cross the screen at more than about twice the speed of the finger**, and
+  nothing should swing to and fro by how far somebody has scrolled: it shakes when a thumb does.
+- `Uncover` shows more and more of a drawing with two layers going opposite ways. Don't animate a
+  `clip-path`: Safari can only do it on the main thread, and it falls behind what is beside it.
 - The browser runs them, as animations on a `ViewTimeline`, off the main thread. Where there is
   no `ViewTimeline` one passive scroll listener sets their time instead. It looks the same.
 - What cannot be seen is `visibility: hidden`, so it cannot be tapped or tabbed to.

@@ -1,6 +1,6 @@
 // The window somebody shows what they can do in. They are up out of the top of it, in the
 // light of whatever they are doing, and its sticker has been slapped on the corner.
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -16,6 +16,7 @@ import { BACK, runOut } from '../../landing/Bust';
 import { cutout } from '../../landing/cutout';
 import { INK, lamp } from '../../landing/light';
 import { ACTS, type Frames } from './acts';
+import { smoothly } from './smoothly';
 
 export interface Actor {
   id: string;
@@ -24,9 +25,21 @@ export interface Actor {
   portrait_url: string | null;
 }
 
-const play = (el: HTMLElement | null, frames: Frames | undefined, ms: number, delay = 0) =>
+/** From where they were to the start of what is next, on top of it, and not in one jump. */
+const settle = (el: HTMLElement | null, from: string) =>
+  el && from !== 'none' && typeof el.animate === 'function'
+    ? [el.animate([{ transform: from }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', composite: 'add' })] // prettier-ignore
+    : [];
+
+const play = (
+  el: HTMLElement | null,
+  frames: Frames | undefined,
+  ms: number,
+  delay = 0,
+  passing = false,
+) =>
   el && frames && typeof el.animate === 'function'
-    ? [el.animate(frames, { duration: ms, delay, fill: 'backwards' })]
+    ? [el.animate(smoothly(frames, passing), { duration: ms, delay, fill: 'backwards' })]
     : [];
 
 export function PowerStage({
@@ -59,6 +72,12 @@ export function PowerStage({
   const two = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const light = useRef<HTMLDivElement>(null);
+  const fresh = useRef<HTMLDivElement>(null);
+  /** Where they had got to, if they were in the middle of something else. */
+  const from = useRef('none');
+  /** One light comes up over the last one: nobody turns it off in between. */
+  const [lit, setLit] = useState({ now: act.hue, was: act.hue });
+  if (lit.now !== act.hue) setLit({ now: act.hue, was: lit.now });
   const air = useRef<HTMLDivElement>(null);
   const stuck = useRef<HTMLDivElement>(null);
   const shout = useRef<HTMLDivElement>(null);
@@ -69,12 +88,13 @@ export function PowerStage({
     const [left, right] = act.others?.(u) ?? [];
     const all = [
       ...play(them.current, act.them(u), act.ms),
+      ...settle(them.current, from.current),
       ...play(one.current, left, act.ms),
       ...play(two.current, right, act.ms),
       ...play(frame.current, act.window?.(u), act.ms),
-      ...play(light.current, act.light ?? FADE, act.light ? act.ms : 420),
+      ...play(light.current, act.light, act.ms),
       ...bits.flatMap((b, i) =>
-        play(air.current?.children[i] as HTMLElement, b.frames, b.ms, b.after),
+        play(air.current?.children[i] as HTMLElement, b.frames, b.ms, b.after, true),
       ),
       ...play(
         stuck.current,
@@ -98,10 +118,20 @@ export function PowerStage({
         act.ms * 0.36,
       ),
     ];
-    return () => all.forEach((a) => a.cancel());
+    const el = them.current;
+    return () => {
+      from.current = el ? getComputedStyle(el).transform : 'none';
+      all.forEach((a) => a.cancel());
+    };
     // It is done again when it is asked for again, and not because the window is another size.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [go]);
+
+  useEffect(() => {
+    if (still || lit.was === lit.now) return;
+    const up = fresh.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease-in-out', fill: 'backwards' }); // prettier-ignore
+    return () => up?.cancel();
+  }, [lit, still]);
 
   const spot = stands(who.id)
     ? stand(who.id, {
@@ -130,6 +160,8 @@ export function PowerStage({
         />
       </View>
     ) : null;
+  const glow = (hue: string) =>
+    lamp(`${x}px ${y}px`, `${width * 0.75}px ${height * 1.05}px`, lightOf(hue));
   const origin = { ...FILL, transformOrigin: `${x}px ${ability.act === 'grow' ? height : y}px` };
 
   return (
@@ -141,19 +173,12 @@ export function PowerStage({
     >
       <div ref={frame} style={FILL}>
         <View style={styles.window}>
-          <div
-            key={act.hue}
-            ref={light}
-            style={{
-              ...FILL,
-
-              backgroundImage: lamp(
-                `${x}px ${y}px`,
-                `${width * 0.75}px ${height * 1.05}px`,
-                lightOf(act.hue),
-              ),
-            }}
-          />
+          <div ref={light} style={FILL}>
+            {lit.was !== lit.now ? (
+              <div style={{ ...FILL, backgroundImage: glow(lit.was) }} />
+            ) : null}
+            <div key={act.hue} ref={fresh} style={{ ...FILL, backgroundImage: glow(act.hue) }} />
+          </div>
         </View>
         <div style={OUT}>
           {act.others && spot ? (
@@ -243,7 +268,6 @@ export function Sticker({ name, gone = false }: { name: string; gone?: boolean }
 }
 
 const FILL: CSSProperties = { position: 'absolute', inset: 0 };
-const FADE: Frames = [{ opacity: 0.3 }, { opacity: 1 }];
 /** They may go up out of the top, and nowhere else. */
 const OUT: CSSProperties = { ...FILL, clipPath: 'inset(-400px 0 0 0 round 0 0 24px 24px)' };
 const AIR: CSSProperties = { ...FILL, overflow: 'hidden', borderRadius: 24, pointerEvents: 'none' };
