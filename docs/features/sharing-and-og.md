@@ -62,8 +62,8 @@ house/event/title headers so there is one call site, not three.
 (Facebook, Twitter, WhatsApp, Slack, Discord, Telegram…) on `/character/:id`,
 `/social-web/:id`, `/house/:slug`, `/event/:slug`, `/title/:id` and
 `/compare/:a/:b` go to `api/share-meta.ts`; **AI and
-search bots** (Googlebot, Bingbot, GPTBot, ClaudeBot, PerplexityBot…) on
-character/title/team/compare/category/universe/franchise routes go to
+search bots** (Googlebot, Bingbot, PerplexityBot…) on
+character/title/team/compare/category/universe/franchise/house/event routes go to
 `api/bot-page.ts`. Everyone else falls through to the SPA shell.
 
 | Function            | Runtime  | Does                                                                                                                                                                                                                                         |
@@ -87,6 +87,24 @@ to the static SPA shell, which costs no function time — and are also
 everyone else. The rewrite is what actually stops the cost (Bytespider ignores
 robots.txt). Before adding a UA back to those regexes, ask what it sends in
 return.
+
+**A bot page says what the page says, and leads with what is ours.** The character page used to
+hand search engines up to 4,000 characters of ComicVine's article, which people only see at
+`/biography`: to Google that is a copy of a much bigger site. It now gives our summary (or one
+paragraph), then the things nobody else has in one place: trivia, what each power does, enemies,
+allies, the family and its tree, films, matchups. `metaDescription` is built from those by name, so
+no two read the same. Relations ask for the character's own universe, as the page does. A new
+section on the character page is worth a line here too (`fetchExtras` in `api/bot-page.ts`).
+
+**Search engines are told real votes only.** `get_matchup_tally` adds `matchup_vote_seeds`, a
+made-up starting score, and the versus page reports its number as people taking part
+(`InteractionCounter`). So `bot-page` reads `get_matchup_tally_v2`, and leads with the verdict and
+the power stats until a fight has 20 votes. `share-meta` still reads the seeded one.
+
+**The sitemap lists what is worth finding, not everything.** `scripts/sitemap/worthFinding.cjs`
+keeps somebody with a painting, stats, some fame, twenty comics, or enough to read: about 19,500 of
+50,000. Titles need an overview and teams three members. The rest keep their pages and are still
+reached by links; to list more, give them something to say.
 
 **Bot pages never point `og:image` at `api/og`.** Search crawlers fetch
 `og:image`, so a bot page whose image was `/api/og?hero=…` cost two function

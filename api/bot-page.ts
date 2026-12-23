@@ -7,6 +7,7 @@ import {
   buildCategoryBotPage,
   buildCharacterBotPage,
   buildFranchiseBotPage,
+  buildHouseBotPage,
   buildNotFoundPage,
   buildTeamBotPage,
   buildTitleBotPage,
@@ -18,6 +19,8 @@ import {
   type BotEventAnnouncement,
   type BotEventEdition,
   type BotHero,
+  type BotHeroExtras,
+  type BotHouse,
   type BotTeam,
   type BotTitle,
   type RelatedLite,
@@ -86,7 +89,8 @@ async function fetchRelated(
         p_hero_id: heroId,
         p_kind: kind,
         p_limit: 12,
-        p_same_universe: false,
+        // As the character page asks: without it Batman's first ally is Captain America.
+        p_same_universe: true,
       }),
     });
     if (!r.ok) return [];
@@ -95,6 +99,52 @@ async function fetchRelated(
   } catch {
     return [];
   }
+}
+
+/** Rows from a table, or none: a page without its trivia is still a page. */
+async function rows<T>(path: string): Promise<T[]> {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+      headers: { apikey: SUPABASE_KEY },
+    });
+    return r.ok ? ((await r.json()) as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Family, films and trivia: the same rows the character page draws them from. */
+async function fetchExtras(heroId: string): Promise<BotHeroExtras> {
+  const of = `hero_id=eq.${encodeURIComponent(heroId)}`;
+  const [family, houses, titles, facts] = await Promise.all([
+    rows<BotHeroExtras['family'][number]>(
+      `hero_relatives?${of}&select=name,role,related_hero_id&order=tier.desc,position.asc&limit=40`,
+    ),
+    rows<{ houses: BotHeroExtras['houses'][number] | null }>(
+      `house_members?${of}&select=houses(slug,name)&limit=4`,
+    ),
+    rows<{ titles: BotHeroExtras['titles'][number] | null }>(
+      `hero_media_appearances?${of}&select=titles(id,title,year)&order=rank.desc.nullslast&limit=24`,
+    ),
+    rows<BotHeroExtras['facts'][number]>(
+      `hero_narrative_facts?${of}&select=kind,content,subject,position&limit=20`,
+    ),
+  ]);
+  return {
+    family,
+    houses: houses.flatMap((r) => (r.houses ? [r.houses] : [])),
+    titles: titles.flatMap((r) => (r.titles ? [r.titles] : [])),
+    facts,
+  };
+}
+
+/** The written verdict on a fight. One row a pair, smaller id first, as the app stores it. */
+async function fetchVerdict(a: string, b: string): Promise<string | null> {
+  const [x, y] = [a, b].sort((p, q) => (p < q ? -1 : 1)).map(encodeURIComponent);
+  const found = await rows<{ verdict: string | null }>(
+    `verdicts?hero_a_id=eq.${x}&hero_b_id=eq.${y}&select=verdict&limit=1`,
+  );
+  return found[0]?.verdict ?? null;
 }
 
 const TITLE_COLUMNS =
@@ -150,12 +200,16 @@ async function fetchTeamRoster(teamId: string): Promise<RelatedLite[]> {
   }
 }
 
+/**
+ * The votes people cast. Not `get_matchup_tally`: that one adds `matchup_vote_seeds`, a made-up
+ * starting score, and this page tells search engines the number is people taking part.
+ */
 async function fetchTally(a: string, b: string): Promise<{ votesA: number; votesB: number }> {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_matchup_tally`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_matchup_tally_v2`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ p_a: a, p_b: b }),
+      body: JSON.stringify({ p_a: a, p_b: b, p_voter_key: '' }),
     });
     if (!r.ok) return { votesA: 0, votesB: 0 };
     const t = (await r.json()) as { votes_a?: number; votes_b?: number };
@@ -348,12 +402,13 @@ async function render(query: Req['query']): Promise<string | null> {
   if (kind === 'character' && id) {
     const hero = await fetchHero(id);
     if (!hero) return null;
-    const [allies, enemies, teammates] = await Promise.all([
+    const [allies, enemies, teammates, extras] = await Promise.all([
       fetchRelated(hero.id, 'ally'),
       fetchRelated(hero.id, 'enemy'),
       fetchRelated(hero.id, 'teammate'),
+      fetchExtras(hero.id),
     ]);
-    return buildCharacterBotPage(hero, { allies, enemies, teammates });
+    return buildCharacterBotPage(hero, { allies, enemies, teammates }, extras);
   }
   if (kind === 'title' && id) {
     const title = await fetchTitle(id);
@@ -368,12 +423,18 @@ async function render(query: Req['query']): Promise<string | null> {
   if (kind === 'vs') {
     const [a, b] = await Promise.all([fetchHero(str(query.a)), fetchHero(str(query.b))]);
     if (!a || !b || a.id === b.id) return null;
-    const [tally, forA, forB] = await Promise.all([
+    const [tally, forA, forB, verdict] = await Promise.all([
       fetchTally(a.id, b.id),
       fetchRelated(a.id, 'enemy'),
       fetchRelated(b.id, 'enemy'),
+      fetchVerdict(a.id, b.id),
     ]);
-    return buildVsBotPage(a, b, tally, { forA, forB });
+    return buildVsBotPage(a, b, tally, { forA, forB }, verdict);
+  }
+  if (kind === 'house') {
+    const tree = await rpc<BotHouse>('get_house', { p_slug: str(query.slug).trim() });
+    if (!tree?.house || !tree.members || tree.members.length < 2) return null;
+    return buildHouseBotPage({ ...tree, edges: tree.edges ?? [] });
   }
   if (kind === 'category') {
     const slug = str(query.slug);

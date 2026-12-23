@@ -14,6 +14,7 @@
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { worthFinding } from './sitemap/worthFinding.cjs';
 
 // Mirrors SITE_URL in src/constants/site.ts (this standalone build script can't
 // import TS). Override at build time with SITEMAP_BASE_URL. Keep in sync with
@@ -187,20 +188,43 @@ function sitemapIndex(files) {
   );
 }
 
-// Page through a PostgREST table, returning full rows for `select`. Throws on a
-// non-OK response so the caller can decide to fail-soft. `order` must be a valid
-// PostgREST order expression (keyset paging relies on a stable sort).
-async function fetchRows(table, select, query = '', order = 'id') {
-  const rows = [];
-  for (let offset = 0; ; offset += PAGE_SIZE) {
-    const url =
-      `${SUPABASE_URL}/rest/v1/${table}?select=${select}${query ? `&${query}` : ''}` +
-      `&order=${order}&limit=${PAGE_SIZE}&offset=${offset}`;
+const TRIES = 4;
+
+async function fetchPage(url, table) {
+  for (let left = TRIES - 1; ; left--) {
     const res = await fetch(url, {
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
     });
-    if (!res.ok) throw new Error(`${table} fetch ${res.status}: ${await res.text()}`);
-    const page = await res.json();
+    if (res.ok) return res.json();
+    const why = `${table} fetch ${res.status}: ${await res.text()}`;
+    if (res.status < 500 || left === 0) throw new Error(why);
+    console.warn(`[sitemap] ${why}; asking again`);
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+}
+
+// Page through a PostgREST table, returning full rows for `select`. Throws on a
+// non-OK response so the caller can decide to fail-soft. `order` must be a valid
+// PostgREST order expression (paging relies on a stable sort).
+//
+// By id, each page starts after the last one's id: an offset makes the database
+// read and throw away every row before it. A page is asked for again when it
+// fails, because the first read of cold rows can run past the time limit and the
+// second finds them in memory. Without that, one slow page out of fifty left
+// every character out of the sitemap.
+async function fetchRows(table, select, query = '', order = 'id') {
+  const rows = [];
+  const byId = order === 'id' && /(^|,)id(,|$)/.test(select);
+  for (;;) {
+    const from = !byId
+      ? `&offset=${rows.length}`
+      : rows.length > 0
+        ? `&id=gt.${encodeURIComponent(rows[rows.length - 1].id)}`
+        : '';
+    const url =
+      `${SUPABASE_URL}/rest/v1/${table}?select=${select}${query ? `&${query}` : ''}` +
+      `&order=${order}&limit=${PAGE_SIZE}${from}`;
+    const page = await fetchPage(url, table);
     rows.push(...page);
     if (page.length < PAGE_SIZE) break;
   }
@@ -365,10 +389,17 @@ async function main() {
       console.warn('[sitemap] events skipped:', err?.message ?? err);
     }
 
-    // Characters, WITH portrait images for the Google Images vertical. Quality
-    // gate: only heroes with real content (a summary) — ~16k of 34k.
+    // Characters, WITH portrait images for the Google Images vertical, and only
+    // the ones worth finding (see worthFinding).
     try {
-      const rows = await fetchRows('heroes', 'id,portrait_url,image_url', 'summary=not.is.null');
+      const all = await fetchRows(
+        'heroes',
+        'id,portrait_url,image_url,summary,strength,fame_score,issue_count,has_description',
+        // A few hundred people know (Moana, Scooby-Doo) have a painting and no summary yet.
+        'or=(summary.not.is.null,portrait_url.not.is.null,fame_score.gte.20)',
+      );
+      const rows = all.filter(worthFinding);
+      console.log(`[sitemap] characters: ${all.length - rows.length} too thin to list`);
       const entries = rows.map((h) => {
         const img = h.portrait_url || h.image_url;
         return {
@@ -384,10 +415,11 @@ async function main() {
       console.error(`[sitemap] characters failed: ${err.message}`);
     }
 
-    // Titles + teams (id-based, no images).
+    // Titles + teams (id-based, no images). A film nobody has described and a team of
+    // two are lists of links, so they are left for a crawler to find by following one.
     for (const [name, prefix, table, q] of [
-      ['titles', '/title', 'titles', ''],
-      ['teams', '/team', 'teams', ''],
+      ['titles', '/title', 'titles', 'overview=neq.'],
+      ['teams', '/team', 'teams', 'member_count=gte.3'],
     ]) {
       try {
         const ids = await fetchIds(table, q);
