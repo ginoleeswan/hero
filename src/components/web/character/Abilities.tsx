@@ -147,6 +147,9 @@ function Tile({
 }) {
   /** Nobody ever stuck a sheet of stickers down straight. */
   const lean = ((at * 37) % 11) - 5;
+  // "Swordsmanship" is all one word, and goes on one line.
+  const longest = Math.max(...name.split(/[\s-]/).map((word) => word.length));
+  const fontSize = Math.min(12, Math.max(10, Math.floor(((width + 8) / (longest * 0.64)) * 2) / 2));
   return (
     <Pressable role="button" aria-pressed={on} onPress={onPress} style={[styles.tile, { width }]}>
       {({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => (
@@ -166,7 +169,7 @@ function Tile({
           >
             <Sticker name={sticker} gone={on} />
           </View>
-          <Text style={[styles.label, on && styles.labelOn]} numberOfLines={2}>
+          <Text style={[styles.label, { fontSize }, on && styles.labelOn]} numberOfLines={2}>
             {name}
           </Text>
         </>
@@ -207,6 +210,7 @@ const styles = StyleSheet.create({
   label: {
     marginTop: 6,
     fontFamily: 'Nunito_700Bold',
+    marginHorizontal: -4,
     fontSize: 12,
     lineHeight: 15,
     // Two lines, or the row under it is not level.
