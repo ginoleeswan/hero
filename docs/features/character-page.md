@@ -536,7 +536,8 @@ the link under friends and enemies; native has `SocialWebPortal`
 **Which face somebody has is the same in the web and in the family tree:**
 their front-on icon (`avatar_url`), then their head cut out of their painting
 (`headOf` in `src/lib/family/heads.ts`), and after that whatever there is.
-A new icon takes over by itself the moment `avatar_url` is set. No discs behind
+A new icon takes over by itself the moment `avatar_url` is set, and `yarn icons`
+makes them ([`icons.md`](../architecture/icons.md)). No discs behind
 them and no rings round them. Edge copy comes from hand-written blurbs in
 `hero_relationship_blurbs` where one exists, else the
 `describeRelationship()` template (`src/lib/graph/relationshipReason.ts`) —

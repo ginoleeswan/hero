@@ -43,7 +43,7 @@ import { COLORS, SHARE_CARD, shareCardBgCss } from '../../src/constants/colors';
 import { MARK_ASPECT, mythiqueMarkDataUri } from '../../src/constants/brandMark';
 import { VS_ASPECT, vsMarkDataUri } from '../../src/constants/vsMark';
 import { cardTextureDataUri } from '../../src/constants/cardTexture';
-import { cloudinarySized, tmdbSized } from '../_lib/imageUrl';
+import { avatarSrc, cloudinarySized, tmdbSized } from '../_lib/imageUrl';
 import { houseBareName } from '../_lib/shareMeta';
 
 export const config = { runtime: 'edge' };
@@ -766,10 +766,8 @@ async function fetchUniverse(heroId: string): Promise<OgUniverse | null> {
 }
 
 // Avatars are transparent cut-outs made to sit on any background, so they need
-// no plate — the head IS the mark, exactly as in the app.
-const avatarSrc = (url: string) =>
-  url.includes('/upload/') ? url.replace('/upload/', '/upload/w_128/') : url;
-
+// no plate — the head IS the mark, exactly as in the app. `avatarSrc` asks for
+// one this card can draw.
 const initials = (name: string) =>
   name
     .split(/\s+/)

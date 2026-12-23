@@ -42,3 +42,13 @@ export function tmdbSized(url: string, bucket: TmdbBucket): string {
   u.pathname = u.pathname.replace(/^\/t\/p\/(w\d+|original)\//, `/t/p/${bucket}/`);
   return u.toString();
 }
+
+/**
+ * An icon, for a shared link's card. The card is drawn by a library that stops at a WebP,
+ * and takes the whole card with it, so our own icons have a small PNG beside them
+ * (`yarn icons`, docs/architecture/icons.md).
+ */
+export function avatarSrc(url: string): string {
+  if (url.includes('/upload/')) return url.replace('/upload/', '/upload/w_128/');
+  return url.replace(/(\/icons\/[^/?]+)\.webp$/, '$1.png');
+}

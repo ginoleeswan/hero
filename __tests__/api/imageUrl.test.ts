@@ -1,4 +1,4 @@
-import { cloudinarySized, tmdbSized } from '../../api/_lib/imageUrl';
+import { avatarSrc, cloudinarySized, tmdbSized } from '../../api/_lib/imageUrl';
 
 describe('cloudinarySized', () => {
   it('asks for a width-limited derivative', () => {
@@ -41,5 +41,20 @@ describe('tmdbSized', () => {
   it('hands back anything unparseable', () => {
     expect(tmdbSized('not a url', 'w780')).toBe('not a url');
     expect(tmdbSized('', 'w780')).toBe('');
+  });
+});
+
+describe('avatarSrc', () => {
+  it('asks for the PNG of one of our own icons, which is all the card can draw', () => {
+    expect(avatarSrc('https://mythique.app/icons/cv-3602.webp')).toBe(
+      'https://mythique.app/icons/cv-3602.png',
+    );
+  });
+
+  it('asks Cloudinary for a small one, and leaves anything else alone', () => {
+    expect(avatarSrc('https://res.cloudinary.com/x/image/upload/v1/a.png')).toBe(
+      'https://res.cloudinary.com/x/image/upload/w_128/v1/a.png',
+    );
+    expect(avatarSrc('https://example.test/a.webp')).toBe('https://example.test/a.webp');
   });
 });
