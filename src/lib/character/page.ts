@@ -63,6 +63,12 @@ export const shorten = (v: string): string =>
 const LONG = 34;
 
 /** Everything there is to look up about them, in the order people ask. */
+/** ACTION COMICS #1 is how the cover says it. JLA is what it is called. */
+const quietly = (title?: string | null) =>
+  title && title === title.toUpperCase()
+    ? title.replace(/[A-Z]{4,}/g, (w) => w[0] + w.slice(1).toLowerCase())
+    : title;
+
 export function factsOf(stats: HeroStats, details: HeroDetails): Fact[] {
   const { biography: bio, appearance: app, work } = stats;
   const both = (list: string[] | undefined) => (list ?? []).filter(isPresentableFact).join(' / ');
@@ -82,7 +88,7 @@ export function factsOf(stats: HeroStats, details: HeroDetails): Fact[] {
     ['Born in', bio['place-of-birth']],
     ['Works as', work.occupation],
     ['Based in', work.base],
-    ['First seen in', bio['first-appearance']],
+    ['First seen in', quietly(bio['first-appearance'])],
     ['Created by', details.creators?.join(' and ')],
     ['Also known as', (bio.aliases ?? []).filter(isPresentableFact).join(', ')],
     ['Other selves', bio['alter-egos']],

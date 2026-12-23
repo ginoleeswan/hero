@@ -10,6 +10,7 @@ import { groundOf } from '../../../lib/profile/star';
 import { lamp } from '../../landing/light';
 import { Text } from '../../ui/Text';
 import { Section, type Column } from './parts';
+import { Sticker } from './PowerStage';
 import type { CharacterPageModel } from './types';
 
 const ease = 'cubic-bezier(0.2, 0.8, 0.3, 1)';
@@ -30,6 +31,16 @@ const AWAY = {
   animationDuration: 380,
   animationTimingFunction: 'ease-in',
   animationFillMode: 'forwards',
+} as object;
+
+/** Has another look, every time. */
+const LOOK = {
+  animationName: {
+    from: { transform: [{ rotate: '-16deg' }, { scale: 0.86 }] },
+    to: { transform: [{ rotate: '8deg' }, { scale: 1 }] },
+  },
+  animationDuration: 420,
+  animationTimingFunction: ease,
 } as object;
 
 export const factsToKnow = ({ narrative }: Pick<CharacterPageModel, 'narrative'>): string[] =>
@@ -66,7 +77,9 @@ export function DidYouKnow({
           <Ionicons aria-hidden name="arrow-forward" size={16} color={COLORS.beige} />
           <Text style={styles.count}>{`${k + 1} of ${n}`}</Text>
         </View>
-      ) : null}
+      ) : (
+        <View style={styles.foot} />
+      )}
     </>
   );
   return (
@@ -97,6 +110,14 @@ export function DidYouKnow({
             </View>
           </Animated.View>
         ) : null}
+        <Animated.View
+          key={`${at}-lens`}
+          aria-hidden
+          pointerEvents="none"
+          style={[styles.lens, c.wide && styles.lensWide, still || at === 0 ? null : LOOK]}
+        >
+          <Sticker name="lens" />
+        </Animated.View>
       </View>
     </Section>
   );
@@ -121,10 +142,20 @@ const styles = StyleSheet.create({
   whole: { flex: 1 },
   fact: { fontFamily: 'FlameSans-Regular', fontSize: 18, lineHeight: 28, color: COLORS.beige },
   factWide: { maxWidth: 880, fontSize: 23, lineHeight: 35 },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // Not under the magnifying glass.
+  foot: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22, paddingRight: 72 },
+  lens: {
+    position: 'absolute',
+    right: -4,
+    bottom: 2,
+    width: 84,
+    height: 84,
+    transform: [{ rotate: '8deg' }],
+  },
+  lensWide: { right: -14, width: 104, height: 104 },
   another: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 22, color: COLORS.beige },
   count: {
-    marginLeft: 'auto',
+    marginLeft: 8,
     fontFamily: 'Nunito_700Bold',
     fontSize: 14.5,
     lineHeight: 22,

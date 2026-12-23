@@ -1,4 +1,12 @@
-import { contentsOf, slugOf, spineOf, takes, thickness } from '../../../src/lib/character/chapters';
+import {
+  contentsOf,
+  peeking,
+  shortSet,
+  slugOf,
+  spineOf,
+  takes,
+  thickness,
+} from '../../../src/lib/character/chapters';
 
 const row = (title: string | null, words: number) => ({ title, words });
 
@@ -56,5 +64,29 @@ describe('how thick they are', () => {
     expect(wide.reduce((x, y) => x + y, 0) + 4).toBeCloseTo(270);
     // But three books are not pulled right across a desktop.
     expect(thickness(books, [40, 100], { room: 1200, gap: 2 })[1]).toBe(100);
+  });
+});
+
+describe('how a set of them sits on the shelf', () => {
+  const story = (n: number, words = 900) =>
+    Array.from({ length: n }, (_, i) => ({ title: `${i}`, words }));
+
+  it('goes next to the words when it would leave half of the shelf empty', () => {
+    expect(shortSet(story(4), 1184)).toBe(600);
+    expect(shortSet(story(9), 1184)).toBeNull();
+  });
+
+  it('never ends a book right where the screen does, or it looks like the last one', () => {
+    const near = (widths: number[]) => {
+      let at = 0;
+      return Math.min(...widths.map((w) => Math.abs((at += w) - 370)));
+    };
+    const widths = Array.from({ length: 8 }, () => 74);
+    expect(near(widths)).toBe(0);
+    expect(near(peeking(widths, 370))).toBeGreaterThan(14);
+  });
+
+  it('leaves them alone when all of them show', () => {
+    expect(peeking([100, 100], 200)).toEqual([100, 100]);
   });
 });

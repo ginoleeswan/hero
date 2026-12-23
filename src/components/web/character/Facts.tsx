@@ -5,6 +5,7 @@ import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, PAPER_TEXT } from '../../../constants/colors';
+import { drawingOf } from '../../../lib/character/drawings';
 import { inchesOf, swatchOf } from '../../../lib/character/measure';
 import { calledOf } from '../../../lib/character/names';
 import { factsOf, shorten, sortFacts } from '../../../lib/character/page';
@@ -16,10 +17,13 @@ import { editStyles } from './EditAffordances';
 import { HeightChart } from './HeightChart';
 import { Names } from './Names';
 import { More, Section, type Column } from './parts';
+import { Sticker } from './PowerStage';
 import type { CharacterPageModel } from './types';
 
 /** Between the picture and what is next to it. */
 const BESIDE = 64;
+/** More than this does not go in half of the column. */
+const LONG = 42;
 
 function EditFacts({
   editValues,
@@ -101,6 +105,8 @@ export function Facts({
   // The page has already called them these.
   const called = calledOf(names, [stats.name, stats.biography['full-name']]);
   const cut = !all && lines.some((f) => shorten(f.value) !== f.value);
+  // Where there is room they are set big, two to a row.
+  const big = c.wide && !beside;
   const w = c.wide ? Math.min(400, c.column * 0.36) : c.column;
 
   return (
@@ -147,7 +153,7 @@ export function Facts({
                             {hue ? (
                               <View style={[styles.swatch, { backgroundColor: hue }]} />
                             ) : null}
-                            <Text style={styles.value}>{f.value}</Text>
+                            <Text style={[styles.value, big && styles.big]}>{f.value}</Text>
                           </View>
                         </View>
                       );
@@ -155,15 +161,35 @@ export function Facts({
                   </View>
                 ) : null}
                 {lines.length > 0 ? (
-                  <View>
-                    {lines.map((f) => (
-                      <View key={f.label} style={[styles.line, c.wide && styles.lineWide]}>
-                        <Text style={[styles.label, styles.what, c.wide && styles.whatWide]}>
-                          {f.label}
-                        </Text>
-                        <Text style={styles.value}>{all ? f.value : shorten(f.value)}</Text>
-                      </View>
-                    ))}
+                  <View style={big && styles.cells}>
+                    {lines.map((f) => {
+                      const said = all ? f.value : shorten(f.value);
+                      return (
+                        <View
+                          key={f.label}
+                          style={[
+                            styles.line,
+                            big && styles.cell,
+                            big && said.length > LONG && styles.whole,
+                          ]}
+                        >
+                          <View style={[styles.drawing, big && styles.drawingBig]}>
+                            <Sticker name={drawingOf(f.label, f.value)} />
+                          </View>
+                          <View style={styles.words}>
+                            <Text style={styles.label}>{f.label}</Text>
+                            <Text
+                              style={[
+                                styles.value,
+                                big && (said.length > LONG * 2 ? styles.even : styles.big),
+                              ]}
+                            >
+                              {said}
+                            </Text>
+                          </View>
+                        </View>
+                      );
+                    })}
                     {cut ? (
                       <More role="button" label="Show all of it" onPress={() => setAll(true)} />
                     ) : null}
@@ -192,14 +218,30 @@ const styles = StyleSheet.create({
   traitsWide: { columnGap: 44 },
   line: {
     flexDirection: 'row',
-    gap: 12,
-    paddingVertical: 11,
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 10,
     borderTopWidth: 1,
     borderTopColor: 'rgba(41,60,67,0.16)',
   },
-  lineWide: { paddingVertical: 14 },
-  what: { width: 88, flexShrink: 0, lineHeight: 25 },
-  whatWide: { width: 132 },
+  drawing: { width: 42, height: 42, flexShrink: 0 },
+  drawingBig: { width: 58, height: 58 },
+  words: { flex: 1, minWidth: 0 },
+  // As far down as the picture next to them goes.
+  cells: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignContent: 'stretch',
+    columnGap: 40,
+  },
+  cell: {
+    flexGrow: 1,
+    flexBasis: '44%',
+    gap: 18,
+    paddingVertical: 16,
+  },
+  whole: { flexBasis: '100%' },
   label: { fontFamily: 'Nunito_700Bold', fontSize: 14.5, lineHeight: 20, color: PAPER_TEXT.muted },
   said: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   swatch: {
@@ -210,9 +252,11 @@ const styles = StyleSheet.create({
   },
   value: {
     flexShrink: 1,
-    fontFamily: 'Nunito_800ExtraBold',
+    fontFamily: 'Flame-Regular',
     fontSize: 18,
     lineHeight: 25,
     color: PAPER_TEXT.primary,
   },
+  big: { fontSize: 23, lineHeight: 30 },
+  even: { fontFamily: 'FlameSans-Regular', fontSize: 18, lineHeight: 28 },
 });

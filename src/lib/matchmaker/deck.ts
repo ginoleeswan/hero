@@ -14,7 +14,7 @@ export interface Known extends PickedHero {
   alignment?: string | null;
 }
 
-const worldOf = ({ publisher }: Known): string => {
+export const worldOf = ({ publisher }: Pick<Known, 'publisher'>): string => {
   const name = (publisher ?? '').toLowerCase();
   return name.includes('marvel') ? 'marvel' : name.includes('dc') ? 'dc' : name;
 };

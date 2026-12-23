@@ -302,7 +302,7 @@ describe('CharacterPage', () => {
       ]),
     );
     show();
-    press('Powers and Abilities');
+    press('Powers and Abilities, 10 minutes');
     press('Read the whole story');
     expect(paths()).toEqual(['/biography/69?chapter=powers-and-abilities', '/biography/69']);
     expect(said()).toContain('powers & abilities');

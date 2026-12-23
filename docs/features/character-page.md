@@ -135,7 +135,7 @@ puts things), which is where to test it.
 | `Opening.tsx`           | who they are: the painting with their name coming up over it, or them stood on a stage          |
 | `Actions.tsx`           | back, Start a fight (or Read their story), favourite, share                                     |
 | `Story.tsx`             | the summary, the way to the biography, and on a wide screen the facts people ask next           |
-| `Shelf.tsx`             | the whole story as a shelf of books, one for each chapter of the biography                      |
+| `Shelf.tsx`             | the whole story as a collector's set, one book for each chapter, with one picture across them   |
 | `People.tsx`            | the plain rows of enemies, allies and teammates, for whoever cannot be stood on a stage         |
 | `Circle.tsx`            | friends and enemies on one stage, with `Together` (the two of them) and `PairLight` (the light) |
 | `Family.tsx`            | the family tree as the page goes by, as far as grandparents and grandchildren                   |
@@ -193,15 +193,40 @@ stood up (`lineupsOf`), and nobody is in two teams' pictures while there is
 anybody else to use. The height chart is only for whoever can be stood up and has
 a height that `inchesOf` can read; for the rest it is one more fact.
 
-**Their whole story is a shelf of books** (`Shelf.tsx`, `lib/character/chapters.ts`).
-There is one for each chapter of the biography, in the colours of their painting,
-and a longer chapter is a thicker book. A book opens
-`/biography/[id]?chapter=<slug>` at that chapter. The names and lengths come from
-`biography_chapters(p_hero_id)`, which reads the headings out of the biography in
-the database, so the page never downloads the biography (it can be 200 KB) to draw
-them. Fewer than three chapters is not a shelf, and those only get the button.
-`extractHeadings` gives an empty heading no number: Darth Vader has one, and every
-chapter after it used to be one out.
+**Their whole story is a collector's set** (`Shelf.tsx`, `lib/character/chapters.ts`,
+`lib/character/spines.ts`). There is a book for each chapter of the biography, and a
+longer chapter is a thicker book. One picture goes across the backs of all of them:
+whoever the page is about in the light, whoever is on their side behind them and
+whoever is not facing them (`castOf`, `across`). The books come together as they go
+by, and so does the picture. A book opens `/biography/[id]?chapter=<slug>` at that
+chapter.
+
+- Only people from the same world are on it, and only the ones whose whole head was
+  painted. `shorn.json` has everybody whose hair runs into the edge of their painting
+  and stops there in a straight line (`node scripts/game/measure-shorn.mjs`). They are
+  never in anybody else's picture, and on their own page they are on the first book, so
+  that it is the book that ends and not the hair.
+- No book ends on an eye (`offSeam`), or right where the screen does (`peeking`), which
+  looks like the end of the set.
+- Whoever has no cut-out has emblems on theirs instead: what each chapter is about
+  (`emblemsOf` in `lib/character/drawings.ts`).
+- Four or five short chapters would leave most of a wide shelf empty, so those stand
+  next to the summary (`shortSet`). Fewer than three is not a set, and they only get
+  the button.
+- The slot around a book is `overflow: 'clip'` and not `hidden`. A keyboard on its way
+  to a book scrolls anything that is `hidden`, and the top of all of them was gone.
+
+The names and lengths come from `biography_chapters(p_hero_id)`, which reads the
+headings out of the biography in the database, so the page never downloads the
+biography (it can be 200 KB) to draw them. `extractHeadings` gives an empty heading no
+number: Darth Vader has one, and every chapter after it used to be one out.
+
+**A drawing is there because it says something** (`lib/character/drawings.ts`). Each
+line of the facts has the sticker that stands for the question, or for the answer where
+that has one of its own: a newspaper for a reporter, a planet for whoever lives on one.
+Where the data does not say, it stays with the question. "The Terminator (1984)" could
+be a film or a game, so it gets the camera. The short facts, the friends, the family and
+the teams have none: they have faces, or are a word each.
 
 **Each fact is in one place** (`sortFacts`). Weight, eyes and hair are on the height
 chart, short ones are in a row, and the rest have a line each. A value that is too

@@ -89,7 +89,7 @@ export function CharacterPage({
   // out to be the first on its sheet is told so.
   const { height } = area;
   const story: Part[] = [
-    ['story', () => <Story c={c} {...page} />],
+    ['story', () => <Story c={c} groups={groups} {...page} />],
     !staged && groups.length > 0 && ['people', () => <People c={c} groups={groups} {...page} />],
   ];
   const can: Part[] = [
