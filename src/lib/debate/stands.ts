@@ -8,5 +8,8 @@ import faces from './faces.json';
 export const stands = (id: string): boolean =>
   id in faces && id in cutouts && figureOf(id) !== null && !(id in held);
 
-/** His painting is much closer than everybody else's, so he is never the one in front. */
-export const LAST = new Set(['149']);
+/**
+ * Never the ones in front, unless somebody asks for them: Captain America's painting is much
+ * closer than everybody else's, and Two-Face's has a line down it behind his head.
+ */
+export const LAST = new Set(['149', '678']);

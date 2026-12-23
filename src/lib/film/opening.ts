@@ -48,6 +48,8 @@ const LINE = { wide: 26, tall: 22 };
 /** What is under it starts on the first screen, so that nobody thinks this is all there is. */
 const PEEK = { wide: 84, tall: 58 };
 const POSTER = 2 / 3;
+/** The beige under it comes up over the end of it by this much: it is PAPER_SHEET_RADIUS. */
+const LIP = 24;
 
 /** Near enough: it is only for whether it goes on one line or two. */
 const rowsOf = (words: string | null, width: number, wide: boolean): number =>
@@ -139,7 +141,7 @@ export function openingLayout({
   const facts = box(margin, line.y + line.h + 6, width - margin * 2, hasFacts ? 20 : 0);
   const from = facts.y + facts.h + (short ? 8 : 14);
 
-  const under = 52 + (short ? 18 : 26);
+  const under = 52 + (short ? 18 : 26) + LIP;
   const count = everybody[0].length + everybody[1].length;
   const single = count === 1;
   const up = tallestOf(within(everybody, wide ? MOST_A_SIDE : 2));

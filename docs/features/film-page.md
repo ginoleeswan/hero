@@ -23,6 +23,16 @@ All of them are in `src/components/film/`. `app/title/[id].tsx` is only the rout
 the page on the web and in the app, `useTitlePage` is where its data comes from, and what it
 works out (rather than draws) is in `src/lib/film/`.
 
+## Dark and beige
+
+The film is on the dark and what there is to read is on the beige: `Opening`, a `PaperSheet`
+with the story and the people, `Scene` and `Strip` on the dark, a second sheet from the
+reviews down, and `Billing` on the dark. With no still to come between them (every game) the
+two sheets are one, or they meet with a dark notch each side. A test counts them.
+
+The first sheet comes up over the end of the opening, so `openingLayout` keeps that much
+(`LIP`) clear under its buttons.
+
 ## Rules
 
 - **What you came to ask comes first.** Year, length, rating and score are under the name. The

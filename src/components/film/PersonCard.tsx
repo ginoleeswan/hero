@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, INK_TEXT } from '../../constants/colors';
 import { lightOf } from '../../lib/debate/light';
-import { looksOf, stand } from '../../lib/debate/stand';
+import { looksOf, stand, whole } from '../../lib/debate/stand';
 import type { Part } from '../../lib/film/people';
 import { isHeld } from '../../lib/landing/frame';
 import { groundOf } from '../../lib/profile/star';
@@ -32,16 +32,25 @@ function Standing({ id, w, h, i }: { id: string; w: number; h: number; i: number
   const x = looks === 'right' ? w * 0.76 : w * 0.24;
   const spot = stand(id, { x, y: OVER + h * 0.34, size: head, looks });
   if (!spot) return null;
+  // Where the painting stopped is no good up over the frame, so they are only seen in it.
+  const down = whole(id) ? 0 : OVER;
   const body = (
     <Image
       source={{ uri: faceUri(id, spot.w) }}
-      style={[styles.at, boxStyle(spot), spot.flip && styles.flip]}
+      style={[styles.at, boxStyle({ ...spot, y: spot.y - down }), spot.flip && styles.flip]}
       contentFit="fill"
       accessible={false}
     />
   );
   return (
-    <View pointerEvents="none" style={[styles.clip, { width: w, height: h + OVER }]}>
+    <View
+      pointerEvents="none"
+      style={[
+        styles.clip,
+        { top: down, width: w, height: h + OVER - down },
+        down > 0 && styles.within,
+      ]}
+    >
       {WEB && i < 8 ? (
         <Move
           style={StyleSheet.absoluteFill}
@@ -166,6 +175,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: ROUND,
     borderBottomRightRadius: ROUND,
   },
+  within: { borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND },
   flip: { transform: [{ scaleX: -1 }] },
   nobody: { alignItems: 'center', justifyContent: 'center' },
   shade: {

@@ -361,20 +361,23 @@ is told to look again when a vote lands so its trophy goes on.
 
 ### The web page
 
-All of it is on the one dark stage, and it goes from the least to choose to the most:
+It goes from the least to choose to the most, and **it is dark for a fight and beige for
+choosing one**: the debate and the pair you are dealt are on the stage, and everything you
+look through is on a `PaperSheet` between them. All of it was dark for a while, and it lost
+what the rest of the app looks like.
 
 1. **The debate**, a little less than a screen tall (`PEEK`), so that what is next shows.
-2. **`TodayStrip`**, on ink.
-3. **`DealtFight`**, "Any two you like": a pair dealt by `dealFight` from the battle
-   squads, never team mates, never far apart in strength, and always two people who
-   have been cut out (`stands`), or there would be nobody there. Tap either name to keep
-   the other and choose somebody else.
-4. **`PickAFight`**: one row of choices and one of fights. The choices are the three kinds
+2. **`TodayStrip`**, at the top of the first sheet.
+3. **`PickAFight`**: one row of choices and one of fights. The choices are the three kinds
    (`KINDS` in `src/lib/arena/board.ts`) and then people (`PEOPLE`). A person's fights are
    with their real enemies (`circleQuery`, the same list and cache as the fight builder),
    and the last card is anybody else against them. It is a grid of two rows from 760px and
    a rail below it.
-5. **Five against five**, and "Build two teams".
+4. **`DealtFight`**, on the dark again, "Any two you like": a pair dealt by `dealFight` from the battle
+   squads, never team mates, never far apart in strength, and always two people who
+   have been cut out (`stands`), or there would be nobody there. Tap either name to keep
+   the other and choose somebody else.
+5. **Five against five**, and "Build two teams", on the second sheet.
 6. **`Villains`**, each in their own light. Tap one to choose who faces them.
 
 **A small picture of a fight is `LitPair`** (`FightPicture` where somebody might not be cut
@@ -386,6 +389,20 @@ into, but a card would cut it off. Anybody taller than two heads fades out there
 (`LitPair`'s `tall`), and so does a back or a crown that the painting itself stopped short
 of (`wornOf`).
 
+**On the beige a fight is a window on to that stage**, with the heads standing up out of the
+top of it. `sill` is how far down the window starts, and `FightPicture`, `TeamCard`,
+`Villains`, `FaceTab` and the film page's `PersonCard` all do it. Up there nothing is behind
+anybody, so:
+
+- the back of a head has to fit in the width of the window (`backOf`, from `backs.json`), or
+  it is sliced down the side in mid-air;
+- whoever's painting was itself cut off in a straight line, or whose hair never ends, is seen
+  _through_ the window and not up out of it (`whole`);
+- where a painting stopped is put at the side of the window, where it cannot be seen (`atSide`).
+
+`node scripts/game/measure-crowns.mjs` measures `crowns.json`, `fronts.json` and `backs.json`
+from the cut-outs. Run it after adding or replacing one.
+
 `__tests__/components/arena/ArenaPage.test.tsx` holds everything the Arena offers, on both
 platforms. If a new layout loses one of them, it fails.
 
@@ -395,10 +412,10 @@ Three people open this tab: the one keeping a **streak**, the one who wants a
 **specific fight**, and the one who wants to be **handed** one. `versus.tsx`
 answers those three in that order, and nothing appears twice.
 
-1. **Today.** `DebateStage`, then `TodayStrip`.
-2. **Make a fight.** `MakeAFight`: a one-v-one / team toggle over two fighters
-   and a shuffle. Then `PickAFight`, the same one as the web's, with `FaceOff`'s two
-   paintings for its pictures because the light on the web's is all CSS.
+1. **Today.** `DebateStage`, then `TodayStrip` on the beige.
+2. **Make a fight.** On the same sheet, `PickAFight`, the same one as the web's, with
+   `FaceOff`'s two paintings for its pictures because the light on the web's is all CSS.
+   Then, on the dark, `MakeAFight`: a one-v-one / team toggle over two fighters and a shuffle.
 3. **Fight a villain.** `HallOfInfamy`.
 
 **`MakeAFight` arrives with a fight already in it.** The first version drew two

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { COLORS, INK_TEXT } from '../../constants/colors';
+import { ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
 import type { TitleHero, TitleRecommendation } from '../../lib/db/titles';
 import { useTitlesWith } from '../../lib/query/titleQueries';
 import { FACE_OVER, FACE_TAB, FaceTab } from '../ui/FaceTab';
@@ -28,6 +28,7 @@ export function Follow({
   like,
   seen,
   c,
+  first,
   onOpen,
   onMeet,
 }: {
@@ -38,6 +39,7 @@ export function Follow({
   /** Films that are on the page already. */
   seen: string[];
   c: Column;
+  first?: boolean;
   onOpen: (id: string) => void;
   onMeet: (id: string, name: string) => void;
 }) {
@@ -57,7 +59,7 @@ export function Follow({
   const title = lead ? `More with ${lead.name}` : 'More like this';
 
   return (
-    <Section title={title} c={c}>
+    <Section title={title} c={c} first={first}>
       {leads.length > 0 ? (
         <ScrollView
           horizontal
@@ -93,7 +95,7 @@ export function Follow({
                 {film.posterUrl ? (
                   <Image
                     source={{ uri: film.posterUrl }}
-                    style={[StyleSheet.absoluteFill, lead && styles.off]}
+                    style={StyleSheet.absoluteFill}
                     contentFit="cover"
                     contentPosition="top"
                     accessible={false}
@@ -144,38 +146,31 @@ export function Follow({
 }
 
 const styles = StyleSheet.create({
-  off: {
-    opacity: 0.62,
-    ...Platform.select({
-      web: { transitionProperty: 'opacity', transitionDuration: '200ms' } as object,
-      default: {},
-    }),
-  } as object,
   name: {
     marginTop: 8,
     fontFamily: 'Nunito_700Bold',
     fontSize: 13,
     lineHeight: 18,
-    color: INK_TEXT.muted,
+    color: PAPER_TEXT.muted,
     textAlign: 'center',
   },
   can: { cursor: 'pointer' } as object,
   pressed: { transform: [{ scale: 0.97 }] },
-  nameOn: { color: COLORS.beige },
+  nameOn: { fontFamily: 'Nunito_800ExtraBold', color: PAPER_TEXT.primary },
   like: {
     borderRadius: 20,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: 'rgba(245,235,220,0.08)',
+    backgroundColor: 'rgba(41,60,67,0.13)',
   },
   films: { paddingTop: WEB ? 26 : 22 },
-  waiting: { borderRadius: 12, backgroundColor: 'rgba(245,235,220,0.07)' },
+  waiting: { borderRadius: 12, backgroundColor: 'rgba(41,60,67,0.08)' },
   all: {
     borderRadius: 12,
     padding: 16,
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(245,235,220,0.1)',
+    backgroundColor: 'rgba(41,60,67,0.1)',
   },
-  allText: { fontFamily: 'Flame-Regular', fontSize: 18, lineHeight: 23, color: COLORS.beige },
-  go: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13.5, color: COLORS.orange },
+  allText: { fontFamily: 'Flame-Regular', fontSize: 18, lineHeight: 23, color: PAPER_TEXT.primary },
+  go: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13.5, color: ORANGE_INK },
 });

@@ -2,6 +2,7 @@
 // for their nose and eyes to be exactly here, with a head exactly this big.
 import { figureOf } from '../game/figures';
 import type { Box } from '../game/packetLayout';
+import backs from './backs.json';
 import crowns from './crowns.json';
 import cutouts from './cutouts.json';
 import faces from './faces.json';
@@ -32,6 +33,21 @@ const FRONTS = fronts as Record<string, number>;
 /** A visor with a beam coming out of it is no reason to be on the other side of the stage. */
 const MOST = 0.24;
 export const frontOf = (id: string): number => Math.min(MOST, FRONTS[id] ?? 0);
+
+/**
+ * How far behind their nose the top of their head goes, in heads, for the frames where it
+ * comes up out of the top. Below nought, the painting ended it in a straight line.
+ */
+const BACKS = backs as Record<string, number>;
+/** Hair or a cape that goes on for longer than this has to be cut off by something. */
+const LONGEST = 2.1;
+export const backOf = (id: string): number => Math.min(LONGEST, Math.abs(BACKS[id] ?? 1.7));
+
+/** Whether all of the top of them is there to be seen, up out of a frame. */
+export function whole(id: string): boolean {
+  const back = BACKS[id] ?? 0;
+  return back >= 0 && back <= LONGEST && (CUTOUTS[id]?.[1] ?? 0) >= 6;
+}
 
 export interface Standing extends Box {
   /** Turned round, so that they look the right way. */
@@ -72,4 +88,17 @@ export function stand(
     cut: back < 6,
     capped: cut[1] < 6,
   };
+}
+
+/**
+ * In a window this wide, where the painting stopped is best left at the side of it, or past
+ * it. One that stopped a little way short goes over to the side. Any more than that and it
+ * is left where it is, for whoever is drawing it to hide.
+ */
+export function atSide(spot: Standing, width: number, looks: 'left' | 'right'): Standing {
+  if (!spot.cut) return spot;
+  const short = looks === 'right' ? spot.x : width - spot.x - spot.w;
+  if (short > width * 0.06) return spot;
+  const x = short > 0 ? spot.x + (looks === 'right' ? -short : short) : spot.x;
+  return { ...spot, x, cut: false };
 }

@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useQuery } from '@tanstack/react-query';
-import { COLORS, INK_TEXT } from '../../constants/colors';
+import { ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
 import { useDiscoveryRows } from '../../hooks/useDiscoveryRows';
 import { fightsFor, fightsOf, KINDS, PEOPLE } from '../../lib/arena/board';
 import type { FighterArt } from '../../lib/compareHandoff';
@@ -14,6 +14,7 @@ import { circleQuery } from '../../lib/query/circle';
 import { FACE_TAB, FaceTab } from '../ui/FaceTab';
 import { Text } from '../ui/Text';
 import { FIGHT_SHAPE, FightCard } from './FightCard';
+import { SILL } from './FightPicture';
 import { SectionTitle } from './SectionTitle';
 
 const WEB = Platform.OS === 'web';
@@ -71,6 +72,9 @@ export function PickAFight({
 
   const tab = FACE_TAB[grid ? 'wide' : 'narrow'];
   const height = Math.round(card * FIGHT_SHAPE);
+  const sill = Math.round(card * SILL);
+  // Only the tops of a few heads are up there, so it is not all empty and not all needed.
+  const up = Math.round(sill * 0.4);
   const cards = fights
     ? fights.map((m, i) => (
         <Animated.View key={`${m.a.id}-${m.b.id}`} style={still ? null : arrive(i)}>
@@ -86,7 +90,7 @@ export function PickAFight({
     : // As big as they are going to be, so that nothing moves when they come.
       Array.from({ length: most }, (_, i) => (
         <View key={i} style={{ width: card, height: height + WORDS }}>
-          <View style={[styles.waiting, { height }]} />
+          <View style={[styles.waiting, { marginTop: sill, height: height - sill }]} />
         </View>
       ));
 
@@ -100,7 +104,7 @@ export function PickAFight({
         style={(s: { pressed: boolean; hovered?: boolean }) => [
           styles.anybody,
           WEB && styles.can,
-          { width: card, height },
+          { width: card, marginTop: sill, height: height - sill },
           s.hovered && styles.anybodyOver,
           s.pressed && styles.pressed,
         ]}
@@ -151,7 +155,7 @@ export function PickAFight({
         ))}
       </ScrollView>
       {grid ? (
-        <View key={picked} style={[styles.grid, { paddingHorizontal: edge }]}>
+        <View key={picked} style={[styles.grid, { marginTop: -up, paddingHorizontal: edge }]}>
           {cards}
           {anybody}
         </View>
@@ -160,6 +164,7 @@ export function PickAFight({
           key={picked}
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={{ marginTop: -up }}
           contentContainerStyle={{ paddingHorizontal: edge, gap: RAIL.gap }}
         >
           {cards}
@@ -174,22 +179,22 @@ const styles = StyleSheet.create({
   section: { gap: 16 },
   tabs: { gap: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GRID.gap, rowGap: 32 },
-  waiting: { borderRadius: 20, backgroundColor: 'rgba(245,235,220,0.05)' },
+  waiting: { borderRadius: 20, backgroundColor: 'rgba(41,60,67,0.07)' },
   anybody: {
     borderRadius: 20,
     borderCurve: 'continuous',
     padding: 20,
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(245,235,220,0.08)',
+    backgroundColor: 'rgba(41,60,67,0.09)',
   },
   can: { cursor: 'pointer', transition: 'background-color 200ms ease' } as object,
-  anybodyOver: { backgroundColor: 'rgba(245,235,220,0.13)' },
+  anybodyOver: { backgroundColor: 'rgba(41,60,67,0.15)' },
   pressed: { transform: [{ scale: 0.97 }] },
   anybodyText: {
     fontFamily: 'Flame-Regular',
     fontSize: 23,
     lineHeight: 29,
-    color: INK_TEXT.primary,
+    color: PAPER_TEXT.primary,
   },
-  go: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 21, color: COLORS.orange },
+  go: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 21, color: ORANGE_INK },
 });

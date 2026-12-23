@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useReducedMotion } from 'react-native-reanimated';
-import { COLORS, INK_TEXT } from '../../constants/colors';
+import { COLORS, INK_TEXT, ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
 import type { TitleRecommendation, TitleReview, WatchProvider } from '../../lib/db/titles';
 import type { Part } from '../../lib/film/people';
 import { placesOf, saidOf, type Credit } from '../../lib/film/words';
@@ -27,9 +27,24 @@ export interface Column {
   wide: boolean;
 }
 
-export function Section({ title, c, children }: { title: string; c: Column; children: ReactNode }) {
+export function Section({
+  title,
+  c,
+  first = false,
+  children,
+}: {
+  title: string;
+  c: Column;
+  /** On its sheet, which has room of its own at the top. */
+  first?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <View role="region" aria-label={title} style={[styles.section, c.wide && styles.sectionWide]}>
+    <View
+      role="region"
+      aria-label={title}
+      style={[styles.section, c.wide && styles.sectionWide, first && styles.first]}
+    >
       <Text
         role="heading"
         aria-level={2}
@@ -54,12 +69,12 @@ function Rail({ c, gap = 14, children }: { c: Column; gap?: number; children: Re
   );
 }
 
-/** The light that came off the poster, further down: every film is lit in its own colours. */
+/** The light that came off the poster, on the dark further down: every film has its own. */
 export function Washes({ uri, wide }: { uri: string; wide: boolean }) {
   if (!WEB) return null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.washes]}>
-      {(['12%', '40%', '68%'] as const).map((top, i) => (
+      {(['-10%', '46%'] as const).map((top, i) => (
         <Image
           key={top}
           source={{ uri: smaller(uri) }}
@@ -164,12 +179,14 @@ export function People({
   known,
   others,
   c,
+  first,
   onMeet,
   children,
 }: {
   known: Part[];
   others: Part[];
   c: Column;
+  first?: boolean;
   onMeet: (id: string, name: string) => void;
   children?: ReactNode;
 }) {
@@ -202,7 +219,7 @@ export function People({
     </Rail>
   );
   return (
-    <Section title="Who’s in it" c={c}>
+    <Section title="Who’s in it" c={c} first={first}>
       {/* It is the page that they go by with, and not the row. */}
       {WEB ? (
         <Passing still={still} rest={1}>
@@ -278,12 +295,14 @@ export function Series({
   film,
   others,
   c,
+  first,
   onOpen,
 }: {
   name: string;
   film: TitleRecommendation;
   others: TitleRecommendation[];
   c: Column;
+  first?: boolean;
   onOpen: (id: string) => void;
 }) {
   const rail = useRef<ScrollView>(null);
@@ -300,7 +319,7 @@ export function Series({
   }, [back]);
   if (others.length === 0) return null;
   return (
-    <Section title={`${name}, in order`} c={c}>
+    <Section title={`${name}, in order`} c={c} first={first}>
       <ScrollView
         ref={rail}
         horizontal
@@ -311,7 +330,7 @@ export function Series({
         {n * (w + 16) < c.column ? (
           <LinearGradient
             pointerEvents="none"
-            colors={['rgba(245,235,220,0.24)', 'rgba(245,235,220,0)']}
+            colors={['rgba(41,60,67,0.3)', 'rgba(41,60,67,0)']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={[
@@ -369,16 +388,18 @@ export function Reviews({
   votes,
   reviews,
   c,
+  first,
 }: {
   score: number | null;
   votes: number | null;
   reviews: TitleReview[];
   c: Column;
+  first?: boolean;
 }) {
   if (reviews.length === 0) return null;
   const w = Math.round(Math.min(c.width * 0.8, 400));
   return (
-    <Section title="What people made of it" c={c}>
+    <Section title="What people made of it" c={c} first={first}>
       <Rail c={c} gap={c.wide ? 56 : 32}>
         {score ? (
           <View
@@ -517,13 +538,15 @@ export function Billing({
 }
 
 const styles = StyleSheet.create({
-  section: { paddingTop: 52 },
-  sectionWide: { paddingTop: 80 },
+  /** Apart from whatever is over it. The sheet has room of its own at the top. */
+  section: { marginTop: 48 },
+  sectionWide: { marginTop: 72 },
+  first: { marginTop: 0 },
   heading: {
     fontFamily: 'Flame-Regular',
     fontSize: 23,
     lineHeight: 30,
-    color: COLORS.beige,
+    color: PAPER_TEXT.primary,
     marginBottom: 16,
   },
   headingWide: { fontSize: 30, lineHeight: 38, marginBottom: 22 },
@@ -543,21 +566,21 @@ const styles = StyleSheet.create({
     maskImage: 'radial-gradient(closest-side, #000, rgba(0,0,0,0.5) 46%, transparent 98%)',
   } as object,
 
-  story: { paddingTop: 20, gap: 44 },
-  storyWide: { flexDirection: 'row', justifyContent: 'space-between', gap: 72, paddingTop: 28 },
+  story: { gap: 44 },
+  storyWide: { flexDirection: 'row', justifyContent: 'space-between', gap: 72 },
   about: { flexShrink: 1, maxWidth: 700 },
   overview: {
     fontFamily: 'FlameSans-Regular',
     fontSize: 15,
     lineHeight: 25,
-    color: INK_TEXT.primary,
+    color: PAPER_TEXT.primary,
   },
   overviewWide: { fontSize: 18, lineHeight: 31 },
-  kind: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: INK_TEXT.faint, marginTop: 16 },
+  kind: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: PAPER_TEXT.faint, marginTop: 16 },
   watchWide: { width: 340 },
   groups: { gap: 18 },
   group: { gap: 9 },
-  groupLabel: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: INK_TEXT.muted },
+  groupLabel: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, color: PAPER_TEXT.muted },
   places: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   place: {
     width: 48,
@@ -566,20 +589,20 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(245,235,220,0.12)',
+    backgroundColor: 'rgba(41,60,67,0.12)',
   },
   placeName: {
     fontFamily: 'Nunito_700Bold',
     fontSize: 10,
-    color: COLORS.beige,
+    color: PAPER_TEXT.primary,
     textAlign: 'center',
   },
-  small: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: INK_TEXT.faint },
+  small: { fontFamily: 'Nunito_700Bold', fontSize: 12, color: PAPER_TEXT.faint },
 
-  by: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, lineHeight: 19, color: INK_TEXT.muted },
+  by: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, lineHeight: 19, color: PAPER_TEXT.muted },
   after: { marginTop: 26, flexDirection: 'row' },
 
-  strip: { paddingTop: 28 },
+  strip: { marginTop: 28 },
   still: { borderRadius: 12, overflow: 'hidden', backgroundColor: '#14262f' },
 
   poster: {
@@ -613,34 +636,34 @@ const styles = StyleSheet.create({
     left: 5,
     right: -5,
     height: 1,
-    backgroundColor: 'rgba(245,235,220,0.24)',
+    backgroundColor: 'rgba(41,60,67,0.3)',
   },
   on: { position: 'absolute', height: 1 },
-  stop: { width: 9, height: 9, borderRadius: 999, backgroundColor: '#6d777a' },
+  stop: { width: 9, height: 9, borderRadius: 999, backgroundColor: '#8b9292' },
   stopHere: { backgroundColor: COLORS.orange, transform: [{ scale: 1.35 }] },
-  year: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 18, color: INK_TEXT.muted },
-  yearHere: { color: COLORS.orange },
+  year: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 18, color: PAPER_TEXT.muted },
+  yearHere: { color: ORANGE_INK },
   filmName: {
     fontFamily: 'Flame-Regular',
     fontSize: 15,
     lineHeight: 19,
-    color: COLORS.beige,
+    color: PAPER_TEXT.primary,
   },
   apart: { marginTop: 10 },
 
   verdict: { width: 172, justifyContent: 'flex-start' },
-  score: { fontFamily: 'Flame-Regular', fontSize: 72, lineHeight: 84, color: COLORS.orange },
+  score: { fontFamily: 'Flame-Regular', fontSize: 72, lineHeight: 84, color: ORANGE_INK },
   scoreWide: { fontSize: 104, lineHeight: 118 },
   review: { gap: 12, paddingTop: 8 },
-  quote: { fontFamily: 'Flame-Regular', fontSize: 23, lineHeight: 30, color: COLORS.beige },
+  quote: { fontFamily: 'Flame-Regular', fontSize: 23, lineHeight: 30, color: PAPER_TEXT.primary },
   said: {
     fontFamily: 'FlameSans-Regular',
     fontSize: 14.5,
     lineHeight: 23,
-    color: INK_TEXT.muted,
+    color: PAPER_TEXT.muted,
   },
   reviewer: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 4 },
-  more: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13.5, color: COLORS.orange },
+  more: { fontFamily: 'Nunito_800ExtraBold', fontSize: 13.5, color: ORANGE_INK },
 
   billing: { alignItems: 'center', paddingTop: 72, paddingBottom: 56, gap: 26 },
   rule: { height: 1, width: '100%', maxWidth: 560, marginBottom: 14 },

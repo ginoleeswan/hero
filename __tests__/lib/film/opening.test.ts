@@ -1,3 +1,4 @@
+import { PAPER_SHEET_RADIUS } from '../../../src/components/ui/PaperSheet';
 import { frontOf } from '../../../src/lib/debate/stand';
 import { openingLayout, MOST_A_SIDE } from '../../../src/lib/film/opening';
 import type { Face, Sides } from '../../../src/lib/film/people';
@@ -53,7 +54,8 @@ describe('openingLayout', () => {
       expect(l.poster.x + l.poster.w).toBeLessThanOrEqual(screen.width - 8);
       expect(l.poster.h).toBeGreaterThan(130);
     }
-    expect(l.buttons.y + l.buttons.h).toBeLessThanOrEqual(l.height);
+    // The beige comes up over the end of it, and that is not to touch the buttons.
+    expect(l.buttons.y + l.buttons.h).toBeLessThanOrEqual(l.height - PAPER_SHEET_RADIUS - 16);
   });
 
   it.each(every)('every face can be seen: %s', (_, screen) => {
@@ -117,7 +119,8 @@ describe('openingLayout', () => {
           poster: true,
           sides,
         });
-        expect(l.height).toBeLessThanOrEqual(screen.height - 50);
+        // What it is called, on the beige that has come up over the end of this.
+        expect(l.height - PAPER_SHEET_RADIUS).toBeLessThanOrEqual(screen.height - 62);
       }
     }
   });

@@ -1,9 +1,9 @@
-// Today's three games, on the dark under today's debate. What each of them is about is there
+// Today's three games, the first thing on the beige under today's debate. What each of them is about is there
 // to be seen before it is played, and how it went is under it once it has been.
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { COLORS, INK_TEXT } from '../../constants/colors';
+import { ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
 import { GAMES, type Game, type WeekDay } from '../../lib/week/week';
 import { Text } from '../ui/Text';
 import { WeekSlot } from '../week/WeekSlot';
@@ -36,7 +36,7 @@ export function TodayStrip({
   const height = wide ? 112 : 92;
   const go = (path: string) => router.push(path as Parameters<typeof router.push>[0]);
   return (
-    <View style={[styles.card, wide && styles.cardWide, style]}>
+    <View style={[wide && styles.cardWide, style]}>
       <View style={[styles.head, wide && styles.headWide]}>
         <Text role="heading" aria-level={2} style={[styles.title, wide && styles.titleWide]}>
           {day?.full ? 'All three done' : 'Today’s three'}
@@ -54,7 +54,7 @@ export function TodayStrip({
           style={({ pressed }) => [styles.more, pressed && styles.pressed]}
         >
           <Text style={styles.moreText}>{streak > 1 ? `${streak}-day streak` : 'Your week'}</Text>
-          <Ionicons name="chevron-forward" size={14} color={COLORS.orange} />
+          <Ionicons name="chevron-forward" size={14} color={ORANGE_INK} />
         </Pressable>
       </View>
       <View style={[styles.row, wide && styles.rowWide]}>
@@ -71,7 +71,7 @@ export function TodayStrip({
                   key={slot.done ? 'done' : 'open'}
                   slot={slot}
                   today
-                  ink
+                  vivid
                   height={height}
                   tilt={TILT[i]}
                   delay={landing < 0 ? null : 200 + landing * 200}
@@ -87,33 +87,17 @@ export function TodayStrip({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    paddingTop: 16,
-    paddingBottom: 12,
-    paddingHorizontal: 12,
-    borderRadius: 24,
-    borderCurve: 'continuous',
-    backgroundColor: 'rgba(245,235,220,0.06)',
-  },
-  cardWide: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 24,
-    paddingHorizontal: 48,
-    gap: 48,
-  },
+  cardWide: { flexDirection: 'row', alignItems: 'center', gap: 48 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
     marginBottom: 14,
   },
   headWide: {
     flex: 2,
     flexDirection: 'column',
     alignItems: 'flex-start',
-    paddingHorizontal: 0,
     marginBottom: 0,
     gap: 6,
   },
@@ -121,17 +105,17 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_400Regular',
     fontSize: 15,
     lineHeight: 22,
-    color: INK_TEXT.muted,
+    color: PAPER_TEXT.muted,
   },
   title: {
     fontFamily: 'Flame-Regular',
-    fontSize: 23,
-    lineHeight: 30,
-    color: INK_TEXT.primary,
+    fontSize: 30,
+    lineHeight: 37,
+    color: PAPER_TEXT.primary,
   },
-  titleWide: { fontSize: 30, lineHeight: 37 },
+  titleWide: { fontSize: 38, lineHeight: 47 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
-  moreText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.orange },
+  moreText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: ORANGE_INK },
   pressed: { opacity: 0.6 },
   row: { flexDirection: 'row' },
   rowWide: { flex: 3 },
@@ -141,6 +125,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_800ExtraBold',
     fontSize: 13,
     lineHeight: 18,
-    color: INK_TEXT.muted,
+    color: PAPER_TEXT.muted,
   },
 });

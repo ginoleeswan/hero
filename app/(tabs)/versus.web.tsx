@@ -1,6 +1,7 @@
-// app/(tabs)/versus.web.tsx: the web Arena, all of it on the one dark stage. Today's debate,
-// then what else there is today, and then fights of your own: any two you like, everybody
-// somebody fights, teams of five, and the villains the most people are against.
+// app/(tabs)/versus.web.tsx: the web Arena. The two fights you have a say in, today's debate
+// and any two you like, are each on a dark stage. Everything there is to look through is on
+// the beige in between: what else there is today and everybody's fights, and then teams of
+// five and the villains the most people are against.
 // Native is versus.tsx. Both use DebateStage, TodayStrip, PickAFight and useVersusHub.
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -9,6 +10,7 @@ import { DealtFight } from '../../src/components/debate/DealtFight';
 import { DebateStage } from '../../src/components/debate/DebateStage';
 import { DebateWaiting } from '../../src/components/debate/DebateWaiting';
 import { TodayStrip } from '../../src/components/debate/TodayStrip';
+import { PAPER_SHEET_RADIUS, PaperSheet } from '../../src/components/ui/PaperSheet';
 import { Text } from '../../src/components/ui/Text';
 import { PickAFight } from '../../src/components/versus/PickAFight';
 import { SectionTitle } from '../../src/components/versus/SectionTitle';
@@ -18,7 +20,7 @@ import { SeoHead } from '../../src/components/web/SeoHead';
 import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { TeamCard } from '../../src/components/web/versus/TeamCard';
 import { Villains } from '../../src/components/web/versus/Villains';
-import { COLORS, SURFACE } from '../../src/constants/colors';
+import { PAPER_TEXT, SURFACE } from '../../src/constants/colors';
 import { useDailyStreak } from '../../src/hooks/useDailyStreak';
 import { useScreenChrome } from '../../src/hooks/useScreenChrome';
 import { useStageArea } from '../../src/hooks/useStageArea';
@@ -30,7 +32,7 @@ import { withViewTransition } from '../../src/lib/viewTransition';
 
 const COLUMN = 1180;
 /** How much of what is next there is to be seen under today's debate. */
-const PEEK = 84;
+const PEEK = 96;
 const TEAMS = { gap: 24, rail: 300, most: 6 };
 
 export default function ArenaWeb() {
@@ -99,7 +101,7 @@ export default function ArenaWeb() {
         )}
       </View>
 
-      <View style={[s.page, { gap: wide ? 104 : 72 }]}>
+      <PaperSheet foot style={[s.sheet, wide && s.sheetWide]}>
         <TodayStrip
           day={week?.find((d) => d.today) ?? null}
           fresh={fresh}
@@ -108,16 +110,20 @@ export default function ArenaWeb() {
           onDebate={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           style={{ marginHorizontal: edge }}
         />
-        <Reveal style={wide ? { paddingHorizontal: edge } : null}>
-          <DealtFight
-            wide={wide}
-            bare
-            onFight={openArena}
-            onKeep={against}
-            onChoose={() => go('/compare/pick')}
-          />
-        </Reveal>
         <PickAFight width={area.width} edge={edge} onFight={openArena} onAgainst={against} />
+      </PaperSheet>
+
+      <Reveal style={[s.any, wide && [s.anyWide, { paddingHorizontal: edge }]]}>
+        <DealtFight
+          wide={wide}
+          bare
+          onFight={openArena}
+          onKeep={against}
+          onChoose={() => go('/compare/pick')}
+        />
+      </Reveal>
+
+      <PaperSheet style={[s.sheet, wide && s.sheetWide]}>
         <Reveal style={s.section}>
           <SectionTitle
             title="Five against five"
@@ -155,8 +161,8 @@ export default function ArenaWeb() {
             <Villains villains={mostFeared} wide={wide} edge={edge} onPick={against} />
           </Reveal>
         ) : null}
-      </View>
-      <PageEndCap sheetFoot={false} />
+      </PaperSheet>
+      <PageEndCap />
     </View>
   );
 }
@@ -179,8 +185,12 @@ function BuildTeams({ onPress }: { onPress: () => void }) {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: SURFACE.ink },
-  stage: { overflow: 'hidden', backgroundColor: SURFACE.ink },
-  page: { paddingTop: 8, paddingBottom: 72 },
+  /** The beige comes up over the end of both of them. */
+  stage: { overflow: 'hidden', paddingBottom: PAPER_SHEET_RADIUS, backgroundColor: SURFACE.ink },
+  any: { paddingTop: 56, paddingBottom: 48 + PAPER_SHEET_RADIUS },
+  anyWide: { paddingTop: 88, paddingBottom: 88 + PAPER_SHEET_RADIUS },
+  sheet: { paddingTop: 26, paddingBottom: 48, gap: 56 },
+  sheetWide: { paddingTop: 48, paddingBottom: 88, gap: 88 },
   section: { gap: 26 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: TEAMS.gap, rowGap: 36 },
   build: {
@@ -189,11 +199,11 @@ const s = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(245,235,220,0.12)',
+    backgroundColor: 'rgba(41,60,67,0.1)',
     cursor: 'pointer',
     transition: 'background-color 200ms ease',
   } as object,
-  buildOver: { backgroundColor: 'rgba(245,235,220,0.2)' },
+  buildOver: { backgroundColor: 'rgba(41,60,67,0.17)' },
   pressed: { transform: [{ scale: 0.97 }] },
-  buildText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.beige },
+  buildText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: PAPER_TEXT.primary },
 });

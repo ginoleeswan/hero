@@ -1,7 +1,8 @@
 // Everything there is to know about a film has to be somewhere on its page. It is laid out for
 // how it looks, and this is what stops that from costing anybody an answer.
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet, type ViewStyle } from 'react-native';
+import { SURFACE } from '../../../src/constants/colors';
 import { FilmPage } from '../../../src/components/film/FilmPage';
 import { useTitlePage } from '../../../src/hooks/useTitlePage';
 import type { HeroTitle, TitleHero } from '../../../src/lib/db/titles';
@@ -128,6 +129,16 @@ const said = () => {
   };
   walk(screen.toJSON());
   return words.join(' ').replace(/\s+/g, ' ').toLowerCase();
+};
+
+/** What something is printed on: the nearest thing behind it with a colour of its own. */
+const under = (node: { parent: unknown; props: { style?: unknown } } | null): unknown => {
+  for (let at = node; at; at = at.parent as typeof node) {
+    const { backgroundColor } = (StyleSheet.flatten(at.props.style as ViewStyle) ??
+      {}) as ViewStyle;
+    if (backgroundColor) return backgroundColor;
+  }
+  return null;
 };
 
 describe('FilmPage', () => {
@@ -262,5 +273,39 @@ describe('FilmPage', () => {
     expect(said()).not.toContain('tmdb');
     fireEvent.press(screen.getByText('Who wins, Batman or Bane?'));
     expect(mockPush).toHaveBeenCalledWith('/compare/69/cv-6129');
+  });
+
+  it('has what there is to read on the beige, and the film itself on the dark', () => {
+    render(<Page />);
+    for (const title of [
+      'The story',
+      'Where to watch',
+      'Who’s in it',
+      'What people made of it',
+      'More with Batman',
+    ])
+      // prettier-ignore
+      expect([title, under(screen.getByText(title))]).toEqual([title, SURFACE.paper]);
+    expect(under(screen.getAllByText('The Dark Knight Rises')[0])).not.toBe(SURFACE.paper);
+    expect(under(screen.getByText(/^Who wins,/))).not.toBe(SURFACE.paper);
+  });
+
+  it('is one sheet of it when there is nothing of the film to come between two', () => {
+    const sheets = () => {
+      const count = (node: unknown): number => {
+        if (Array.isArray(node)) return node.reduce<number>((sum, one) => sum + count(one), 0);
+        if (!node || typeof node !== 'object') return 0;
+        const { props, children } = node as { props: { style?: ViewStyle }; children: unknown };
+        const own = StyleSheet.flatten(props.style)?.backgroundColor === SURFACE.paper;
+        return Number(own) + count(children);
+      };
+      return count(screen.toJSON());
+    };
+    render(<Page />);
+    expect(sheets()).toBe(2);
+    screen.unmount();
+    answers({ ...FILM, backdropUrl: null, stills: null } as HeroTitle, HEROES);
+    render(<Page />);
+    expect(sheets()).toBe(1);
   });
 });

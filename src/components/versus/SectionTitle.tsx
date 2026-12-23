@@ -1,7 +1,7 @@
 // What a part of the Arena is called, what it is, and sometimes something to do about it.
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { INK_TEXT } from '../../constants/colors';
+import { PAPER_TEXT } from '../../constants/colors';
 import { Text } from '../ui/Text';
 
 export function SectionTitle({
@@ -45,13 +45,13 @@ const styles = StyleSheet.create({
     fontFamily: 'Flame-Regular',
     fontSize: 30,
     lineHeight: 37,
-    color: INK_TEXT.primary,
+    color: PAPER_TEXT.primary,
   },
   titleWide: { fontSize: 38, lineHeight: 47 },
   blurb: {
     fontFamily: 'Nunito_400Regular',
     fontSize: 15,
     lineHeight: 21,
-    color: INK_TEXT.muted,
+    color: PAPER_TEXT.muted,
   },
 });

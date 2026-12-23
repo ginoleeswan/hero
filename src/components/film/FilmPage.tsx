@@ -16,6 +16,7 @@ import { ImageLightbox } from '../ImageLightbox';
 import { CallButton } from '../landing/CallButton';
 import { INK } from '../landing/light';
 import { TmdbCreditLine } from '../legal/Attribution';
+import { PAPER_SHEET_RADIUS, PaperSheet } from '../ui/PaperSheet';
 import { PageEndCap } from '../web/PageEndCap';
 import { TOPBAR_HEIGHT } from '../web/TopBar';
 import { TrailerPlayer, playTrailer } from './FilmTrailer';
@@ -87,6 +88,83 @@ export function FilmPage({ film, page }: { film: HeroTitle; page: TitlePage }) {
   // With nobody to stand there it goes behind the poster, and not further down as well.
   const alone = people !== null && people.sides[0].length + people.sides[1].length === 0;
 
+  const onScreen = alone ? null : scene;
+  const inSeries = !!words.series && page.series.length > 0;
+  // What there is to read and look through is on the beige, either side of the film itself.
+  const any = {
+    about:
+      !!film.overview ||
+      words.watch.providers.length > 0 ||
+      (people !== null && people.known.length + people.others.length > 0) ||
+      (!onScreen && pictures.length > 1),
+    next:
+      words.reviews.length > 0 ||
+      inSeries ||
+      page.more.length > 0 ||
+      (people !== null && people.leads.length > 0),
+  };
+  const sheet = [styles.sheet, c.wide && styles.sheetWide];
+  const strip = <Strip stills={pictures.slice(1)} c={c} onOpen={setSeen} />;
+
+  // Whether what comes after the film itself has a sheet of its own to be first on.
+  const over = !!onScreen || !any.about;
+  const about = people && (
+    <>
+      <View ref={story}>
+        <Story
+          overview={film.overview}
+          kind={words.kind}
+          providers={words.watch.providers}
+          link={words.watch.link}
+          c={c}
+        />
+      </View>
+      <People
+        known={people.known}
+        others={people.others}
+        c={c}
+        first={!film.overview && words.watch.providers.length === 0}
+        onMeet={meet}
+      >
+        {fight && !asked && !onScreen ? (
+          <CallButton label={question} tight={width < 480} onPress={fight} />
+        ) : null}
+      </People>
+      {onScreen ? null : strip}
+    </>
+  );
+  const after = people && (
+    <>
+      <Reviews
+        score={film.voteAverage}
+        votes={words.votes}
+        reviews={words.reviews}
+        c={c}
+        first={over}
+      />
+      {words.series ? (
+        <Series
+          name={words.series}
+          film={self}
+          others={page.series}
+          c={c}
+          first={over && words.reviews.length === 0}
+          onOpen={open}
+        />
+      ) : null}
+      <Follow
+        film={self}
+        leads={people.leads}
+        like={page.more}
+        seen={page.series.map((f) => f.id)}
+        c={c}
+        first={over && words.reviews.length === 0 && !inSeries}
+        onOpen={open}
+        onMeet={meet}
+      />
+    </>
+  );
+
   const inside = (
     <>
       {ready ? (
@@ -128,52 +206,38 @@ export function FilmPage({ film, page }: { film: HeroTitle; page: TitlePage }) {
       )}
 
       {whole && people && ready ? (
-        <View>
-          {film.posterUrl ? <Washes uri={film.posterUrl} wide={c.wide} /> : null}
-          <View
-            ref={story}
-            onLayout={(e) => {
-              storyAt.current = e.nativeEvent.layout.y;
-            }}
-          >
-            <Story
-              overview={film.overview}
-              kind={words.kind}
-              providers={words.watch.providers}
-              link={words.watch.link}
-              c={c}
-            />
-          </View>
-          <People known={people.known} others={people.others} c={c} onMeet={meet}>
-            {fight && !asked && (!scene || alone) ? (
-              <CallButton label={question} tight={width < 480} quiet onPress={fight} />
-            ) : null}
-          </People>
-          {scene && !alone ? (
-            <Scene
-              uri={scene}
-              title={film.title}
-              height={height}
-              c={c}
-              ask={rivals && !asked ? [rivals[0].name, rivals[1].name] : null}
-              onAnswer={() => fight?.()}
-              onOpen={() => setSeen(scene)}
-            />
+        <View
+          onLayout={(e) => {
+            storyAt.current = e.nativeEvent.layout.y;
+          }}
+        >
+          {any.about || (!onScreen && any.next) ? (
+            <PaperSheet foot style={sheet}>
+              {about}
+              {/* With nothing of the film to come between them, it is all the one sheet. */}
+              {onScreen ? null : after}
+            </PaperSheet>
           ) : null}
-          <Strip stills={pictures.slice(1)} c={c} onOpen={setSeen} />
-          <Reviews score={film.voteAverage} votes={words.votes} reviews={words.reviews} c={c} />
-          {words.series ? (
-            <Series name={words.series} film={self} others={page.series} c={c} onOpen={open} />
+          {onScreen ? (
+            <View style={[styles.dark, any.next && styles.under]}>
+              {film.posterUrl ? <Washes uri={film.posterUrl} wide={c.wide} /> : null}
+              <Scene
+                uri={onScreen}
+                title={film.title}
+                height={height}
+                c={c}
+                ask={rivals && !asked ? [rivals[0].name, rivals[1].name] : null}
+                onAnswer={() => fight?.()}
+                onOpen={() => setSeen(onScreen)}
+              />
+              {strip}
+            </View>
           ) : null}
-          <Follow
-            film={self}
-            leads={people.leads}
-            like={page.more}
-            seen={page.series.map((f) => f.id)}
-            c={c}
-            onOpen={open}
-            onMeet={meet}
-          />
+          {onScreen && any.next ? (
+            <PaperSheet foot style={sheet}>
+              {after}
+            </PaperSheet>
+          ) : null}
           <Billing credits={words.credits} links={linksOf(words.ids, words.tmdb)} c={c}>
             {/* The credit belongs where the data is, not only in settings. */}
             {words.tmdb ? <TmdbCreditLine tone="dark" /> : null}
@@ -255,6 +319,11 @@ export function FilmPage({ film, page }: { film: HeroTitle; page: TitlePage }) {
 const styles = StyleSheet.create({
   page: { width: '100%', minHeight: '100lvh', backgroundColor: INK } as object,
   app: { flex: 1, backgroundColor: INK },
+  sheet: { paddingTop: 32, paddingBottom: 56 },
+  sheetWide: { paddingTop: 56, paddingBottom: 88 },
+  dark: { backgroundColor: INK, paddingBottom: 56 },
+  /** The beige comes up over the end of it. */
+  under: { paddingBottom: 56 + PAPER_SHEET_RADIUS },
   unmeasured: { minHeight: '100vh' } as object,
   round: {
     position: 'absolute',

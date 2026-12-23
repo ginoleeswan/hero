@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { COLORS, INK_TEXT, PAPER_TEXT } from '../../constants/colors';
+import { COLORS, PAPER_TEXT } from '../../constants/colors';
 import { PLAIN_TINT } from '../../lib/clash/clash';
 import { PACKET_ASPECT } from '../../lib/game/packetLayout';
 import { heroStickerUrl } from '../../lib/game/packets';
@@ -26,7 +26,7 @@ const SHAPE = 0.9;
 export function WeekSlot({
   slot,
   today,
-  ink = false,
+  vivid = false,
   tilt,
   height,
   delay,
@@ -34,8 +34,8 @@ export function WeekSlot({
 }: {
   slot: Slot;
   today: boolean;
-  /** On the dark, where nothing can be printed in faint ink: it is lit instead. */
-  ink?: boolean;
+  /** In colour before it is played as well, where it is there to be played. */
+  vivid?: boolean;
   tilt: number;
   height: number;
   /** When it fills in, or null if that was a while ago. */
@@ -70,10 +70,10 @@ export function WeekSlot({
               { scale: over ? 1.07 : 1 },
             ],
           },
-          !slot.done && !ink && PRINTED,
-          !slot.done && today && !slot.away && !ink && styles.printedToday,
-          open && over && !ink && styles.lifted,
-          slot.done && isWeb && styles.shadow,
+          !slot.done && !vivid && PRINTED,
+          !slot.done && today && !slot.away && !vivid && styles.printedToday,
+          open && over && !vivid && styles.lifted,
+          (slot.done || vivid) && isWeb && styles.shadow,
         ]}
       >
         <Animated.View style={[styles.fill, slap]}>
@@ -119,7 +119,6 @@ export function WeekSlot({
             styles.note,
             (slot.note?.length ?? 0) > 13 && styles.noteLong,
             !slot.done && styles.noteFaint,
-            ink && styles.noteInk,
           ]}
           numberOfLines={1}
         >
@@ -166,7 +165,6 @@ const styles = StyleSheet.create({
   },
   noteLong: { fontSize: 11 },
   noteFaint: { color: PAPER_TEXT.muted },
-  noteInk: { color: INK_TEXT.muted },
   play: {
     marginTop: 4,
     height: 24,
