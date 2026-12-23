@@ -4,6 +4,7 @@
 // the camera is on at every point of the scroll.
 import { stand, type Standing } from '../debate/stand';
 import type { Box } from '../game/packetLayout';
+import type { Lead } from './leads';
 import type { Key, Pose } from './scroll';
 
 export interface Point {
@@ -13,47 +14,31 @@ export interface Point {
 /** What the camera is doing: how far everything has been moved, and how big it is. */
 type Shot = Point & { k: number };
 
-type Place = [id: string, name: string, word: string, hue: string, x: number, y: number, size: number, looks: 'left' | 'right']; // prettier-ignore
-/** The colour of the light he is in. */
-const HIS = '#e8401f';
-/** The ones it goes to, in turn. What each of them did is to whoever was before. */
-const CHAIN: [id: string, name: string, did: string][] = [
-  ['cv-2206', 'Obi-Wan Kenobi', 'Trained Vader.'],
-  ['207', 'Darth Maul', 'Killed Obi-Wan’s master.'],
-  ['cv-55028', 'Ahsoka Tano', 'Captured Maul.'],
-  ['208', 'Darth Vader', 'Trained Ahsoka.'],
-];
-const PLACES: Record<'tall' | 'wide', Place[]> = {
+/** Where the first five of whoever they know are, and with more room the first seven: in heads
+ *  of the lead's from the middle of the lead's, how big, and which way they look. */
+type Seat = [x: number, y: number, size: number, looks: 'left' | 'right'];
+const SEATS: Record<'tall' | 'wide', Seat[]> = {
   tall: [
-    ['cv-2206', 'Obi-Wan', 'Old master', '#3d9be0', -1.95, 1.75, 0.86, 'right'],
-    ['207', 'Maul', 'Rival', '#d3202b', 0, 3.85, 0.86, 'left'],
-    ['cv-55028', 'Ahsoka', 'Old student', '#e8762c', 1.95, 1.75, 0.9, 'left'],
-    ['418', 'Luke', 'Son', '#4fb6b0', -1.95, -1.7, 0.84, 'right'],
-    ['127', 'Boba Fett', 'Hired him', '#7fae3a', 1.95, -1.7, 0.84, 'left'],
+    [-1.95, 1.75, 0.86, 'right'],
+    [0, 3.85, 0.86, 'left'],
+    [1.95, 1.75, 0.9, 'left'],
+    [-1.95, -1.7, 0.84, 'right'],
+    [1.95, -1.7, 0.84, 'left'],
   ],
   wide: [
-    ['cv-2206', 'Obi-Wan', 'Old master', '#3d9be0', -3, 0.4, 0.86, 'right'],
-    ['207', 'Maul', 'Rival', '#d3202b', 0.1, 2.6, 0.86, 'left'],
-    ['cv-55028', 'Ahsoka', 'Old student', '#e8762c', 3, 0.4, 0.9, 'left'],
-    ['418', 'Luke', 'Son', '#4fb6b0', -5.7, -0.5, 0.86, 'right'],
-    ['127', 'Boba Fett', 'Hired him', '#7fae3a', 5.7, -0.5, 0.86, 'left'],
-    ['cv-6335', 'C-3PO', 'Built him', '#e0a52c', -3.9, 2.7, 0.8, 'right'],
-    ['h_3420c0c3-78e7-4c78-a8db-3d28d48151f2', 'Tarkin', 'Commander', '#6d7fd6', 3.9, 2.7, 0.84, 'left'], // prettier-ignore
+    [-3, 0.4, 0.86, 'right'],
+    [0.1, 2.6, 0.86, 'left'],
+    [3, 0.4, 0.9, 'left'],
+    [-5.7, -0.5, 0.86, 'right'],
+    [5.7, -0.5, 0.86, 'left'],
+    [-3.9, 2.7, 0.8, 'right'],
+    [3.9, 2.7, 0.84, 'left'],
   ],
 };
-/** Who else knows each other, besides him, for when all of it is there. */
-const ALSO: [string, string][] = [
-  ['cv-2206', '418'],
-  ['127', 'cv-55028'],
-  ['cv-2206', 'cv-6335'],
-  ['h_3420c0c3-78e7-4c78-a8db-3d28d48151f2', 'cv-55028'],
-];
 
 /** From the nose back to the middle of a head, and what of a head there is round that. */
 const BACK = 0.75;
 const ROUND = { side: 1.02, up: 1.2, down: 1.08 };
-/** His goes out further than that at the back. */
-const HELMET = 1.3;
 
 /** In screens: from one of them to the next, and how much of that is on the way. */
 export const LINK = 0.38;
@@ -121,6 +106,7 @@ const along = (a: Point, m: Point, b: Point, t: number): Point => ({
 });
 
 export function webOf({
+  lead,
   wide,
   star,
   nose,
@@ -131,6 +117,7 @@ export function webOf({
   before,
   after,
 }: {
+  lead: Lead;
   wide: boolean;
   /** Him, as he is laid out, and where his nose and eyes are. */
   star: Standing;
@@ -147,7 +134,10 @@ export function webOf({
 }): Web {
   const heart = { x: nose.x + unit * BACK, y: nose.y };
   const px = (x: number, y: number): Point => ({ x: x * unit, y: y * unit });
-  const places = PLACES[wide ? 'wide' : 'tall'];
+  const { chain: chain, also, hue: his, behind } = lead;
+  const places = SEATS[wide ? 'wide' : 'tall'].map(
+    (seat, i) => [...lead.known[i], ...seat] as const,
+  );
 
   // Everything turns about his head, and he is a picture that turns about its own middle.
   const off = { x: heart.x - star.x - star.w / 2, y: heart.y - star.y - star.h / 2 };
@@ -162,7 +152,7 @@ export function webOf({
     k: s,
   });
 
-  const he = { id: CHAIN[3][0], at: { x: 0, y: 0 }, size: 1, hue: HIS };
+  const he = { id: lead.id, at: { x: 0, y: 0 }, size: 1, hue: his };
 
   /** As close as it can be with all of these people in it, and them in the middle. */
   const on = (
@@ -173,7 +163,7 @@ export function webOf({
   ) => {
     const side = (way: -1 | 1) =>
       who.map(
-        (w) => w.at.x + way * (w.id === he.id && way > 0 ? HELMET : ROUND.side) * w.size * unit,
+        (w) => w.at.x + way * (w.id === he.id && way > 0 ? behind : ROUND.side) * w.size * unit,
       );
     const [left, right] = [Math.min(...side(-1)), Math.max(...side(1))];
     const high = Math.min(...who.map((w) => w.at.y - ROUND.up * w.size * unit));
@@ -188,7 +178,7 @@ export function webOf({
 
   const people = places.map(([id, name, word, hue, x, y, size]) => ({ id, name, word, hue, size, at: px(x, y) })); // prettier-ignore
   const who = (id: string) => people.find((p) => p.id === id) ?? he;
-  const links = CHAIN.map(([id], i) => ({ a: i === 0 ? he : who(CHAIN[i - 1][0]), b: who(id) }));
+  const links = chain.map(([id], i) => ({ a: i === 0 ? he : who(chain[i - 1][0]), b: who(id) }));
 
   const close = { ...room, h: room.h - ends };
   const shots = links.map(({ a, b }) => on([a, b], close, wide ? 1.1 : 1, wide ? 0.8 : 1.03));
@@ -200,7 +190,7 @@ export function webOf({
   };
 
   const begin = (i: number) => from + LEAD + i * LINK;
-  const far = begin(CHAIN.length);
+  const far = begin(chain.length);
   const leave = to - 0.2;
   const track: [at: number, shot: Shot, ease?: string][] = [
     [from - 0.04, shotOf(before)],
@@ -231,8 +221,8 @@ export function webOf({
       looks,
     });
     if (!spot) return [];
-    const i = CHAIN.findIndex(([who]) => who === id);
-    const extra = places.filter(([who]) => !CHAIN.some(([c]) => c === who)).findIndex(([who]) => who === id); // prettier-ignore
+    const i = chain.findIndex(([who]) => who === id);
+    const extra = places.filter(([who]) => !chain.some(([c]) => c === who)).findIndex(([who]) => who === id); // prettier-ignore
     const lit = i < 0 ? far + 0.1 + extra * 0.035 : begin(i) + GOING - 0.1;
     // With room for them at the side of it, whoever is next along is there already, in the dark.
     const seen = wide && i < 0 ? begin(x < 0 ? 1 : 2) + 0.06 : null;
@@ -263,9 +253,10 @@ export function webOf({
     return thread(a, b, i === 3 ? -0.16 : 0.16, [start, end]);
   });
   const rest = [
-    ...people.filter((p) => !CHAIN.some(([id]) => id === p.id)).map((p) => [he, p] as const),
-    ...ALSO.map(([a, b]) => [who(a), who(b)] as const),
-  ].filter(([a, b]) => a !== b && b !== he);
+    ...people.filter((p) => !chain.some(([id]) => id === p.id)).map((p) => [he, p] as const),
+    // On a phone not all of them are there.
+    ...also.map(([a, b]) => [who(a), who(b)] as const).filter((pair) => !pair.includes(he)),
+  ];
   const threads = [...chained, ...rest.map(([a, b]) => thread(a, b, 0.1, null))];
   const edge = unit * 0.6;
   const [xs, ys] = [people.map((p) => p.at.x), people.map((p) => p.at.y)];
@@ -274,7 +265,7 @@ export function webOf({
     heart,
     unit,
     his: {
-      hue: HIS,
+      hue: his,
       spot: { ...star, x: star.x - heart.x, y: star.y - heart.y },
       keys: [
         [begin(1), { o: 1 }],
@@ -294,7 +285,7 @@ export function webOf({
     box: { x: x0, y: y0, w: Math.max(0, ...xs) + edge - x0, h: Math.max(0, ...ys) + edge - y0 },
     camera,
     star: starKeys,
-    said: CHAIN.map(([, name, did], i) => ({
+    said: chain.map(([, name, did], i) => ({
       name,
       did,
       from: begin(i) + GOING - 0.09,

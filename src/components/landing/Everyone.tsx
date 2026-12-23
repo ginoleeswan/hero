@@ -8,11 +8,11 @@ import { fitLine } from '../../lib/game/fit';
 import { passing, type Key } from '../../lib/landing/scroll';
 import { CHARACTERS } from '../../lib/landing/show';
 import {
+  ARRIVED,
   EVERYONE,
   PLACES,
   pullBack,
   SHEET,
-  STAR,
   turnOf,
   WHEN,
   type StoryLayout,
@@ -36,11 +36,11 @@ export function Everyone({
   onMeet: (id: string) => void;
   onFind: () => void;
 }) {
-  const { crowd, width, height, wide, go } = at;
-  const { tile, middle, spots, close, cover } = crowd;
+  const { crowd, width, height, wide, go, lead } = at;
+  const { tile, origin, spots, close, cover } = crowd;
   const [start, end] = WHEN.back;
   const round = wide ? 16 : 13;
-  const about = { transformOrigin: `${middle.x}px ${middle.y}px` } as object;
+  const about = { transformOrigin: `${origin.x}px ${origin.y}px` } as object;
   const panel = wide ? Math.min(420, height * 0.46) : height * 0.44;
   const big = Math.floor(fitLine(`${CHARACTERS}+`, width - 40, wide ? 132 : 84));
   const word = Math.floor(fitLine('Star Wars', width - 40, wide ? 124 : 76));
@@ -96,15 +96,24 @@ export function Everyone({
       <Move
         pointerEvents="none"
         keys={[
-          [WHEN.dive[1] - 0.2, { o: 0 }],
-          [WHEN.dive[1] - 0.04, { o: 1 }, 'linear'],
+          // Not before he is where the painting has him, or there are two of him.
+          [ARRIVED, { o: 0 }],
+          [WHEN.dive[1] - 0.01, { o: 1 }, 'linear'],
           ...pullBack(start, end, close, close),
         ]}
-        style={[styles.at, boxStyle(cover)]}
+        style={[
+          styles.at,
+          boxStyle(cover),
+          { transformOrigin: `${origin.x - cover.x}px ${origin.y - cover.y}px` } as object,
+        ]}
       >
-        <Move keys={turnOf(0, DIM)} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Move
+          keys={turnOf(EVERYONE[spots[0].who][2], DIM)}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        >
           <Framed
-            who={{ id: STAR.id, name: STAR.name, art: null }}
+            who={{ id: lead.id, name: lead.name, art: null }}
             w={cover.w}
             h={cover.h}
             round={round * close}

@@ -4,7 +4,7 @@ import faces from '../../../src/lib/debate/faces.json';
 import { TRIM } from '../../../src/lib/debate/painting';
 import { hang, isHeld, ourPainting, pictureFor } from '../../../src/lib/landing/frame';
 import { EVERYONE } from '../../../src/lib/landing/story';
-import { FILE, FILMS, TEAMS } from '../../../src/lib/landing/show';
+import { TEAMS } from '../../../src/lib/landing/show';
 
 jest.mock('../../../src/lib/supabase', () => ({ supabase: {} }));
 
@@ -48,9 +48,7 @@ describe('what the page has to show', () => {
     for (const [id] of EVERYONE) expect({ id, held: isHeld(id) }).toEqual({ id, held: false });
   });
 
-  it('has six numbers, two teams and enough posters to go all the way round him', () => {
-    expect(FILE.stats).toHaveLength(6);
+  it('has two teams', () => {
     expect(TEAMS).toHaveLength(2);
-    expect(FILMS.length).toBeGreaterThanOrEqual(6);
   });
 });

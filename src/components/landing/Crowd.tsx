@@ -20,9 +20,10 @@ import type { BackAgain } from '../../hooks/useBackAgain';
 import { useInView } from '../../hooks/useInView';
 import { figureUrl } from '../../lib/game/figures';
 import { flameWidth } from '../../lib/game/fit';
-import { crowdLayout, type Head, type Somebody } from '../../lib/landing/crowd';
+import { crowdLayout, type Head } from '../../lib/landing/crowd';
+import type { Somebody } from '../../lib/landing/leads';
 import type { Key } from '../../lib/landing/scroll';
-import { from, STAR, WHEN, type StoryLayout } from '../../lib/landing/story';
+import { ARRIVED, from, WHEN, type StoryLayout } from '../../lib/landing/story';
 import { boxStyle } from '../game/packet/GuessField';
 import { Text } from '../ui/Text';
 import { CallButton } from './CallButton';
@@ -193,7 +194,7 @@ function stay({ spot }: Head, { star, pose, web }: StoryLayout): Key[] {
       { ...pose.family, s: pose.family.s * 1.02 },
       'cubic-bezier(0.6, 0, 0.4, 1)',
     ],
-    [WHEN.dive[1], pose.dive],
+    [ARRIVED, pose.dive],
     [WHEN.dive[1] + 0.02, { o: 0 }],
   ];
 }
@@ -227,7 +228,11 @@ export function Crowd({
   const stage = useRef<View>(null);
   const going = useInView(stage);
   const look = useSharedValue(0);
-  const layout = useMemo(() => crowdLayout({ width, height, top }), [width, height, top]);
+  const { lead } = star;
+  const layout = useMemo(
+    () => crowdLayout({ width, height, top, crowd: lead.crowd }),
+    [width, height, top, lead],
+  );
   // Once round, from the middle outwards, and then the first of them keeps theirs where there
   // is no mouse to find the others with.
   const [turn, setTurn] = useState(-1);
@@ -238,6 +243,14 @@ export function Crowd({
     const wait = setTimeout(() => setTurn((n) => n + 1), turn < 0 ? NAMES.after : NAMES.each);
     return () => clearTimeout(wait);
   }, [showing, turn]);
+  // They have seen how it works, and whoever stays is about to be fourteen times the size: a face
+  // that hops up a little then is one that is not where its painting is.
+  const all = round.length;
+  useEffect(() => {
+    const enough = () => setTurn(all);
+    window.addEventListener('scroll', enough, { once: true, passive: true });
+    return () => window.removeEventListener('scroll', enough);
+  }, [all]);
   const named =
     round[turn] ?? (still || turn >= 0 ? (layout.wide ? undefined : round[0]) : undefined);
   const lit = layout.heads.find((h) => h.id === over) ?? named;
@@ -286,8 +299,8 @@ export function Crowd({
           lit={lit?.id === head.id && (over !== null || showing)}
           still={still}
           look={look}
-          star={head.id === STAR.id ? star.star : null}
-          keys={head.id === STAR.id ? stay(head, star) : away(head, width)}
+          star={head.id === lead.id ? star.star : null}
+          keys={head.id === lead.id ? stay(head, star) : away(head, width)}
         />
       ))}
       {/* Away from the light it is dark, and nobody has a bottom edge. */}
