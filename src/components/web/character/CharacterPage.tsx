@@ -4,18 +4,22 @@
 import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SURFACE } from '../../../constants/colors';
+import { circleOf } from '../../../lib/character/circle';
+import { stands } from '../../../lib/debate/stands';
 import { INK } from '../../landing/light';
 import { PaperSheet } from '../../ui/PaperSheet';
 import { PageEndCap } from '../PageEndCap';
+import { Circle } from './Circle';
 import { Beginning, Gallery, hasBeginning, hasMoreToTell, OutNow } from './Comics';
 import { ContributeFooter } from './ContributeFooter';
 import { Elsewhere, Facts } from './Facts';
+import { Family } from './Family';
 import { OnScreen } from './OnScreen';
 import { Opening } from './Opening';
 import { columnOf } from './parts';
-import { People } from './People';
-import { Abilities, Stats } from './Powers';
-import { Rivals, rivalsOf } from './Rivals';
+import { People, Teams } from './People';
+import { Abilities } from './Abilities';
+import { Stats } from './Powers';
 import { Story } from './Story';
 import type { CharacterPageModel, ReportTarget } from './types';
 
@@ -29,18 +33,31 @@ export function CharacterPage({
   setReportCtx: Dispatch<SetStateAction<ReportTarget | null>>;
 }) {
   const [contributing, setContributing] = useState(false);
-  const { id, stats, canFight, enemyNames, relatedHeroMap } = page;
+  const { id, stats, enemyNames, allyNames, teammateNames, relatedHeroMap } = page;
   const { publisher, alignment } = stats.biography;
   const c = columnOf(area.width);
-  const rivals = useMemo(
-    () => (canFight ? rivalsOf(id, { publisher, alignment }, enemyNames, relatedHeroMap) : []),
-    [canFight, id, publisher, alignment, enemyNames, relatedHeroMap],
+  const groups = useMemo(
+    () =>
+      circleOf(
+        { publisher, alignment },
+        { enemy: enemyNames, ally: allyNames, teammate: teammateNames },
+        relatedHeroMap,
+      ),
+    [publisher, alignment, enemyNames, allyNames, teammateNames, relatedHeroMap],
   );
+  const staged = groups.length > 0 && stands(id);
+  const [kin, team] = [page.family.length > 0, page.affiliations.length > 0];
   const played = page.portrayals;
   const onScreen =
     !!page.titles?.length || !!played?.performers.length || !!played?.voiceActors.length;
   const rated = page.measures !== null || page.statsGenerating || page.isAdmin;
   const able = !!page.details.powers?.length;
+  const who = {
+    id,
+    name: stats.name,
+    image_url: stats.image.url,
+    portrait_url: stats.image.portraitUrl ?? null,
+  };
 
   const sheet = (children: ReactNode) => (
     <PaperSheet foot style={[styles.sheet, c.wide && styles.sheetWide]}>
@@ -49,8 +66,10 @@ export function CharacterPage({
   );
   const can = (
     <>
-      <Stats c={c} first={rivals.length > 0} {...page} />
-      <Abilities c={c} first={rivals.length > 0 && !rated} {...page} />
+      <Family c={c} first={staged} {...page} />
+      <Teams c={c} first={staged && !kin} {...page} />
+      <Stats c={c} first={staged && !kin && !team} {...page} />
+      <Abilities c={c} first={staged && !kin && !team && !rated} who={who} {...page} />
     </>
   );
   // After a stage it is the top of a sheet, and otherwise it goes on from what is above it.
@@ -94,16 +113,16 @@ export function CharacterPage({
         {sheet(
           <>
             <Story c={c} {...page} />
-            <People c={c} {...page} />
-            {/* With no fight to come between them, it is all the one sheet. */}
-            {rivals.length > 0 ? null : can}
-            {rivals.length > 0 || onScreen ? null : rest}
+            {/* With no stage to come between them, it is all the one sheet. */}
+            {staged ? null : <People c={c} groups={groups} {...page} />}
+            {staged ? null : can}
+            {staged || onScreen ? null : rest}
           </>,
         )}
-        {rivals.length > 0 ? (
+        {staged ? (
           <>
-            <Rivals key={id} c={c} rivals={rivals} {...page} />
-            {rated || able || !onScreen
+            <Circle key={id} c={c} groups={groups} {...page} />
+            {kin || team || rated || able || !onScreen
               ? sheet(
                   <>
                     {can}

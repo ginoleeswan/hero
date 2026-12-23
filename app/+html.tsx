@@ -189,12 +189,6 @@ input, textarea, select { font-size: max(16px, 1em) !important; }
 :root.vt-returning ::view-transition-image-pair(vt-hero-portrait) {
   animation-name: vt-hero-portrait-radius-rev;
 }
-/* Character sheet entrance on morph arrivals: holds a beat while the portrait
-   flies, then rises in as it lands (see character/[id].web.tsx). */
-@keyframes char-sheet-in {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 /* Command-center pull-to-refresh: the ring spins while the refresh actually
    runs (see PullToRefreshIndicator). */
 @keyframes ptr-spin { to { transform: rotate(360deg); } }

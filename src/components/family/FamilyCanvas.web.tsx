@@ -649,7 +649,6 @@ export function FamilyCanvas({
   houses = [],
   label = 'Family',
   stageHeight,
-  bare = false,
   onSelectMember,
 }: {
   heroName: string;
@@ -673,8 +672,6 @@ export function FamilyCanvas({
    * page; where the chart IS the page it should take the screen.
    */
   stageHeight?: number;
-  /** No card and no title, for somewhere that has already said what it is. */
-  bare?: boolean;
   /** Given, nodes report the press back instead of leaving for a character page. */
   onSelectMember?: (heroId: string, name: string) => void;
 }): ReactElement | null {
@@ -704,8 +701,8 @@ export function FamilyCanvas({
 
   return (
     <>
-      <View style={isDesktop && !bare ? styles.card : undefined}>
-        {bare ? null : isDesktop ? (
+      <View style={isDesktop ? styles.card : undefined}>
+        {isDesktop ? (
           <>
             {/* Card chrome. The house sits in the title line because it is what
                 this tree IS — "Family · House Targaryen" names the lineage the
@@ -800,7 +797,7 @@ export function FamilyCanvas({
 
         {/* Mobile has no room beside its title, so the house closes the section
             instead — and mobile web had no route to the house pages at all. */}
-        {!isDesktop || bare ? <HouseFooterLink houses={houses} heroId={heroId ?? null} /> : null}
+        {!isDesktop ? <HouseFooterLink houses={houses} heroId={heroId ?? null} /> : null}
       </View>
 
       <Modal

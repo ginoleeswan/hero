@@ -14,4 +14,6 @@ export * from './heroes/feed';
 export * from './heroes/categories';
 export * from './heroes/relationships';
 export * from './heroes/neighborhood';
+export * from './heroes/kin';
+export * from './heroes/notes';
 export * from './heroes/transforms';

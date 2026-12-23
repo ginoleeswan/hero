@@ -107,10 +107,8 @@ code:
   expo-router requires. Native builds are untouched.
   `__tests__/metroTransformer.test.ts` pins which files count as twins.
 - **three.js reaches the web only through `src/components/three/scenes`.** The
-  social-web universe and the admin globe both draw with three.js, and each was
-  lazy-loaded on its own — so three.js was shared by two chunks and sat in
-  `__common` regardless. `scenes.web.ts` re-exports both so three.js lives in one
-  chunk (~255 KB gzipped) that only those screens fetch. **A new three.js consumer goes in that module**, imported
+  daily game and the admin globe use it there. The social web is drawn without it,
+  and on native it is in a WebView of its own. **A new three.js consumer goes in that module**, imported
   lazily; an `import 'three'` anywhere else puts it back on every page.
 - **Brand-logo SVGs load on demand, one chunk each.** svgr compiles every logo
   into JavaScript, and the registries (`publishers.ts`, `eventBrands.ts`,
@@ -857,8 +855,8 @@ Two of those fetches **already threw** — the screens simply never read
 `isError`, which is its own lesson: making the data layer honest is only half
 the job. `getHeroNeighborhood` is the reverse case, and shows why the
 page-critical/optional-rail split has to be made per _consumer_, not per
-function: the social-web explorer **is** that data, while the character page's
-portal preview is an optional rail reading the same call. Throwing serves both
+function: the social-web explorer **is** that data, while the native character
+page's portal preview is an optional rail reading the same call. Throwing serves both
 — the explorer can retry, and the portal already hides itself when data is
 missing.
 

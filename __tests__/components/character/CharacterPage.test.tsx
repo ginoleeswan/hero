@@ -1,6 +1,6 @@
 // Everything the page used to say or let you do has to be somewhere on it. It is laid out for
 // how it looks and for what comes first, and this is what stops that from costing anybody.
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet, type ViewStyle } from 'react-native';
 import { SURFACE } from '../../../src/constants/colors';
 import { CharacterPage } from '../../../src/components/web/character/CharacterPage';
@@ -22,11 +22,21 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('../../../src/lib/supabase', () => ({ supabase: { from: jest.fn() } }));
-jest.mock('../../../src/components/family/FamilyCanvas.web', () => ({
-  FamilyCanvas: 'FamilyCanvas',
+const mockWalk = jest.fn();
+jest.mock('../../../src/components/web/character/FamilyWalk', () => ({
+  FamilyWalk: (props: object) => {
+    mockWalk(props);
+    return null;
+  },
+}));
+jest.mock('../../../src/components/family/HouseLinks', () => ({ HouseFooterLink: 'HouseLink' }));
+const mockNotes = jest.fn();
+jest.mock('../../../src/lib/query/heroQueries', () => ({
+  usePairNotes: () => ({ data: mockNotes() }),
 }));
 
 const person = (id: string, name: string, alignment: string) => ({ id, name, alignment, publisher: 'DC Comics', image_url: null, image_md_url: null, portrait_url: null }); // prettier-ignore
+const relative = (id: string, name: string, relation: string, role: string, tier: number, heroId: string | null = null) => ({ id, name, alias: null, relation, role, tier, heroId, heroImage: null, modifiers: [], status: null, position: 0 }); // prettier-ignore
 const title = (id: string, name: string, mediaType: string, more = {}) => ({ id, title: name, mediaType, year: 2005, voteAverage: 7.7, voteCount: 20000, posterUrl: null, backdropUrl: null, runtime: 140, trailerKey: null, ...more }); // prettier-ignore
 
 const setEditTarget = jest.fn();
@@ -117,7 +127,7 @@ const BATMAN = {
     { url: 'two.jpg', caption: 'A painting', issueId: null },
   ],
   links: { imdb: 'https://imdb.example', site: 'https://dc.example', wikidataQid: 'Q2695156', firstAppearanceYear: 1939 }, // prettier-ignore
-  family: [{ id: 'f1', name: 'Martha Wayne', relation: 'mother' }],
+  family: [relative('f1', 'Martha Wayne', 'parent', 'mother', 1, 'f-1'), relative('f2', 'Damian Wayne', 'child', 'son', -1)], // prettier-ignore
   heroHouses: [],
   setLightboxImages: jest.fn(),
   setLightboxIndex,
@@ -147,12 +157,14 @@ const paths = () => mockPush.mock.calls.map(([p]) => p);
 const press = (label: string) => fireEvent.press(screen.queryAllByLabelText(label)[0] ?? screen.getAllByText(label)[0]); // prettier-ignore
 
 describe('CharacterPage', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockNotes.mockReturnValue(undefined);
+  });
 
   it.each([390, 820, 1440])('still says everything there is to say at %d wide', (width) => {
     show({}, width);
     if (width < 900) press('Show all 15 facts');
-    if (width < 900) press('Show all 7 abilities');
     const all = said();
     for (const fact of [
       // who they are
@@ -168,8 +180,11 @@ describe('CharacterPage', () => {
       // everybody in their life
       'enemies',
       'allies',
-      'family',
-      'teammates',
+      'team 1',
+      'the family',
+      'martha wayne',
+      'mother',
+      'damian wayne',
       'joker',
       'superman',
       'justice league',
@@ -235,7 +250,8 @@ describe('CharacterPage', () => {
     show();
     press('Start a fight');
     press('Read the whole story');
-    press('Joker');
+    press('Meet Joker');
+    press('Pick a side');
     press('See how everyone’s connected');
     press('Justice League');
     press('See more');
@@ -246,6 +262,7 @@ describe('CharacterPage', () => {
       '/compare/69/pick?name=Batman',
       '/biography/69',
       '/character/370?name=Joker',
+      '/compare/69/370',
       '/social-web/69',
       '/team/31',
       '/title/tmdb:272',
@@ -255,6 +272,17 @@ describe('CharacterPage', () => {
     ]);
     press('A painting');
     expect(setLightboxIndex).toHaveBeenCalledWith(1);
+  });
+
+  it('goes to somebody in the family by way of the family', async () => {
+    show();
+    fireEvent(screen.getByLabelText('Martha Wayne, Mother'), 'click');
+    await waitFor(() => expect(mockWalk).toHaveBeenCalled());
+    const { first, onMeet } = mockWalk.mock.calls[0][0];
+    expect(first).toMatchObject({ id: 'f-1', name: 'Martha Wayne' });
+    expect(mockPush).not.toHaveBeenCalled();
+    act(() => onMeet({ id: 'f-1', name: 'Martha Wayne' }));
+    expect(paths()).toEqual(['/character/f-1?name=Martha%20Wayne']);
   });
 
   it('has the villains before anybody he has only fallen out with', () => {
@@ -267,10 +295,27 @@ describe('CharacterPage', () => {
     show();
     press('Allies  1');
     expect(said()).toContain('robin');
-    press('Teammates  1');
-    expect(said()).toContain('cyborg');
-    press('Family  1');
-    expect(screen.UNSAFE_getByType('FamilyCanvas' as never)).toBeTruthy();
+    expect(said()).toContain('batman and robin');
+    press('Team  1');
+    expect(said()).toContain('batman and cyborg');
+  });
+
+  it('says what there is between the two of them, for whoever somebody has written about', () => {
+    mockNotes.mockReturnValue({ '370': 'One of them is always laughing.' });
+    show();
+    expect(said()).toContain('batman or joker? ');
+    expect(said()).toContain('one of them is always laughing.');
+    press('Superman');
+    expect(said()).toContain('batman or superman?');
+    expect(said()).not.toContain('one of them is always laughing.');
+  });
+
+  it('shows you a power when you press it, and says what it is', () => {
+    show();
+    expect(said()).not.toContain('you will not see it coming.');
+    press('Stealth');
+    expect(said()).toContain('you will not see it coming.');
+    expect(screen.getByLabelText('Batman: Stealth. Show me again')).toBeTruthy();
   });
 
   it('can be put right, and reported', () => {
@@ -373,7 +418,8 @@ describe('CharacterPage', () => {
     show();
     expect(sheets()).toBe(3);
     screen.unmount();
-    show({ canFight: false, titles: [], portrayals: null });
+    const alone = { enemyNames: [], allyNames: [], teammateNames: [] };
+    show({ titles: [], portrayals: null, ...alone });
     expect(sheets()).toBe(1);
   });
 });

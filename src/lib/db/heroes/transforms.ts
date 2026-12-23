@@ -1,6 +1,6 @@
 import { supabase } from '../../supabase';
 import type { CharacterData, MovieAppearance, StatsSource } from '../../../types';
-import { rowToMember, type FamilyRow } from '../../family/rowToMember';
+import { FAMILY_ROW, rowToMember, type FamilyRow } from '../../family/rowToMember';
 import type { FamilyMember } from '../../family/types';
 import type { HeroRow } from './types';
 
@@ -96,11 +96,7 @@ export async function getHeroFamily(heroId: string): Promise<FamilyMember[]> {
   if (!heroId) return [];
   const { data, error } = await supabase
     .from('hero_relatives')
-    .select(
-      'id, name, alias, role, relation, tier, modifiers, status, position, ' +
-        'tree_parent_id, branch_side, ' +
-        'related:related_hero_id ( id, avatar_url, portrait_url, image_md_url, image_url, power, alignment )',
-    )
+    .select(FAMILY_ROW)
     .eq('hero_id', heroId)
     .order('tier', { ascending: false })
     .order('position', { ascending: true });

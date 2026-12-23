@@ -1,6 +1,6 @@
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../ui/Text';
-import { INK_TEXT } from '../../constants/colors';
+import { INK_TEXT, PAPER_TEXT } from '../../constants/colors';
 
 export interface TrailStop {
   id: string;
@@ -23,31 +23,35 @@ export function UniverseTrail({
   current,
   onJump,
   max = 3,
+  paper = false,
 }: {
   trail: TrailStop[];
   current: string;
   onJump: (index: number) => void;
   /** Older hops collapse into a count so a long crawl can't wrap the header. */
   max?: number;
+  /** On beige, and not on ink. */
+  paper?: boolean;
 }) {
   if (trail.length === 0) return null;
   const hidden = Math.max(0, trail.length - max);
   const shown = trail.slice(hidden);
+  const muted = paper && { color: PAPER_TEXT.muted };
 
   return (
     <View style={styles.row}>
-      {hidden > 0 ? <Text style={styles.faint}>+{hidden}</Text> : null}
+      {hidden > 0 ? <Text style={[styles.faint, muted]}>+{hidden}</Text> : null}
       {shown.map((stop, i) => (
         <View key={`${stop.id}-${i}`} style={styles.item}>
           <Pressable onPress={() => onJump(hidden + i)} hitSlop={6}>
-            <Text style={styles.crumb} numberOfLines={1}>
+            <Text style={[styles.crumb, muted]} numberOfLines={1}>
               {stop.name}
             </Text>
           </Pressable>
-          <Text style={styles.sep}>›</Text>
+          <Text style={[styles.sep, muted]}>›</Text>
         </View>
       ))}
-      <Text style={styles.current} numberOfLines={1}>
+      <Text style={[styles.current, paper && { color: PAPER_TEXT.primary }]} numberOfLines={1}>
         {current}
       </Text>
     </View>

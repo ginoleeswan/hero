@@ -36,7 +36,12 @@ export function CallButton({
       ]}
     >
       {icon ? (
-        <Ionicons name={icon} size={17} color={quiet && !paper ? COLORS.beige : COLORS.deepNavy} />
+        <Ionicons
+          aria-hidden
+          name={icon}
+          size={17}
+          color={quiet && !paper ? COLORS.beige : COLORS.deepNavy}
+        />
       ) : null}
       <Text style={[styles.text, quiet && !paper && styles.light]} numberOfLines={1}>
         {label}

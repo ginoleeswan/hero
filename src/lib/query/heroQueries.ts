@@ -14,6 +14,7 @@ import {
   getHeroBiography,
   heroRowToCharacterData,
   getHeroesByNames,
+  getPairNotes,
   getRelatedHeroes,
   getRelationship,
   getPowerPercentile,
@@ -327,6 +328,16 @@ export function useHeroesByNames(names: string[]) {
     enabled: sorted.length > 0,
     queryFn: () => getHeroesByNames(sorted),
     staleTime: 1000 * 60 * 30,
+  });
+}
+
+/** The sentence somebody wrote about each pair this person is one of. */
+export function usePairNotes(heroId: string | undefined) {
+  return useQuery({
+    queryKey: ['pairNotes', heroId ?? ''],
+    enabled: !!heroId,
+    queryFn: () => getPairNotes(heroId!),
+    staleTime: 1000 * 60 * 60,
   });
 }
 

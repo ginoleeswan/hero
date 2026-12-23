@@ -13,7 +13,15 @@ import {
   type RefObject,
 } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { drawnOf, framesOf, isGone, poseAt, transformOf, type Key } from '../../lib/landing/scroll';
+import {
+  drawnOf,
+  unrolled,
+  framesOf,
+  isGone,
+  poseAt,
+  transformOf,
+  type Key,
+} from '../../lib/landing/scroll';
 
 type Animated = Animation & { currentTime: number | null };
 interface Reel {
@@ -259,6 +267,32 @@ export function Draw({
     >
       {children}
     </g>
+  );
+}
+
+/** A drawing that is uncovered from the top down, at the speed the page goes by. */
+export function Unroll({
+  span: [from, to],
+  style,
+  children,
+}: {
+  span: [from: number, to: number];
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const reel = useContext(ReelContext);
+  if (!reel) throw new Error('Unroll is for something on a stage: put it in Pinned or Passing.');
+  const el = useRef<View>(null);
+  const { screens, held, play } = reel;
+  useEffect(() => {
+    const own = el.current as unknown as HTMLElement | null;
+    if (!own || held !== null) return;
+    return play(own, unrolled([from, to], screens) as unknown as Keyframe[]);
+  }, [from, to, screens, held, play]);
+  return (
+    <View ref={el} pointerEvents="none" style={style}>
+      {children}
+    </View>
   );
 }
 

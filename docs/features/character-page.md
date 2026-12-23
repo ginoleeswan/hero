@@ -130,21 +130,25 @@ sections in order, and what they say is worked out in `src/lib/character/`
 (`page.ts` for the words and numbers, `opening.ts` for where the first screen
 puts things), which is where to test it.
 
-| File                    | What it renders                                                                          |
-| ----------------------- | ---------------------------------------------------------------------------------------- |
-| `Opening.tsx`           | who they are: the painting with their name coming up over it, or them stood on a stage   |
-| `Actions.tsx`           | back, Start a fight (or Read their story), favourite, share                              |
-| `Story.tsx`             | the summary, the way to the biography, and on a wide screen the facts people ask next    |
-| `People.tsx`            | enemies, allies, family (`FamilyCanvas`), teammates, one at a time; the web; their teams |
-| `Rivals.tsx`            | "Batman or Bane?" on a stage, with whoever else it could be                              |
-| `Powers.tsx`            | `Stats` and `Abilities`                                                                  |
-| `OnScreen.tsx`          | the best known title right across, then films, series and games, and who played them     |
-| `Comics.tsx`            | `Beginning` (first comic, did you know), `OutNow`, `Gallery`                             |
-| `Facts.tsx`             | `Facts` (and editing them), `Elsewhere` (big moments, links)                             |
-| `ContributeFooter.tsx`  | "Something missing or wrong?"                                                            |
-| `CharacterSkeleton.tsx` | what is there while it loads, laid out by the same `openingOf` as the real thing         |
-| `EditAffordances.tsx`   | `WebSectionPencil`, `StatEditList`, and the shared edit-row styles                       |
-| `parts.tsx`             | the column, `Section`, `Rail`, `Choices` and `More`, which the others are made of        |
+| File                    | What it renders                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `Opening.tsx`           | who they are: the painting with their name coming up over it, or them stood on a stage           |
+| `Actions.tsx`           | back, Start a fight (or Read their story), favourite, share                                      |
+| `Story.tsx`             | the summary, the way to the biography, and on a wide screen the facts people ask next            |
+| `People.tsx`            | the plain rows of enemies, allies and teammates, for whoever cannot be stood on a stage; `Teams` |
+| `Circle.tsx`            | friends and enemies on one stage, with `Together` (the two of them) and `PairLight` (the light)  |
+| `Family.tsx`            | the family tree as the page goes by, as far as grandparents and grandchildren                    |
+| `FamilyTree.tsx`        | the tree itself: branches and leaves, faces, names, generations. The page and the walk share it  |
+| `FamilyWalk.tsx`        | all of it, over the page: step to anybody and see the family from where they stand               |
+| `Powers.tsx`            | `Stats`                                                                                          |
+| `Abilities.tsx`         | what they can do, with `PowerStage` acting out whichever one is picked (`acts.ts`)               |
+| `OnScreen.tsx`          | the best known title right across, then films, series and games, and who played them             |
+| `Comics.tsx`            | `Beginning` (first comic, did you know), `OutNow`, `Gallery`                                     |
+| `Facts.tsx`             | `Facts` (and editing them), `Elsewhere` (big moments, links)                                     |
+| `ContributeFooter.tsx`  | "Something missing or wrong?"                                                                    |
+| `CharacterSkeleton.tsx` | what is there while it loads, laid out by the same `openingOf` as the real thing                 |
+| `EditAffordances.tsx`   | `WebSectionPencil`, `StatEditList`, and the shared edit-row styles                               |
+| `parts.tsx`             | the column, `Section`, `Rail`, `Choices` and `More`, which the others are made of                |
 
 **The dark is for the big moments and the beige is for reading and browsing.**
 The opening, the fight and what they have been in are on ink; everything else is
@@ -516,21 +520,24 @@ Web's `scroll-margin-top` on `h2` must clear `TOPBAR_HEIGHT` — it was 32px
 against a 64px fixed bar, so every desktop contents jump landed the heading
 half-buried under the nav.
 
-**`/social-web/[id]`** (`app/social-web/[id].tsx` + `.web.tsx`) — both
-platforms now render the SAME three.js constellation, `UniverseScene.dom.tsx`
-(a `'use dom'` component: an iframe on web, a WebView on native; the web screen
-lazy-loads it through `src/components/three/scenes` — see "Web bundle
-splitting" in `platform-and-motion.md`), fed by the
-`get_hero_neighborhood` RPC (`src/lib/db/heroes/neighborhood.ts`) with
-`SocialWebFocusCard` / `SocialWebSearch` / `UniverseTrail` /
-`ShareUniverseButton` as chrome. The old native-only flat canvas
-(`SocialWebCanvas` + `forceLayout`) is retired from this screen;
-`SocialWebGraph` still powers the character-page portal previews. The character page's doorway in is a constellation preview
-below the relationship shelves — `SocialWebPreview`
-(`src/components/web/character/`, web: CSS-gradient portal) and its native
-sibling `SocialWebPortal` (`src/components/character/`, LinearGradient portal);
-both render the shared `SocialWebGraph` at `nodeScale 0.8` and tap through to
-the explorer. Edge copy comes from hand-written blurbs in
+**`/social-web/[id]`** is two different things. On the web it is
+`src/components/web/social/`: `WebPage` (the screen), `WebStage` (everybody
+going round whoever it is about, on a canvas and plain elements, no three.js)
+and `Between` (what there is between two of them). `useSocialWeb` has whose web
+it is and the way back, and where everybody goes is `src/lib/character/web.ts`.
+On native it is still the three.js constellation, `UniverseScene.dom.tsx`, a
+`'use dom'` component in a WebView, with `SocialWebFocusCard` /
+`SocialWebSearch` / `UniverseTrail` / `ShareUniverseButton` round it. Both are
+fed by the `get_hero_neighborhood` RPC
+(`src/lib/db/heroes/neighborhood.ts`). The way in from a web character page is
+the link under friends and enemies; native has `SocialWebPortal`
+(`src/components/character/`).
+
+**Which face somebody has is the same in the web and in the family tree:**
+their front-on icon (`avatar_url`), then their head cut out of their painting
+(`headOf` in `src/lib/family/heads.ts`), and after that whatever there is.
+A new icon takes over by itself the moment `avatar_url` is set. No discs behind
+them and no rings round them. Edge copy comes from hand-written blurbs in
 `hero_relationship_blurbs` where one exists, else the
 `describeRelationship()` template (`src/lib/graph/relationshipReason.ts`) —
 shared rosters, then mutual-count, then honest silence. Roughly 500 famous

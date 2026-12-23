@@ -1,19 +1,16 @@
-// How they measure up, and what they can do. Seven in ten characters have no numbers, and for
-// them there is only the second half of this: nought for everything is not true of anybody.
-import { useRef, useState } from 'react';
+// How they measure up. Seven in ten characters have no numbers, and for them there is none of
+// this: nought for everything is not true of anybody.
+import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { COLORS, PAPER_TEXT } from '../../../constants/colors';
-import { groupPowers } from '../../../constants/powerIcons';
 import { useInViewOnce } from '../../../hooks/useInViewOnce';
 import { bestOf, type Stat } from '../../../lib/character/page';
-import { POWERS_FIELD } from '../../../lib/db/contributions';
 import { testIcon } from '../../clash/clashArt';
-import { pickSignaturePowers } from '../../character/SignaturePowers';
 import { Text } from '../../ui/Text';
 import { SkeletonBlock } from '../Skeleton';
 import { StatEditList } from './EditAffordances';
-import { More, Section, type Column } from './parts';
+import { Section, type Column } from './parts';
 import type { CharacterPageModel } from './types';
 
 const ICON = 34;
@@ -150,65 +147,6 @@ export function Stats({
   );
 }
 
-/** On a phone, before all of them. Superman has thirty-four. */
-const FIRST_GROUPS = 2;
-
-export function Abilities({
-  c,
-  first,
-  details,
-  narrative,
-  setEditTarget,
-}: { c: Column; first?: boolean } & Pick<
-  CharacterPageModel,
-  'details' | 'narrative' | 'setEditTarget'
->) {
-  const [all, setAll] = useState(false);
-  const powers = details.powers ?? [];
-  if (powers.length === 0) return null;
-  const known = pickSignaturePowers(powers, narrative?.powerExplainers ?? []);
-  const groups = groupPowers(powers);
-  const shown = all || c.wide ? groups : groups.slice(0, FIRST_GROUPS);
-
-  return (
-    <Section
-      title="What they can do"
-      c={c}
-      first={first}
-      onEdit={() => setEditTarget({ field: POWERS_FIELD, current: powers.join('\n') })}
-      editLabel="Edit abilities"
-    >
-      <View style={{ paddingHorizontal: c.edge }}>
-        {known.length > 0 ? (
-          <View style={[styles.known, c.wide && styles.knownWide]}>
-            {known.map((p) => (
-              <View key={p.name} style={c.wide ? styles.half : null}>
-                <Text style={styles.power}>{p.name}</Text>
-                <Text style={styles.blurb}>{p.blurb}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        <View style={[styles.groups, known.length > 0 && styles.after]}>
-          {shown.map((g) => (
-            <View key={g.category} style={[styles.group, c.wide && styles.groupWide]}>
-              <Text style={[styles.groupName, c.wide && styles.groupNameWide]}>{g.label}</Text>
-              <Text style={styles.names}>{g.items.map((p) => p.name).join(', ')}</Text>
-            </View>
-          ))}
-        </View>
-        {shown.length < groups.length ? (
-          <More
-            role="button"
-            label={`Show all ${powers.length} abilities`}
-            onPress={() => setAll(true)}
-          />
-        ) : null}
-      </View>
-    </Section>
-  );
-}
-
 const styles = StyleSheet.create({
   both: { gap: 24 },
   bothWide: { flexDirection: 'row', alignItems: 'center', gap: 80 },
@@ -272,43 +210,4 @@ const styles = StyleSheet.create({
   },
   key: { flexDirection: 'row', alignItems: 'center', gap: 9, marginLeft: ICON + 12 },
   keyTick: { width: 2, height: 16, backgroundColor: 'rgba(41,60,67,0.5)' },
-  known: { gap: 18 },
-  knownWide: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 64, rowGap: 26 },
-  half: { width: '45%', flexGrow: 1 },
-  power: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 18,
-    lineHeight: 24,
-    color: PAPER_TEXT.primary,
-  },
-  blurb: {
-    marginTop: 3,
-    fontFamily: 'FlameSans-Regular',
-    fontSize: 15,
-    lineHeight: 24,
-    color: PAPER_TEXT.primary,
-  },
-  groups: { gap: 14 },
-  after: {
-    marginTop: 28,
-    paddingTop: 24,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(41,60,67,0.12)',
-  },
-  group: { gap: 2 },
-  groupWide: { flexDirection: 'row', gap: 24 },
-  groupName: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14.5,
-    lineHeight: 22,
-    color: PAPER_TEXT.muted,
-  },
-  groupNameWide: { width: 156, flexShrink: 0, lineHeight: 25 },
-  names: {
-    flex: 1,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 15,
-    lineHeight: 24,
-    color: PAPER_TEXT.primary,
-  },
 });

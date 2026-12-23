@@ -106,6 +106,19 @@ export function drawnOf([from, to]: [number, number], screens: number) {
   ];
 }
 
+/** All of it covered, and then none of it. Out past the sides, where there may be a glow. */
+export function unrolled([from, to]: [number, number], screens: number) {
+  // It can start above the top of it, and is all of it there when it is open.
+  const shut = 'inset(-60px -60px calc(100% + 60px) -60px)';
+  const open = 'inset(-60px -60px -60px -60px)';
+  return [
+    { offset: 0, clipPath: shut },
+    { offset: clamp(from / screens), clipPath: shut },
+    { offset: clamp(to / screens), clipPath: open },
+    { offset: 1, clipPath: open },
+  ];
+}
+
 /** Comes in, stays, and goes: from a little below and on up, unless it is told otherwise. */
 export function passing(
   from: number,

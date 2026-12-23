@@ -63,12 +63,23 @@ export function Section({
   );
 }
 
-export function Rail({ c, gap = 14, children }: { c: Column; gap?: number; children: ReactNode }) {
+export function Rail({
+  c,
+  gap = 14,
+  centred = false,
+  children,
+}: {
+  c: Column;
+  gap?: number;
+  /** Under something that is, and only for as long as all of them fit. */
+  centred?: boolean;
+  children: ReactNode;
+}) {
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: c.edge, gap }}
+      contentContainerStyle={[{ paddingHorizontal: c.edge, gap }, centred && styles.middle]}
     >
       {children}
     </ScrollView>
@@ -83,6 +94,7 @@ export function Choices<K extends string>({
   c,
   dark = false,
   snug = false,
+  centred = false,
 }: {
   options: { key: K; label: string; count?: number }[];
   picked: K;
@@ -91,6 +103,8 @@ export function Choices<K extends string>({
   dark?: boolean;
   /** What is under it brings its own room. */
   snug?: boolean;
+  /** Over something that is the same on both sides. */
+  centred?: boolean;
 }) {
   if (options.length < 2) return null;
   return (
@@ -99,7 +113,11 @@ export function Choices<K extends string>({
       showsHorizontalScrollIndicator={false}
       role="tablist"
       style={[styles.choices, snug && styles.snug]}
-      contentContainerStyle={[styles.choicesIn, { paddingHorizontal: c.edge }]}
+      contentContainerStyle={[
+        styles.choicesIn,
+        { paddingHorizontal: c.edge },
+        centred && styles.centred,
+      ]}
     >
       {options.map((o) => {
         const on = o.key === picked;
@@ -159,6 +177,7 @@ export function More({
 }
 
 const styles = StyleSheet.create({
+  middle: { minWidth: '100%', justifyContent: 'center' },
   section: { marginTop: 48 },
   sectionWide: { marginTop: 76 },
   first: { marginTop: 0 },
@@ -176,6 +195,7 @@ const styles = StyleSheet.create({
   choices: { flexGrow: 0, marginBottom: 18 },
   snug: { marginBottom: 0 },
   choicesIn: { gap: 8 },
+  centred: { marginHorizontal: 'auto' } as object,
   choice: {
     height: 44,
     paddingHorizontal: 18,
