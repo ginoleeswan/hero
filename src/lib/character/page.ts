@@ -52,7 +52,7 @@ export interface Fact {
 }
 
 /** What people ask about them next, after who they are. */
-export const ASKED = ['Born in', 'Works as', 'Based in', 'Created by', 'Also known as'];
+export const ASKED = ['Born in', 'Works as', 'Based in', 'Created by'];
 
 /** More of a list of names than this is only a list of names. */
 const SHORT = 110;
@@ -66,10 +66,13 @@ const LONG = 34;
 export function factsOf(stats: HeroStats, details: HeroDetails): Fact[] {
   const { biography: bio, appearance: app, work } = stats;
   const both = (list: string[] | undefined) => (list ?? []).filter(isPresentableFact).join(' / ');
+  const origin = originLabel(details.origin) ?? details.origin;
+  const said = (s?: string | null) => (s ?? '').trim().toLowerCase();
   const rows: [string, string | null | undefined][] = [
     ['Real name', bio['full-name']],
     ['Side', alignmentLabel(bio.alignment)],
-    ['Origin', originLabel(details.origin) ?? details.origin],
+    // It is a list with an "Other" on it, which is no answer, and for some it is what they are.
+    ['Origin', origin === 'Other' || said(app.race).includes(said(origin)) ? null : origin],
     ['Race', app.race],
     ['Gender', app.gender],
     ['Height', both(app.height)],
@@ -88,6 +91,40 @@ export function factsOf(stats: HeroStats, details: HeroDetails): Fact[] {
     const value = cleanFact(raw);
     return value ? [{ label, value, long: value.length > LONG }] : [];
   });
+}
+
+/** What they look like, which goes on a picture of them if there is one. */
+const LOOKS = ['Weight', 'Eyes', 'Hair'];
+/** And what they are, each of which is a word. */
+const TRAITS = ['Side', 'Origin', 'Race', 'Gender', 'Height', ...LOOKS];
+/** More than this does not fit next to two others. */
+const WORD = 16;
+/** And more than this is not something to put next to anything else. */
+const PHRASE = 24;
+
+export interface SortedFacts {
+  /** Along the bottom of the picture. */
+  looks: Fact[];
+  /** One next to another. */
+  traits: Fact[];
+  /** A line to each. */
+  lines: Fact[];
+  names: string[];
+}
+
+/** Every fact there is, each of them in the one place it is easiest to find. */
+export function sortFacts(facts: Fact[], pictured: boolean): SortedFacts {
+  const fits = (f: Fact) => f.value.length <= WORD;
+  const looks = pictured ? facts.filter((f) => LOOKS.includes(f.label) && fits(f)) : [];
+  const names = facts.find((f) => f.label === 'Also known as');
+  const left = facts.filter((f) => f !== names && !looks.includes(f) && !(pictured && f.label === 'Height')); // prettier-ignore
+  const short = (f: Fact) => TRAITS.includes(f.label) && f.value.length <= PHRASE;
+  return {
+    looks,
+    traits: left.filter(short),
+    lines: left.filter((f) => !short(f)),
+    names: names?.value.split(', ') ?? [],
+  };
 }
 
 export interface Shelf {

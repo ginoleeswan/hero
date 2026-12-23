@@ -1,24 +1,25 @@
 // Everything there is to look up about them, and the way to put any of it right: them against
-// the wall with how tall they are, what people ask next, and every name they have gone by.
+// the wall with how tall they are and what they look like, a line for each of the rest, and
+// then every name they have gone by.
 import { Fragment, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, PAPER_TEXT } from '../../../constants/colors';
 import { inchesOf, swatchOf } from '../../../lib/character/measure';
-import { ASKED, factsOf, shorten } from '../../../lib/character/page';
+import { calledOf } from '../../../lib/character/names';
+import { factsOf, shorten, sortFacts } from '../../../lib/character/page';
 import { isBlankValue } from '../../../lib/contribute/missingFields';
 import { DOSSIER_GROUPS } from '../../../lib/db/contributions';
 import { stands } from '../../../lib/debate/stands';
 import { Text } from '../../ui/Text';
 import { editStyles } from './EditAffordances';
 import { HeightChart } from './HeightChart';
+import { Names } from './Names';
 import { More, Section, type Column } from './parts';
 import type { CharacterPageModel } from './types';
 
-/** On a phone, before all of them. */
-const FIRST = 6;
-/** And of what they are called. */
-const NAMES = 8;
+/** Between the picture and what is next to it. */
+const BESIDE = 64;
 
 function EditFacts({
   editValues,
@@ -70,28 +71,6 @@ function EditFacts({
   );
 }
 
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** Every name they have gone by, and big, because it is what everybody else calls them. */
-function Names({ value, all }: { value: string; all: boolean }) {
-  const names = value.split(', ');
-  const shown = all ? names : names.slice(0, NAMES);
-  return (
-    <View style={styles.names}>
-      <Text style={styles.label}>Also known as</Text>
-      <Text style={styles.called}>
-        {shown.map((name, i) => (
-          <Fragment key={name}>
-            {/* A line never starts with what goes between two of them. */}
-            <Text>{capital(name).replace(/ /g, '\u00a0')}</Text>
-            {i < shown.length - 1 ? <Text style={styles.dot}>{'\u00a0· '}</Text> : null}
-          </Fragment>
-        ))}
-      </Text>
-    </View>
-  );
-}
-
 export function Facts({
   c,
   first,
@@ -118,16 +97,10 @@ export function Facts({
   const tall = facts.find((f) => f.label === 'Height');
   // Against the wall, for whoever can be stood there.
   const measuring = !beside && !!tall && inches !== null && stands(id);
-  const names = facts.find((f) => f.label === 'Also known as');
-  const listed = facts.filter((f) => f !== names && !(measuring && f === tall));
-  // Before all of them, the ones people ask about. It has already said which side they are on.
-  const asked = [...listed.filter((f) => ASKED.includes(f.label)), ...listed.filter((f) => !ASKED.includes(f.label))]; // prettier-ignore
-  // Asking somebody to press a button for one more line is not worth the button.
-  const whole = all || c.wide || listed.length < FIRST + 3;
-  const shown = whole ? listed : asked.slice(0, FIRST);
-  // Whatever is too long for half of the way across goes after the ones that are not.
-  const cells = [...shown.filter((f) => !f.long), ...shown.filter((f) => f.long)];
-  const more = names && names.value.split(', ').length > NAMES;
+  const { looks, traits, lines, names } = sortFacts(facts, measuring);
+  // The page has already called them these.
+  const called = calledOf(names, [stats.name, stats.biography['full-name']]);
+  const cut = !all && lines.some((f) => shorten(f.value) !== f.value);
   const w = c.wide ? Math.min(400, c.column * 0.36) : c.column;
 
   return (
@@ -149,47 +122,58 @@ export function Facts({
             onPress={() => setFactsEditing(true)}
           />
         ) : (
-          <View style={[styles.both, c.wide && styles.bothWide]}>
-            {measuring ? (
-              <HeightChart
-                id={id}
-                inches={inches}
-                said={tall.value}
-                w={w}
-                h={Math.round(c.wide ? 520 : Math.min(360, w * 0.98))}
-              />
-            ) : null}
-            <View style={styles.rest}>
-              <View style={styles.grid}>
-                {cells.map((f) => {
-                  const hue = f.label === 'Eyes' || f.label === 'Hair' ? swatchOf(f.value) : null;
-                  return (
-                    <View
-                      key={f.label}
-                      style={[
-                        styles.cell,
-                        c.wide && !beside && !measuring && styles.quarter,
-                        f.long && styles.long,
-                      ]}
-                    >
-                      <Text style={styles.label}>{f.label}</Text>
-                      <View style={styles.said}>
-                        {hue ? <View style={[styles.swatch, { backgroundColor: hue }]} /> : null}
-                        <Text style={styles.value}>{whole ? f.value : shorten(f.value)}</Text>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-              {names ? <Names value={names.value} all={all} /> : null}
-              {!whole || (more && !all) ? (
-                <More
-                  role="button"
-                  label={whole ? 'Show all their names' : `Show all ${facts.length} facts`}
-                  onPress={() => setAll(true)}
+          <View style={[styles.all, c.wide && styles.allWide]}>
+            <View style={[styles.both, c.wide && styles.bothWide]}>
+              {measuring ? (
+                <HeightChart
+                  id={id}
+                  inches={inches}
+                  said={tall.value}
+                  looks={looks}
+                  w={w}
+                  h={Math.round(c.wide ? 500 : Math.min(420, w * 1.12))}
                 />
               ) : null}
+              <View style={styles.rest}>
+                {traits.length > 0 ? (
+                  <View style={[styles.traits, c.wide && styles.traitsWide]}>
+                    {traits.map((f) => {
+                      const hue =
+                        f.label === 'Eyes' || f.label === 'Hair' ? swatchOf(f.value) : null;
+                      return (
+                        <View key={f.label}>
+                          <Text style={styles.label}>{f.label}</Text>
+                          <View style={styles.said}>
+                            {hue ? (
+                              <View style={[styles.swatch, { backgroundColor: hue }]} />
+                            ) : null}
+                            <Text style={styles.value}>{f.value}</Text>
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : null}
+                {lines.length > 0 ? (
+                  <View>
+                    {lines.map((f) => (
+                      <View key={f.label} style={[styles.line, c.wide && styles.lineWide]}>
+                        <Text style={[styles.label, styles.what, c.wide && styles.whatWide]}>
+                          {f.label}
+                        </Text>
+                        <Text style={styles.value}>{all ? f.value : shorten(f.value)}</Text>
+                      </View>
+                    ))}
+                    {cut ? (
+                      <More role="button" label="Show all of it" onPress={() => setAll(true)} />
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
             </View>
+            {called.length > 0 ? (
+              <Names names={called} width={c.column} wide={c.column > 700} />
+            ) : null}
           </View>
         )}
       </View>
@@ -199,13 +183,23 @@ export function Facts({
 
 const styles = StyleSheet.create({
   editing: { maxWidth: 640 },
+  all: { gap: 30 },
+  allWide: { gap: 44 },
   both: { gap: 28 },
-  bothWide: { flexDirection: 'row', gap: 64 },
-  rest: { flex: 1, minWidth: 0, gap: 26 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 18, marginRight: -20 },
-  cell: { width: '50%', paddingRight: 20, gap: 1 },
-  quarter: { width: '25%' },
-  long: { width: '100%' },
+  bothWide: { flexDirection: 'row', gap: BESIDE },
+  rest: { flex: 1, minWidth: 0, gap: 28 },
+  traits: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 26, rowGap: 14 },
+  traitsWide: { columnGap: 44 },
+  line: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 11,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(41,60,67,0.16)',
+  },
+  lineWide: { paddingVertical: 14 },
+  what: { width: 88, flexShrink: 0, lineHeight: 25 },
+  whatWide: { width: 132 },
   label: { fontFamily: 'Nunito_700Bold', fontSize: 14.5, lineHeight: 20, color: PAPER_TEXT.muted },
   said: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   swatch: {
@@ -221,7 +215,4 @@ const styles = StyleSheet.create({
     lineHeight: 25,
     color: PAPER_TEXT.primary,
   },
-  names: { gap: 4 },
-  called: { fontFamily: 'Flame-Regular', fontSize: 23, lineHeight: 34, color: PAPER_TEXT.primary },
-  dot: { color: COLORS.orange, marginHorizontal: 3 },
 });

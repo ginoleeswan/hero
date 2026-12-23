@@ -6,7 +6,8 @@
 // ComicVine read-through enrichment and the optimistic favourite toggle stay in
 // the hook — they're side-effecting, not plain reads.
 import { useQuery } from '@tanstack/react-query';
-import { getHeroFamily } from '../db/heroes';
+import { contentsOf } from '../character/chapters';
+import { getBiographyChapters, getHeroFamily } from '../db/heroes';
 import { getHeroTitles } from '../db/titles';
 import { getHeroPortrayals, getHeroLinks } from '../db/people';
 import { getIssuesForHero } from '../db/comics';
@@ -42,6 +43,16 @@ export function useHeroNarrative(id: string | undefined) {
     queryKey: id ? queryKeys.heroNarrative(id) : ['heroes', 'narrative', 'disabled'],
     enabled: !!id,
     queryFn: () => getHeroNarrative(id!),
+    staleTime: LONG,
+  });
+}
+
+/** What is in somebody's whole story, for whoever has one. */
+export function useBiographyContents(id: string, hasBiography: boolean) {
+  return useQuery({
+    queryKey: queryKeys.heroChapters(id),
+    enabled: hasBiography,
+    queryFn: async () => contentsOf(await getBiographyChapters(id)),
     staleTime: LONG,
   });
 }

@@ -18,6 +18,7 @@ export const queryKeys = {
   /** Long-form biography HTML — its own key so the heavy payload is fetched
    *  once, by /biography/[id], and never as part of the hero row. */
   heroBiography: (id: string) => ['heroes', 'biography', id] as const,
+  heroChapters: (id: string) => ['heroes', 'chapters', id] as const,
   powerPercentile: (total: number) => ['heroes', 'percentile', total] as const,
   heroesByNames: (names: string) => ['heroes', 'byNames', names] as const,
   search: (query: string, publisher: string, alignment: string) =>

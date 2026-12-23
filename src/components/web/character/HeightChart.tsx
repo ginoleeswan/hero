@@ -1,11 +1,12 @@
 // Up against the wall, with how tall they are marked on it. The bar comes down as they come by,
-// until it is on the top of their head.
+// until it is on the top of their head. What else there is to say about how they look is under it.
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useReducedMotion } from 'react-native-reanimated';
 import { COLORS, INK_TEXT } from '../../../constants/colors';
-import { measured } from '../../../lib/character/measure';
+import { measured, swatchOf } from '../../../lib/character/measure';
+import type { Fact } from '../../../lib/character/page';
 import { lightOf } from '../../../lib/debate/light';
 import { groundOf } from '../../../lib/profile/star';
 import { faceUri } from '../../film/faceUri';
@@ -15,10 +16,14 @@ import { ink, lamp } from '../../landing/light';
 import { Move, Passing } from '../../landing/Scrub';
 import { Text } from '../../ui/Text';
 
+/** What it takes to say it in. */
+const FOOT = 66;
+
 export function HeightChart({
   id,
   inches,
   said,
+  looks,
   w,
   h,
 }: {
@@ -26,6 +31,7 @@ export function HeightChart({
   inches: number;
   /** As it is written down everywhere else. */
   said: string;
+  looks: Fact[];
   w: number;
   h: number;
 }) {
@@ -33,11 +39,10 @@ export function HeightChart({
   const at = useMemo(() => measured(id, inches, { w, h }), [id, inches, w, h]);
   if (!at) return null;
   const { spot, eyes, top, marks } = at;
+  const foot = looks.length > 0 ? FOOT : 0;
   return (
     <Passing still={still}>
       <View
-        role="img"
-        aria-label={`Height: ${said}`}
         style={[
           styles.wall,
           { width: w, height: h, backgroundImage: lamp('56% 46%', `${w * 0.92}px ${h * 0.86}px`, lightOf(groundOf(id))) } as object, // prettier-ignore
@@ -47,7 +52,7 @@ export function HeightChart({
           <View key={y} style={[styles.mark, { top: y - 0.5 }, !label && styles.between]} />
         ))}
         {marks.map(({ y, label }) =>
-          label && y > 16 && Math.abs(y - top) > 13 ? (
+          label && y > 16 && y < h - foot - 6 && Math.abs(y - top) > 13 ? (
             <Text key={y} style={[styles.label, { top: y - 9 }]}>
               {label}
             </Text>
@@ -64,7 +69,23 @@ export function HeightChart({
           contentFit="fill"
           accessible={false}
         />
-        <View style={styles.shade} />
+        <View style={[styles.shade, foot > 0 && styles.deep]} />
+        {foot > 0 ? (
+          <View style={styles.looks}>
+            {looks.map(({ label, value }) => {
+              const hue = label === 'Weight' ? null : swatchOf(value);
+              return (
+                <View key={label}>
+                  <Text style={styles.look}>{label}</Text>
+                  <View style={styles.seen}>
+                    {hue ? <View style={[styles.swatch, { backgroundColor: hue }]} /> : null}
+                    <Text style={styles.value}>{value}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
         <Move
           pointerEvents="none"
           style={[styles.bar, { top: top - 1.5 }]}
@@ -75,7 +96,9 @@ export function HeightChart({
         >
           <View style={styles.line} />
           <View style={styles.tag}>
-            <Text style={styles.said}>{said}</Text>
+            <Text accessibilityLabel={`Height: ${said}`} style={styles.said}>
+              {said}
+            </Text>
           </View>
         </Move>
       </View>
@@ -117,6 +140,22 @@ const styles = StyleSheet.create({
     height: '34%',
     backgroundImage: `linear-gradient(to bottom, ${ink(0)}, ${ink(0.6)})`,
   } as object,
+  deep: {
+    height: '46%',
+    backgroundImage: `linear-gradient(to bottom, ${ink(0)}, ${ink(0.82)} 66%, ${ink(0.9)})`,
+  } as object,
+  looks: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    bottom: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  look: { fontFamily: 'Nunito_700Bold', fontSize: 13, lineHeight: 19, color: INK_TEXT.muted },
+  seen: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  swatch: { width: 13, height: 13, borderRadius: 999, boxShadow: 'inset 0 0 0 1px rgba(245,235,220,0.5)' }, // prettier-ignore
+  value: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, lineHeight: 21, color: COLORS.beige },
   bar: { position: 'absolute', left: 0, right: 0, height: 3 },
   line: { height: 3, backgroundColor: COLORS.orange },
   tag: {

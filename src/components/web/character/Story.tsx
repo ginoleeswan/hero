@@ -1,14 +1,26 @@
-// Who they are, big enough to read, and the few things about them that people ask next.
+// Who they are, in one big line, and then the whole of their story on a shelf.
 import { StyleSheet, View } from 'react-native';
 import { PAPER_TEXT } from '../../../constants/colors';
 import { ASKED, factsOf, shorten } from '../../../lib/character/page';
+import { SHELF, slugOf, takes } from '../../../lib/character/chapters';
 import { SUMMARY_FIELD } from '../../../lib/db/contributions';
+import { useBiographyContents } from '../../../lib/query/heroDetailQueries';
 import { splitLeadSentence } from '../../character/PullQuoteBio';
 import { CallButton } from '../../landing/CallButton';
 import { Text } from '../../ui/Text';
 import { SkeletonBlock } from '../Skeleton';
 import { More, Section, type Column } from './parts';
+import { Shelf } from './Shelf';
 import type { CharacterPageModel } from './types';
+
+/** The first line is as big as it can be and still be read in one go. */
+const sizeOf = (said: string, wide: boolean): [size: number, line: number] => {
+  const long = said.length;
+  if (wide) return long < 110 ? [40, 50] : long < 190 ? [33, 43] : [27, 38];
+  return long < 80 ? [29, 37] : long < 170 ? [25, 33] : [22, 30];
+};
+
+const LOUD = 220;
 
 export function Story({
   c,
@@ -36,6 +48,12 @@ export function Story({
   const { lead, rest } = splitLeadSentence(summary ?? '');
   const facts = factsOf(stats, details).filter((f) => ASKED.includes(f.label));
   const edit = () => setEditTarget({ field: SUMMARY_FIELD, current: summary ?? null });
+  const contents = useBiographyContents(id, hasBiography).data;
+  const shelved = (contents?.chapters.length ?? 0) >= SHELF;
+  const long = contents ? takes(contents.minutes) : null;
+  const [fontSize, lineHeight] = sizeOf(lead, c.wide);
+  // All of it in one sentence is something to read, not something to say.
+  const loud = lead.length <= LOUD;
 
   return (
     <Section
@@ -55,7 +73,9 @@ export function Story({
             </View>
           ) : summary ? (
             <>
-              <Text style={[styles.lead, c.wide && styles.leadWide]}>{lead}</Text>
+              <Text style={[styles.lead, { fontSize, lineHeight }, !loud && styles.even]}>
+                {lead}
+              </Text>
               {rest ? <Text style={[styles.rest, c.wide && styles.restWide]}>{rest}</Text> : null}
             </>
           ) : (
@@ -72,16 +92,6 @@ export function Story({
               />
             </View>
           )}
-          {hasBiography ? (
-            <View style={styles.read}>
-              <CallButton
-                label="Read the whole story"
-                quiet
-                paper
-                onPress={() => router.push(`/biography/${id}`)}
-              />
-            </View>
-          ) : null}
         </View>
         {c.wide && facts.length > 0 ? (
           <View style={styles.facts}>
@@ -94,6 +104,26 @@ export function Story({
           </View>
         ) : null}
       </View>
+      {hasBiography ? (
+        <View style={c.wide ? styles.wholeWide : styles.whole}>
+          {shelved && contents ? (
+            <Shelf
+              c={c}
+              id={id}
+              chapters={contents.chapters}
+              onOpen={({ title }) => router.push(`/biography/${id}?chapter=${slugOf(title)}`)}
+            />
+          ) : null}
+          <View style={[styles.read, shelved && styles.under, { paddingHorizontal: c.edge }]}>
+            <CallButton
+              label="Read the whole story"
+              solid
+              onPress={() => router.push(`/biography/${id}`)}
+            />
+            {long ? <Text style={styles.long}>{long}</Text> : null}
+          </View>
+        </View>
+      ) : null}
     </Section>
   );
 }
@@ -103,22 +133,22 @@ const styles = StyleSheet.create({
   bothWide: { flexDirection: 'row', justifyContent: 'space-between', gap: 72 },
   words: { flex: 1, maxWidth: 700 },
   waiting: { gap: 12, minHeight: 110 },
-  lead: {
-    fontFamily: 'FlameSans-Regular',
-    fontSize: 18,
-    lineHeight: 28,
-    color: PAPER_TEXT.primary,
-  },
-  leadWide: { fontSize: 23, lineHeight: 34 },
+  // Never one word on a line of its own.
+  lead: { fontFamily: 'Flame-Regular', color: PAPER_TEXT.primary, textWrap: 'pretty' } as object,
+  even: { fontFamily: 'FlameSans-Regular' },
   rest: {
-    marginTop: 10,
+    marginTop: 14,
     fontFamily: 'FlameSans-Regular',
     fontSize: 15,
-    lineHeight: 24,
+    lineHeight: 25,
     color: PAPER_TEXT.primary,
   },
   restWide: { marginTop: 16, fontSize: 18, lineHeight: 29 },
-  read: { flexDirection: 'row', marginTop: 20 },
+  whole: { marginTop: 30 },
+  wholeWide: { marginTop: 48 },
+  read: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  under: { marginTop: 22 },
+  long: { fontFamily: 'Nunito_700Bold', fontSize: 14.5, lineHeight: 22, color: PAPER_TEXT.muted, whiteSpace: 'nowrap' } as object, // prettier-ignore
   facts: { width: 320, gap: 16 },
   fact: { gap: 2 },
   label: { fontFamily: 'Nunito_700Bold', fontSize: 14.5, lineHeight: 22, color: PAPER_TEXT.muted },

@@ -185,8 +185,11 @@ container; the document behind it stays dark.
 | Nav                 | `src/components/web/TopBar.tsx`     | floating nav, locks to the declared `top` colour                                                                                                                                                             |
 | Page bottom         | `src/components/web/PageEndCap.tsx` | closes light pages back into the ink canvas                                                                                                                                                                  |
 
-Wired in `app/_layout.web.tsx`, which also owns **scroll reset per route**
-(`window.scrollTo` on `usePathname` change).
+Wired in `app/_layout.web.tsx`, which also owns **where each page opens**
+(`src/hooks/useKeepPlace.ts`): a new one at the top, and one somebody goes back to
+where they left it. Every page scrolls the one document, so nothing does either of
+these by itself. A page that wants to open anywhere else has to ask a frame later,
+as `/biography/[id]?chapter=` does.
 
 Two traps:
 
@@ -742,6 +745,14 @@ Each site names the arithmetic (`32 + 6*2 = 44`) so the slop is obviously tied
 to the size rather than an arbitrary number.
 
 Both are checkable mechanically, and **`yarn check:ui` now does** — see below.
+
+## Links and the keyboard (web)
+
+`role="link"` on a `Pressable` makes a `<div>`. React Native Web leaves Enter to
+the browser for anything with that role, and the browser does nothing with it, so
+links could be reached with Tab and not opened. `openOnEnter`
+(`src/lib/linkKeys.ts`, installed in `app/_layout.web.tsx`) presses them. Buttons
+never had this problem.
 
 ## Failure and offline states
 

@@ -6,6 +6,7 @@ import { SURFACE } from '../../../src/constants/colors';
 import { CharacterPage } from '../../../src/components/web/character/CharacterPage';
 import { PAPER_SHEET_RADIUS } from '../../../src/components/ui/PaperSheet';
 import type { CharacterPageModel } from '../../../src/components/web/character/types';
+import { contentsOf } from '../../../src/lib/character/chapters';
 import { statsOf } from '../../../src/lib/character/page';
 
 const mockPush = jest.fn();
@@ -33,6 +34,11 @@ jest.mock('../../../src/components/family/HouseLinks', () => ({ HouseFooterLink:
 const mockNotes = jest.fn();
 jest.mock('../../../src/lib/query/heroQueries', () => ({
   usePairNotes: () => ({ data: mockNotes() }),
+}));
+
+const mockChapters = jest.fn();
+jest.mock('../../../src/lib/query/heroDetailQueries', () => ({
+  useBiographyContents: () => ({ data: mockChapters() }),
 }));
 
 const person = (id: string, name: string, alignment: string) => ({ id, name, alignment, publisher: 'DC Comics', image_url: null, image_md_url: null, portrait_url: null }); // prettier-ignore
@@ -163,11 +169,11 @@ describe('CharacterPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockNotes.mockReturnValue(undefined);
+    mockChapters.mockReturnValue(undefined);
   });
 
   it.each([390, 820, 1440])('still says everything there is to say at %d wide', (width) => {
     show({}, width);
-    if (width < 900) press('Show all 15 facts');
     // There is one of these at a time, and all of them come round.
     let all = said();
     for (let i = 0; i < (width < 900 ? 2 : 1); i++) {
@@ -284,6 +290,23 @@ describe('CharacterPage', () => {
     ]);
     press('A painting');
     expect(setLightboxIndex).toHaveBeenCalledWith(1);
+  });
+
+  it('opens their story at whichever chapter it is asked for', () => {
+    mockChapters.mockReturnValue(
+      contentsOf([
+        { title: null, words: 40 },
+        { title: 'Origin', words: 900 },
+        { title: 'Powers and Abilities', words: 2300 },
+        { title: 'Other Media', words: 1360 },
+      ]),
+    );
+    show();
+    press('Powers and Abilities');
+    press('Read the whole story');
+    expect(paths()).toEqual(['/biography/69?chapter=powers-and-abilities', '/biography/69']);
+    expect(said()).toContain('powers & abilities');
+    expect(said()).toContain('20 minutes');
   });
 
   it('goes to somebody in the family by way of the family', async () => {

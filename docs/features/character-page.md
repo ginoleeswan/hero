@@ -135,6 +135,7 @@ puts things), which is where to test it.
 | `Opening.tsx`           | who they are: the painting with their name coming up over it, or them stood on a stage          |
 | `Actions.tsx`           | back, Start a fight (or Read their story), favourite, share                                     |
 | `Story.tsx`             | the summary, the way to the biography, and on a wide screen the facts people ask next           |
+| `Shelf.tsx`             | the whole story as a shelf of books, one for each chapter of the biography                      |
 | `People.tsx`            | the plain rows of enemies, allies and teammates, for whoever cannot be stood on a stage         |
 | `Circle.tsx`            | friends and enemies on one stage, with `Together` (the two of them) and `PairLight` (the light) |
 | `Family.tsx`            | the family tree as the page goes by, as far as grandparents and grandchildren                   |
@@ -145,6 +146,7 @@ puts things), which is where to test it.
 | `Abilities.tsx`         | what they can do, with `PowerStage` acting out whichever one is picked (`acts.ts`)              |
 | `OnScreen.tsx`          | the best known title right across, then films, series and games, and who played them            |
 | `Facts.tsx`             | `Facts` (and editing them), with `HeightChart`: them against a wall with their height on it     |
+| `Names.tsx`             | everything else they are called, set like a poster: every line reaches both sides               |
 | `DidYouKnow.tsx`        | things not everybody knows, on a deck of cards                                                  |
 | `Moments.tsx`           | the events that had everybody reading about them, as bars                                       |
 | `Comics.tsx`            | `Comics` (the dark: the first one, this week's, the covers), `Beginning` (the small one)        |
@@ -190,6 +192,26 @@ makes it a scroller, and then nothing in it can stop.
 stood up (`lineupsOf`), and nobody is in two teams' pictures while there is
 anybody else to use. The height chart is only for whoever can be stood up and has
 a height that `inchesOf` can read; for the rest it is one more fact.
+
+**Their whole story is a shelf of books** (`Shelf.tsx`, `lib/character/chapters.ts`).
+There is one for each chapter of the biography, in the colours of their painting,
+and a longer chapter is a thicker book. A book opens
+`/biography/[id]?chapter=<slug>` at that chapter. The names and lengths come from
+`biography_chapters(p_hero_id)`, which reads the headings out of the biography in
+the database, so the page never downloads the biography (it can be 200 KB) to draw
+them. Fewer than three chapters is not a shelf, and those only get the button.
+`extractHeadings` gives an empty heading no number: Darth Vader has one, and every
+chapter after it used to be one out.
+
+**Each fact is in one place** (`sortFacts`). Weight, eyes and hair are on the height
+chart, short ones are in a row, and the rest have a line each. A value that is too
+long for its place moves to the next one down, and nothing is dropped.
+
+**The names always reach both sides** (`lockup` in `lib/character/names.ts`). It
+tries every way of breaking them into lines and takes the one with no short line
+and the least difference in size, measured in the real font, so they are set again
+once Flame has loaded (`flame.ts`). `calledOf` leaves out what the page has said
+already.
 
 **A section with nothing in it is not there.** Seven in ten characters have never
 been rated, and the page used to give them six noughts. `statsOf` returns null

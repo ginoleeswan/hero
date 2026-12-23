@@ -3330,6 +3330,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      biography_chapters: { Args: { p_hero_id: string }; Returns: Json }
       browse_cover_pool: {
         Args: { p_limit: number; p_slug: string }
         Returns: {

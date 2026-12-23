@@ -2,6 +2,7 @@
 // over this, so the HTML transforms are the part worth pinning: they run on
 // arbitrary ComicVine markup and used to be duplicated per platform.
 import {
+  extractHeadings,
   splitLead,
   flattenTables,
   resolveBioLink,
@@ -16,6 +17,18 @@ jest.mock('../../src/lib/db/heroes', () => ({
 const { getHeroByComicvineId } = require('../../src/lib/db/heroes') as {
   getHeroByComicvineId: jest.Mock;
 };
+
+describe('extractHeadings', () => {
+  it('gives each heading the number it has in the contents, and an empty one none', () => {
+    const { processedHtml, toc } = extractHeadings(
+      '<h2>Origin</h2><p>a</p><h2> </h2><p>b</p><h2 class="x">Other <b>Media</b></h2>',
+    );
+    expect(toc).toEqual(['Origin', 'Other Media']);
+    const ids = [...processedHtml.matchAll(/id="(bio-s\d+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(['bio-s0', 'bio-s1']);
+    expect(processedHtml.indexOf('bio-s1')).toBeGreaterThan(processedHtml.indexOf('<p>b</p>'));
+  });
+});
 
 describe('splitLead', () => {
   it('lifts the first letter off the opening paragraph', () => {

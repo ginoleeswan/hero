@@ -24,6 +24,7 @@ import { Righteous_400Regular } from '@expo-google-fonts/righteous';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useAuth } from '../src/hooks/useAuth';
+import { useKeepPlace } from '../src/hooks/useKeepPlace';
 import { usePresenceHeartbeat } from '../src/hooks/usePresenceHeartbeat';
 import { LogoLoader } from '../src/components/ui/LogoLoader';
 import { TopBar, TOPBAR_HEIGHT } from '../src/components/web/TopBar';
@@ -35,6 +36,7 @@ import { COLORS, INK_TEXT } from '../src/constants/colors';
 import { postAuthTarget } from '../src/lib/loginRedirect';
 import AnalyticsProvider from '../src/components/Analytics';
 import { recordClientError, installGlobalErrorCapture } from '../src/lib/db/clientErrors';
+import { installLinkKeys } from '../src/lib/linkKeys';
 import { initSentry } from '../src/lib/sentry';
 import {
   canReloadForRelease,
@@ -166,11 +168,9 @@ function WebAuthGate({ fontsReady }: { fontsReady: boolean }) {
   }, []);
 
   // Document scroll keeps the window offset across navigation (unlike a per-screen
-  // ScrollView that always mounts at the top), so reset to the top on every route
-  // change — otherwise a new screen can open part-scrolled.
-  useEffect(() => {
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname]);
+  // ScrollView that always mounts at the top), so a new screen has to be put at the
+  // top, and one that somebody goes back to where they left it.
+  useKeepPlace(pathname);
 
   // Single boot gate: one LogoLoader instance spans the whole cold start (fonts
   // + auth), so the logo's draw-in animation runs continuously instead of
@@ -271,10 +271,12 @@ export default function WebRootLayout() {
     // Capture uncaught errors + rejected promises that never reach a React
     // ErrorBoundary, into the self-hosted error feed.
     const removeErrorCapture = installGlobalErrorCapture();
+    const removeLinkKeys = installLinkKeys();
 
     return () => {
       noZoomStyle.remove();
       removeErrorCapture();
+      removeLinkKeys();
     };
   }, []);
 

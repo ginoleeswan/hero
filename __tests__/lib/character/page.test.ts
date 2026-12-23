@@ -6,9 +6,11 @@ import {
   likeliest,
   shelvesOf,
   shorten,
+  sortFacts,
   statsOf,
   talliesOf,
 } from '../../../src/lib/character/page';
+import type { Fact } from '../../../src/lib/character/page';
 import type { HeroTitleCard } from '../../../src/lib/db/titles';
 
 const film = (title: string, voteAverage: number | null, voteCount: number | null, more = {}) =>
@@ -73,6 +75,37 @@ describe('what is under their name', () => {
       { label: 'Comics', value: '24,975' },
     ]);
     expect(talliesOf({ year: null, issues: 1, screen: null })).toEqual([{ label: 'Comic', value: '1' }]); // prettier-ignore
+  });
+});
+
+describe('where each fact goes', () => {
+  const fact = (label: string, value: string, long = false) => ({ label, value, long }) as Fact;
+  const all = [
+    fact('Side', 'Hero'),
+    fact('Real name', 'Bruce Wayne'),
+    fact('Height', "5'10 / 178 cm"),
+    fact('Weight', '170 lb / 77 kg'),
+    fact('Eyes', 'Blue'),
+    fact('Hair', 'Black, and grey at the sides'),
+    fact('Also known as', 'Matches Malone, The Bat'),
+  ];
+  const at = (facts: Fact[]) => facts.map((f) => f.label);
+
+  it('puts what he looks like on the picture of him, unless there is too much of it', () => {
+    const { looks, traits, lines, names } = sortFacts(all, true);
+    expect(at(looks)).toEqual(['Weight', 'Eyes']);
+    expect(at(traits)).toEqual(['Side']);
+    // How tall he is has a line of its own up there.
+    expect(at(lines)).toEqual(['Real name', 'Hair']);
+    expect(names).toEqual(['Matches Malone', 'The Bat']);
+  });
+
+  it('loses nothing when there is no picture', () => {
+    const { looks, traits, lines } = sortFacts(all, false);
+    expect(looks).toEqual([]);
+    expect([...at(traits), ...at(lines)].sort()).toEqual(
+      ['Eyes', 'Hair', 'Height', 'Real name', 'Side', 'Weight'], // prettier-ignore
+    );
   });
 });
 

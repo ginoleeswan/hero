@@ -61,14 +61,16 @@ export function flattenTables(html: string): string {
 }
 
 /** Tag each <h2> with a scroll anchor and collect the headings for a contents rail. */
-function extractHeadings(html: string): { processedHtml: string; toc: string[] } {
+export function extractHeadings(html: string): { processedHtml: string; toc: string[] } {
   const toc: string[] = [];
   let i = 0;
   const processedHtml = html.replace(
     /<h2([^>]*)>([\s\S]*?)<\/h2>/gi,
     (_match, attrs: string, inner: string) => {
       const text = inner.replace(/<[^>]+>/g, '').trim();
-      if (text) toc.push(text);
+      // One with nothing in it has no place in the contents, so it must not have a number.
+      if (!text) return `<h2${attrs}>${inner}</h2>`;
+      toc.push(text);
       return `<h2${attrs} id="bio-s${i++}">${inner}</h2>`;
     },
   );
