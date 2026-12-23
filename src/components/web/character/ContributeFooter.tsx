@@ -21,15 +21,16 @@ export function ContributeFooter({
   return (
     <View style={styles.contributeFooter as object}>
       <Pressable
+        role="button"
+        aria-expanded={contributeMenu}
         style={styles.contributeBtn as object}
         onPress={() => setContributeMenu((o) => !o)}
       >
-        <Ionicons name="sparkles-outline" size={15} color={COLORS.orange} />
-        <Text style={styles.contributeBtnText as object}>Contribute to this character</Text>
+        <Text style={styles.contributeBtnText as object}>Something missing or wrong?</Text>
         <Ionicons
           name={contributeMenu ? 'chevron-up' : 'chevron-down'}
-          size={15}
-          color={COLORS.orange}
+          size={16}
+          color={COLORS.navy}
         />
       </Pressable>
       {contributeMenu ? (
@@ -62,33 +63,28 @@ export function ContributeFooter({
 }
 
 const styles = StyleSheet.create({
-  contributeFooter: { alignItems: 'center', paddingTop: 24, paddingBottom: 8 } as object,
+  contributeFooter: { alignItems: 'center', marginTop: 44 } as object,
   contributeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 11,
-    paddingHorizontal: 20,
+    height: 48,
+    paddingHorizontal: 22,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(231,115,51,0.4)',
-    backgroundColor: 'rgba(231,115,51,0.06)',
+    backgroundColor: 'rgba(41,60,67,0.09)',
     cursor: 'pointer',
   } as object,
   contributeBtnText: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    color: COLORS.orange,
-    letterSpacing: 0.2,
+    fontFamily: 'Nunito_800ExtraBold',
+    fontSize: 15,
+    color: COLORS.navy,
   } as object,
   contributeMenu: {
     marginTop: 12,
     width: '100%',
     maxWidth: 340,
-    backgroundColor: '#fff',
+    backgroundColor: 'rgba(41,60,67,0.06)',
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(41,60,67,0.1)',
     overflow: 'hidden',
   } as object,
   contributeMenuItem: {
@@ -101,7 +97,7 @@ const styles = StyleSheet.create({
   } as object,
   contributeMenuText: {
     fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
+    fontSize: 14.5,
     color: COLORS.navy,
   } as object,
   contributeMenuDivider: {

@@ -95,13 +95,15 @@ run: 1.8 s on a simulated mid-range phone. Three things changed that.
   after the bundle had run.
 
 The preloaded portrait address must match `heroImageSource` exactly or the image
-is downloaded twice; `__tests__/lib/earlyHero.test.ts` holds the two together.
+is downloaded twice; `__tests__/lib/earlyHero.test.ts` holds the two together. It
+is only for phones: from 700px the page stands them up out of their painting and
+never shows the painting itself.
 
 ## Mental model (read this first)
 
 One hook, two views. `src/hooks/useHeroDetail.ts` owns every fetch and
 derived value; `app/character/[id].tsx` (native, ~1,700 lines) and
-`[id].web.tsx` (web, ~630 lines) are two renderings of its output. The views
+`[id].web.tsx` (web, ~450 lines) are two renderings of its output. The views
 keep only UI state — sheets, lightbox, scroll, animations.
 
 **The honest warning:** the native file has drifted far past the repo's "thin
@@ -123,38 +125,51 @@ receives as props. Each section declares the slice it reads with
 and state setters (`setEditTarget`, `setLightboxImages`, …) are passed the same
 way.
 
-Everything lives in `src/components/web/character/`, scroll order:
+Everything lives in `src/components/web/character/`. `CharacterPage.tsx` puts the
+sections in order, and what they say is worked out in `src/lib/character/`
+(`page.ts` for the words and numbers, `opening.ts` for where the first screen
+puts things), which is where to test it.
 
-| File                                                                | What it renders                                                                        |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `DesktopStage.tsx`                                                  | desktop identity band: blurred backdrop, name, traits, credit, alignment + stat strip  |
-| `DesktopMainColumn.tsx`                                             | desktop main column: composes the sections below, plus summary, events, Legend, links  |
-| `PowerProfile.tsx`                                                  | `DesktopPowerProfile` / `MobilePowerProfile`; owns `STAT_CONFIG` + `STAT_MEDIANS`      |
-| `WebAbilitiesCard.tsx`                                              | desktop Abilities card (signature tiles + categorized groups)                          |
-| `Relations.tsx`                                                     | `DesktopRelations` / `MobileRelations` — enemy/ally/team strips, social web, teams     |
-| `OnScreen.tsx`                                                      | `DesktopOnScreen` / `MobileOnScreen` — film + TV `MovieStrip`s                         |
-| `InPrint.tsx`                                                       | `DesktopInPrint` / `MobileInPrint` — this week's issues + gallery                      |
-| `DesktopSideColumn.tsx`                                             | sticky side rail: overlapping portrait, favourite, `QuickFactsCard`, debut             |
-| `QuickFactsCard.tsx`                                                | fact tiles, and the editable field list while its pencil is on                         |
-| `MobileHero.tsx`                                                    | mobile immersive portrait header (the curtain); owns `M_HERO_VH`, `VitalCount`         |
-| `MobileSheet.tsx`                                                   | the beige sheet: composes every mobile section in order                                |
-| `MobileDossier.tsx`                                                 | the collapsible mobile Dossier                                                         |
-| `ContributeFooter.tsx`                                              | "Contribute to this character" menu                                                    |
-| `CharacterSkeleton.tsx`                                             | cold-load skeleton (both layouts) — must stay pixel-aligned with the live page         |
-| `EditAffordances.tsx`                                               | `WebSectionPencil`, `StatEditList`, and the shared edit-row styles                     |
-| `sectionStyles.tsx`                                                 | the section grammar used across files: `card`, `cardTitle`, `mSection*`, `linksFooter` |
-| `LegendBand`, `PowerStatCell`, `SectionDotRail`, `SocialWebPreview` | (pre-existing) leaf components                                                         |
+| File                    | What it renders                                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------- |
+| `Opening.tsx`           | who they are: the painting with their name coming up over it, or them stood on a stage   |
+| `Actions.tsx`           | back, Start a fight (or Read their story), favourite, share                              |
+| `Story.tsx`             | the summary, the way to the biography, and on a wide screen the facts people ask next    |
+| `People.tsx`            | enemies, allies, family (`FamilyCanvas`), teammates, one at a time; the web; their teams |
+| `Rivals.tsx`            | "Batman or Bane?" on a stage, with whoever else it could be                              |
+| `Powers.tsx`            | `Stats` and `Abilities`                                                                  |
+| `OnScreen.tsx`          | the best known title right across, then films, series and games, and who played them     |
+| `Comics.tsx`            | `Beginning` (first comic, did you know), `OutNow`, `Gallery`                             |
+| `Facts.tsx`             | `Facts` (and editing them), `Elsewhere` (big moments, links)                             |
+| `ContributeFooter.tsx`  | "Something missing or wrong?"                                                            |
+| `CharacterSkeleton.tsx` | what is there while it loads, laid out by the same `openingOf` as the real thing         |
+| `EditAffordances.tsx`   | `WebSectionPencil`, `StatEditList`, and the shared edit-row styles                       |
+| `parts.tsx`             | the column, `Section`, `Rail`, `Choices` and `More`, which the others are made of        |
 
-Each file owns the `StyleSheet` for the JSX it renders. A style used by more
-than one file lives in `sectionStyles.tsx` — defined once, so `yarn check:ui`
-counts each literal once. It is a `.tsx` for exactly that reason: the checker
-scans `.tsx` only.
+**The dark is for the big moments and the beige is for reading and browsing.**
+The opening, the fight and what they have been in are on ink; everything else is
+on `PaperSheet`s that come up over them. When there is nothing big to come
+between two sheets they are one sheet, so a page never has an empty dark gap.
+
+**A section with nothing in it is not there.** Seven in ten characters have never
+been rated, and the page used to give them six noughts. `statsOf` returns null
+for them, so there are no stats, no fight, and the main button is their story.
+The phone app leaves its dials out for the same reason (`rated`).
+
+**What comes first was decided, not left to the data.** `likeliest` puts the
+Joker before Superman among Batman's enemies, because the records are every comic
+there has ever been. `leadTitle` weighs a rating by how many people gave it, or
+the film at the top is one that ten people have seen. Nobody and nothing is
+dropped by either.
+
+`__tests__/components/character/CharacterPage.test.tsx` fails if anything the page
+says, or anywhere it goes, is lost.
 
 The page's signature move is the **curtain scroll**: the portrait pins to the
 top (native: parallax at ~0.3× scroll with overscroll zoom; web: fixed) while a
 beige content sheet rises over it with a rounded lip (`SHEET_TOP` /
-`SHEET_OVERLAP` in the native file; the web `MobileHero` styles literally call it
-"the curtain"). Everything below lives on that sheet.
+`SHEET_OVERLAP` in the native file; on the web `Opening` is sticky on a phone and
+the sheets have a higher `zIndex`).
 
 ## Arrival transitions
 
@@ -171,11 +186,12 @@ beige content sheet rises over it with a rounded lip (`SHEET_TOP` /
   portrait back into the exact card it came from — first claimant wins, because
   duplicate view-transition names abort the whole transition.
 
-## Section anatomy (scroll order)
+## Section anatomy (native, scroll order)
+
+The web page has its own order and its own names, in the file map above.
 
 Each section registers a layout anchor (`registerAnchor` in the native file)
-that feeds the floating quick-nav: a chip rail on native, a left dot-rail on
-web. **Trap:** the native `presentSections` memo mirrors the render conditions
+that feeds the floating quick-nav, a chip rail. **Trap:** the native `presentSections` memo mirrors the render conditions
 by hand — add a section without updating it and its chip either never appears
 or scrolls to nothing.
 
@@ -199,7 +215,7 @@ by layout rather than by platform:
 - **Phone / tablet-portrait** — a sticky pill riding the bottom of the screen
   (`compareStrip`). A thumb-reachable bottom CTA, which is what that pattern is
   for.
-- **Split (tablet landscape) and web** — a contextual chip in the **Power
+- **Split (tablet landscape)** — a contextual chip in the **Power
   Stats** header, on the stats it acts on. There is no thumb to reach with on a
   tablet, so the floating pill was only an orange island hovering over the body
   copy at every scroll position. Native passes it as `Section`'s
@@ -221,12 +237,12 @@ even claimed the card was "matching the page's other sections" — it wasn't,
 and the comment two lines above it still described the intended treatment as
 "no card chrome".
 
-Every narrow layout (native + mobile web) now passes `flat`, which drops the
+Every native layout passes `flat`, which drops the
 card **and** the accent bar together. That pairing is deliberate: the bar only
 works as the card's left EDGE, cropped by the card's overflow. Standing alone
 on the sheet it is a decorative stripe beside a paragraph. The pull-quote
 effect comes from the type — 23px Flame against 15px FlameSans — not from
-chrome. Desktop web keeps the card, where a wide column has room for it.
+chrome.
 
 ## Tablets: one body, two stages
 

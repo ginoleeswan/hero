@@ -28,6 +28,9 @@ declare global {
   }
 }
 
+/** character/opening.ts BESIDE, which brings too much with it to be in the HTML. */
+export const NO_PORTRAIT_FROM = 700;
+
 /** An answer older than this is not "the page is loading" any more. */
 const MAX_AGE_MS = 30_000;
 
@@ -48,7 +51,8 @@ export function earlyHeroScript(supabaseUrl: string, supabaseKey: string): strin
   // Only Cloudinary portraits are preloaded: that is every hand-made portrait,
   // and the one address this can build without repeating heroImages.ts. The test
   // holds it to the exact URL heroImageSource produces, since a near miss would
-  // download the portrait twice.
+  // download the portrait twice. On a wide screen the page stands them up out of
+  // their painting instead, so there is no portrait to be early for.
   return `(function(){try{
 var m=/^\\/character\\/([^\\/]+)\\/?$/.exec(location.pathname);
 if(!m||!window.fetch)return;
@@ -59,7 +63,7 @@ var row=fetch(${baseLiteral}+encodeURIComponent(id),{headers:{Accept:'applicatio
 window.__earlyHero={id:id,at:Date.now(),row:row};
 row.then(function(h){
 var u=h&&h.portrait_url,k='/image/upload/';
-if(!u||u.indexOf('https://res.cloudinary.com/dgrsb5o4p'+k)!==0)return;
+if(window.innerWidth>=${NO_PORTRAIT_FROM}||!u||u.indexOf('https://res.cloudinary.com/dgrsb5o4p'+k)!==0)return;
 var i=u.indexOf(k)+k.length,l=document.createElement('link');
 l.rel='preload';l.as='image';l.href=u.slice(0,i)+'f_auto,q_auto,w_900/'+u.slice(i);
 l.setAttribute('fetchpriority','high');

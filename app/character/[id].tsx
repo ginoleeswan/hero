@@ -722,6 +722,7 @@ export default function CharacterScreen() {
   const {
     user,
     isAdmin,
+    statsGenerating,
     data,
     setData,
     narrative,
@@ -969,6 +970,9 @@ export default function CharacterScreen() {
     [anchorBase, fold],
   );
 
+  // Seven in ten characters have never been rated, and six noughts are not true of any of them.
+  const rated = powerTotal > 0 || statsGenerating || isAdmin;
+
   // The sections that actually render, in scroll order — drives the quick-nav
   // chips and active-section tracking. Mirrors the render conditions below.
   const presentSections = useMemo<{ key: string; label: string }[]>(() => {
@@ -976,7 +980,7 @@ export default function CharacterScreen() {
     const s: { key: string; label: string }[] = [];
     if (comicVineLoading || data.details.summary || data.details.hasBiography)
       s.push({ key: 'summary', label: 'Summary' });
-    s.push({ key: 'stats', label: 'Stats' });
+    if (rated) s.push({ key: 'stats', label: 'Stats' });
     if (comicVineLoading || data.details.powers?.length)
       s.push({ key: 'abilities', label: 'Abilities' });
     if (narrative && narrative.didYouKnow.length > 0) s.push({ key: 'narrative', label: 'Trivia' });
@@ -999,6 +1003,7 @@ export default function CharacterScreen() {
     return s;
   }, [
     data,
+    rated,
     comicVineLoading,
     titles,
     galleryImages,
@@ -1226,14 +1231,15 @@ export default function CharacterScreen() {
     </>
   ) : null;
 
-  const statsNode = data ? (
-    <>
-      {/* Power Stats — circular dials, 3×2 grid + percentile hook. The
+  const statsNode =
+    data && rated ? (
+      <>
+        {/* Power Stats — circular dials, 3×2 grid + percentile hook. The
     admin pencil swaps the dials for an editable 0–100 list. */}
-      <View onLayout={registerAnchor('stats')}>
-        <Section
-          title="Power Stats"
-          /* Compare lives on the stats it acts on — web's placement, ported.
+        <View onLayout={registerAnchor('stats')}>
+          <Section
+            title="Power Stats"
+            /* Compare lives on the stats it acts on — web's placement, ported.
              SPLIT only: on a phone it stays the thumb-reachable floating pill
              at the bottom of the screen, which is what that pattern is for. On
              a tablet there is no thumb to reach with, so the pill was just an
@@ -1242,94 +1248,96 @@ export default function CharacterScreen() {
 
              Left edge, opposite the right-aligned title: the action and the
              label each own an end of the row instead of crowding one corner. */
-          leadingAction={
-            split && data ? (
-              <TouchableOpacity
-                onPress={() =>
-                  router.push(`/compare/${id}/pick?name=${encodeURIComponent(data.stats.name)}`)
-                }
-                style={styles.compareChip}
-                accessibilityRole="button"
-                accessibilityLabel={`Compare ${data.stats.name} with another character`}
-              >
-                <Ionicons name="git-compare-outline" size={14} color={ORANGE_INK} />
-                <Text style={styles.compareChipText}>Compare</Text>
-              </TouchableOpacity>
-            ) : undefined
-          }
-          action={
-            isAdmin ? (
-              <SectionPencil
-                active={statsEditing}
-                onPress={() => setStatsEditing((s) => !s)}
-                label="Edit power stats"
-              />
-            ) : undefined
-          }
-        >
-          {isAdmin && statsEditing ? (
-            <View style={styles.statsCard}>
-              {STAT_FIELDS.map((f) => {
-                const cur = (data.stats.powerstats as Record<string, string>)[f.field] ?? '0';
-                return (
-                  <TouchableOpacity
-                    key={f.field}
-                    onPress={() => setEditTarget({ field: f, current: cur })}
-                    style={styles.editRow}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.editRowLabel}>{f.label}</Text>
-                    <View style={styles.editRowRight}>
-                      <Text style={styles.editRowValue}>{cur}</Text>
-                      <Ionicons name="pencil" size={14} color={COLORS.orange} />
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          ) : (
-            <View style={[styles.statsCard, { borderColor: theme.accent + '2b' }] as object}>
-              <View style={styles.statsGrid}>
-                {STAT_CONFIG.map(({ key, label, tint }) => (
-                  <StatDial
-                    key={key}
-                    label={label}
-                    value={(data.stats.powerstats as Record<string, string>)[key] ?? '0'}
-                    tint={tint}
-                  />
-                ))}
-              </View>
-              {powerTotal > 0 ? (
-                <View style={styles.statTotalRow}>
-                  <Text style={styles.statTotal}>Total {powerTotal} / 600</Text>
-                  {percentile != null && percentile > 0 ? (
-                    <View
-                      style={
-                        [
-                          styles.statPercentileBadge,
-                          {
-                            backgroundColor: theme.accent + '14',
-                            borderColor: theme.accent + '3d',
-                          },
-                        ] as object
-                      }
+            leadingAction={
+              split && data ? (
+                <TouchableOpacity
+                  onPress={() =>
+                    router.push(`/compare/${id}/pick?name=${encodeURIComponent(data.stats.name)}`)
+                  }
+                  style={styles.compareChip}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Compare ${data.stats.name} with another character`}
+                >
+                  <Ionicons name="git-compare-outline" size={14} color={ORANGE_INK} />
+                  <Text style={styles.compareChipText}>Compare</Text>
+                </TouchableOpacity>
+              ) : undefined
+            }
+            action={
+              isAdmin ? (
+                <SectionPencil
+                  active={statsEditing}
+                  onPress={() => setStatsEditing((s) => !s)}
+                  label="Edit power stats"
+                />
+              ) : undefined
+            }
+          >
+            {isAdmin && statsEditing ? (
+              <View style={styles.statsCard}>
+                {STAT_FIELDS.map((f) => {
+                  const cur = (data.stats.powerstats as Record<string, string>)[f.field] ?? '0';
+                  return (
+                    <TouchableOpacity
+                      key={f.field}
+                      onPress={() => setEditTarget({ field: f, current: cur })}
+                      style={styles.editRow}
+                      activeOpacity={0.7}
                     >
-                      <Ionicons name="flash" size={11} color={theme.accent} />
-                      <Text
-                        style={[styles.statPercentileBadgeText, { color: theme.accent }] as object}
-                      >
-                        Stronger than {percentile}%
-                      </Text>
-                    </View>
-                  ) : null}
+                      <Text style={styles.editRowLabel}>{f.label}</Text>
+                      <View style={styles.editRowRight}>
+                        <Text style={styles.editRowValue}>{cur}</Text>
+                        <Ionicons name="pencil" size={14} color={COLORS.orange} />
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : (
+              <View style={[styles.statsCard, { borderColor: theme.accent + '2b' }] as object}>
+                <View style={styles.statsGrid}>
+                  {STAT_CONFIG.map(({ key, label, tint }) => (
+                    <StatDial
+                      key={key}
+                      label={label}
+                      value={(data.stats.powerstats as Record<string, string>)[key] ?? '0'}
+                      tint={tint}
+                    />
+                  ))}
                 </View>
-              ) : null}
-            </View>
-          )}
-        </Section>
-      </View>
-    </>
-  ) : null;
+                {powerTotal > 0 ? (
+                  <View style={styles.statTotalRow}>
+                    <Text style={styles.statTotal}>Total {powerTotal} / 600</Text>
+                    {percentile != null && percentile > 0 ? (
+                      <View
+                        style={
+                          [
+                            styles.statPercentileBadge,
+                            {
+                              backgroundColor: theme.accent + '14',
+                              borderColor: theme.accent + '3d',
+                            },
+                          ] as object
+                        }
+                      >
+                        <Ionicons name="flash" size={11} color={theme.accent} />
+                        <Text
+                          style={
+                            [styles.statPercentileBadgeText, { color: theme.accent }] as object
+                          }
+                        >
+                          Stronger than {Math.min(99, Math.round(percentile))}%
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
+            )}
+          </Section>
+        </View>
+      </>
+    ) : null;
 
   // The dossier itself, hoisted so it has one definition and two homes: the
   // beige sheet on a phone and tablet portrait, and web's `mainCol` in the

@@ -5,7 +5,7 @@ import type { HeroHouse } from '../../../hooks/useHeroHouses';
 import type { CharacterTheme } from '../../../lib/accent';
 import type { EditableFieldDef } from '../../../lib/db/contributions';
 import type { ReportContext } from '../../../lib/db/reports';
-import type { heroImageSource } from '../../../constants/heroImages';
+import type { Stat } from '../../../lib/character/page';
 import type { CharacterData } from '../../../types';
 import type { useSkeletonAnim } from '../Skeleton';
 
@@ -45,12 +45,9 @@ export interface CharacterPageModel {
   stats: CharacterData['stats'];
   details: CharacterData['details'];
   heroRow: HeroDetail['heroRow'];
-  heroImage: ReturnType<typeof heroImageSource> | null;
   theme: CharacterTheme;
 
   // Layout + load state
-  isDesktop: boolean;
-  stageWide: boolean;
   hydrating: boolean;
   arrivedViaMorph: boolean;
   skeletonOpacity: SkeletonOpacity;
@@ -70,17 +67,18 @@ export interface CharacterPageModel {
   alias: string | null;
   alignmentLabel: string | null;
   originLabel: string | null;
-  alignmentColor: string;
+  /** The year they were first in anything. */
+  firstYear: number | null;
+  /** All six, or null when nobody has rated them. */
+  measures: Stat[] | null;
+  /** Rated, so there is something for a fight to go on. */
+  canFight: boolean;
   powerScore: number | null;
-  powerTotal: HeroDetail['powerTotal'];
   percentile: HeroDetail['percentile'];
 
-  // Portrait + stage
+  // Portrait
   portraitVT: object | null;
   morphGridUri: string | undefined;
-  portraitOverlap: number;
-  nameRevealed: boolean;
-  setStageHeight: Dispatch<SetStateAction<number>>;
 
   // Editing
   statsEditing: boolean;

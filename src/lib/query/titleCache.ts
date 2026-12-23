@@ -22,6 +22,7 @@ export function titleStub(rec: TitleRecommendation): HeroTitle {
     posterUrl: rec.posterUrl,
     backdropUrl: null,
     voteAverage: null,
+    voteCount: null,
     runtime: null,
     overview: null,
     trailerKey: null,

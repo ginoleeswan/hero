@@ -37,10 +37,12 @@ describe('getHeroTitles', () => {
     (supabase.from as jest.Mock).mockReturnValue({ select });
 
     const titles = await getHeroTitles('69');
-    // 281 KB on Spider-Man with these, 10 KB without.
+    // 281 KB on Spider-Man with these, 10 KB without. One number out of the details is all right.
+    const columns = select.mock.calls[0][0].split(/[\s,()]+/);
     for (const heavy of ['watch_providers', 'cast_members', 'stills', 'details']) {
-      expect(select.mock.calls[0][0]).not.toContain(heavy);
+      expect(columns).not.toContain(heavy);
     }
+    expect(columns.filter((c) => c.includes('details'))).toEqual(['vote_count:details->voteCount']);
     expect(supabase.from).toHaveBeenCalledWith('hero_media_appearances');
     expect(titles).toHaveLength(1);
     expect(titles[0]).toMatchObject({

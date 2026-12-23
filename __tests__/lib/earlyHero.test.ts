@@ -1,6 +1,7 @@
 import { heroImageSource } from '../../src/constants/heroImages';
 import { HERO_ROW_SELECT } from '../../src/lib/db/heroes/columns';
-import { earlyHeroScript, takeEarlyHeroRow } from '../../src/lib/earlyHero';
+import { BESIDE } from '../../src/lib/character/opening';
+import { earlyHeroScript, NO_PORTRAIT_FROM, takeEarlyHeroRow } from '../../src/lib/earlyHero';
 
 const PORTRAIT =
   'https://res.cloudinary.com/dgrsb5o4p/image/upload/v1780864432/hero-portraits/620.png';
@@ -13,14 +14,21 @@ interface FakeLink {
 }
 
 /** Runs the inline script the way a browser would, against a fake page. */
-async function runScript(pathname: string, response: { ok: boolean; body?: unknown } | Error) {
+async function runScript(
+  pathname: string,
+  response: { ok: boolean; body?: unknown } | Error,
+  innerWidth = 390,
+) {
   const links: FakeLink[] = [];
   const fetchMock = jest.fn((_url: string, _init: { headers: Record<string, string> }) =>
     response instanceof Error
       ? Promise.reject(response)
       : Promise.resolve({ ok: response.ok, json: () => Promise.resolve(response.body) }),
   );
-  const win: Pick<Window, '__earlyHero'> & { fetch: unknown } = { fetch: fetchMock };
+  const win: Pick<Window, '__earlyHero'> & { fetch: unknown; innerWidth: number } = {
+    fetch: fetchMock,
+    innerWidth,
+  };
   const doc = {
     createElement: () => ({ setAttribute: jest.fn() }),
     head: { appendChild: (l: FakeLink) => links.push(l) },
@@ -57,6 +65,14 @@ describe('earlyHeroScript', () => {
       expect(win.__earlyHero).toBeUndefined();
     },
   );
+
+  it('leaves the portrait alone on a wide screen, which stands them up out of it instead', async () => {
+    const body = { id: '620', portrait_url: PORTRAIT };
+    const { links, fetchMock } = await runScript('/character/620', { ok: true, body }, 1440);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(links).toHaveLength(0);
+    expect(NO_PORTRAIT_FROM).toBe(BESIDE);
+  });
 
   it('preloads the same portrait address the page will use, so it is not downloaded twice', async () => {
     const { links } = await runScript('/character/620', {
