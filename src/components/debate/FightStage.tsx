@@ -442,6 +442,9 @@ export function FightStage({
         : ask;
   /** With no button at the bottom until there is a pick, what to do about it is there. */
   const low = picked === null && !before;
+  const under = Math.max(...layout.names.map((n) => n.y + n.h));
+  /** Close under the names, and not where the button will be, which has room for longer ones. */
+  const asking = { ...layout.foot, y: Math.min(layout.foot.y, under - layout.labelH) };
   const ready = loaded || waited;
   const still = reduced || (picked !== null && !live);
 
@@ -552,7 +555,7 @@ export function FightStage({
         key={fighting ? 'rounds' : line}
         still={!live && !judged}
         delay={90}
-        style={[boxStyle(low ? layout.foot : layout.line), low ? styles.centre : styles.under]}
+        style={[boxStyle(low ? asking : layout.line), low ? styles.centre : styles.under]}
       >
         <Text style={[styles.line, layout.wide && styles.lineWide]} numberOfLines={2}>
           {line}

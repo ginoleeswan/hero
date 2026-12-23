@@ -41,7 +41,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { COLORS, INK_TEXT } from '../../constants/colors';
-import { SECTION, SUBHEAD } from '../../constants/arenaType';
+import { SECTION } from '../../constants/arenaType';
 import { RADIUS } from '../../design';
 import { railCardWidth } from '../../constants/layout';
 import { HeroImage } from '../HeroImage';
@@ -49,9 +49,7 @@ import { PageColumn, READING_MAX_WIDTH } from '../ui/PageColumn';
 import { VsClash } from '../vs/VsClash';
 import { VS_KINDS, vsOrder } from '../../lib/debate/vs';
 import { VS_SHAPE } from '../../lib/debate/painting';
-import { RivalriesRail } from './RivalriesRail';
 import type { FighterArt } from '../../lib/compareHandoff';
-import type { Rivalry } from '../../lib/db/heroes';
 
 const H_PAD = 16;
 // The EMPTY squad placeholders are short — nothing to see, so nothing to give
@@ -76,8 +74,6 @@ export function MakeAFight({
   onShuffle,
   onChoose,
   onDraft,
-  rivalries,
-  onOpenRivalry,
 }: {
   /** The clash currently dealt into the slots — null while the pool loads. */
   pair: [FighterArt, FighterArt] | null;
@@ -86,8 +82,6 @@ export function MakeAFight({
   /** Replace one side: opens the builder rather than cycling blindly. */
   onChoose: (side: 'a' | 'b') => void;
   onDraft: () => void;
-  rivalries: Rivalry[];
-  onOpenRivalry: (a: FighterArt, b: FighterArt) => void;
 }) {
   const [team, setTeam] = useState(false);
   const dealt = pair ? `${pair[0].id},${pair[1].id}` : '';
@@ -230,23 +224,7 @@ export function MakeAFight({
             </Text>
           </Animated.View>
         )}
-
-        {rivalries.length > 0 ? (
-          <View style={[styles.inset, styles.readyHead]}>
-            <Text style={styles.readyLabel}>{"Or take one that's ready"}</Text>
-            <Text style={styles.readyCount}>
-              {rivalries.length} {rivalries.length === 1 ? 'rivalry' : 'rivalries'}
-            </Text>
-          </View>
-        ) : null}
       </PageColumn>
-
-      {/* The rail is the one thing left OUTSIDE the column: it brings its own
-          inset and must reach the physical screen edge, capped column or not
-          — see the horizontal-rail rule in CLAUDE.md. */}
-      {rivalries.length > 0 ? (
-        <RivalriesRail rivalries={rivalries} onOpen={onOpenRivalry} headless />
-      ) : null}
     </View>
   );
 }
@@ -543,18 +521,4 @@ const styles = StyleSheet.create({
   },
   dim: { opacity: 0.6 },
   off: { opacity: 0.35 },
-
-  readyHead: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(245,235,220,0.14)',
-    marginTop: 26,
-    paddingTop: 16,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  // One subhead spec across the tab — see SUBHEAD in constants/arenaType.
-  readyLabel: { ...SUBHEAD, color: INK_TEXT.muted },
-  readyCount: { ...SUBHEAD, color: INK_TEXT.faint },
 });

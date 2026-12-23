@@ -234,10 +234,10 @@ so a pair generates once, ever. The shareable poster is
 The Arena (`app/(tabs)/versus.tsx` / `.web.tsx`) is fed by `useVersusHub`:
 today's debate plus its editorial hook line, curated rivalries
 (`get_top_rivalries`), the villains with the most enemies (`get_most_feared`,
-component `HallOfInfamy`) and a fame-ranked pool of famous heroes. Every query
+`Villains` on the web, `HallOfInfamy` in the app) and a fame-ranked pool of famous heroes. Every query
 degrades to a hidden section, never a broken page. `useDiscoveryRows` derives
-the web's rows from what the hub already fetched, each pair once across all of
-them. `feedSettled` does not wait for the villains: they come last on the page.
+the three kinds of fight in `PickAFight` from what the hub already fetched, each pair
+once across all of them. `feedSettled` does not wait for the villains: they come last on the page.
 
 `get_most_feared` serves a saved ranking: `section_cache` (key `most_feared`)
 holds the top 60 ids and counts, refreshed at 04:20 after `nightly_maintenance()`
@@ -295,7 +295,7 @@ What it is made of, back to front:
 
 | Piece                                   | What it does                                                                                                                                                                         |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `StageLight`                            | A lamp each side, the line between them, and the winner's light over all of it. The line is the slash of the VS, carried on to both edges of the stage at the same angle                 |
+| `StageLight`                            | A lamp each side, the line between them, and the winner's light over all of it. The line is the slash of the VS, carried on to both edges of the stage at the same angle             |
 | `StageFighter`                          | One of them: placed by `stand`, and in the light or out of it (`Stance`)                                                                                                             |
 | `StageShade`                            | Ink along the bottom and down the sides. The page behind has to be `SURFACE.ink`, or its edge shows                                                                                  |
 | `stand` (`src/lib/debate/stand.ts`)     | Where to put a cut-out for its nose and eyes to be exactly here with a head exactly this big. The landing page uses it too                                                           |
@@ -353,7 +353,7 @@ to the size of a screen, in the app, on the web, on the share poster and on the 
   versions of the app already on phones do, so it stays.
 
 **A card about a fight uses `FaceOff`**, which is all of the above at the size of a
-card: today's battle, the rivalry on the home page and the rows of match-ups. Give
+card: today's battle, the rivalry on the home page and, in the app, `PickAFight`. Give
 it a height of about three quarters of its width, or chins go under the VS.
 
 Under it, `TodayStrip` shows today's three games as the week's chart does, and
@@ -361,10 +361,33 @@ is told to look again when a vote lands so its trophy goes on.
 
 ### The web page
 
-Ink for the debate, then one sheet of paper: today's three, `DealtFight` (a pair
-dealt by `dealFight` from the battle squads, never team mates and never far
-apart in strength), the rows of match-ups and the villains. The rows are grids of
-whole rows from 640px and rails below it.
+All of it is on the one dark stage, and it goes from the least to choose to the most:
+
+1. **The debate**, a little less than a screen tall (`PEEK`), so that what is next shows.
+2. **`TodayStrip`**, on ink.
+3. **`DealtFight`**, "Any two you like": a pair dealt by `dealFight` from the battle
+   squads, never team mates, never far apart in strength, and always two people who
+   have been cut out (`stands`), or there would be nobody there. Tap either name to keep
+   the other and choose somebody else.
+4. **`PickAFight`**: one row of choices and one of fights. The choices are the three kinds
+   (`KINDS` in `src/lib/arena/board.ts`) and then people (`PEOPLE`). A person's fights are
+   with their real enemies (`circleQuery`, the same list and cache as the fight builder),
+   and the last card is anybody else against them. It is a grid of two rows from 760px and
+   a rail below it.
+5. **Five against five**, and "Build two teams".
+6. **`Villains`**, each in their own light. Tap one to choose who faces them.
+
+**A small picture of a fight is `LitPair`** (`FightPicture` where somebody might not be cut
+out): the big stage's two lights and two people at the size of a card, laid out by
+`litPair`. Heads are the same size from one card to the next, except in David and Goliath,
+where the first one is meant to be small. Room over their heads comes from `topOf`, the very
+top of their cut-out, and not from `crownOf`: a stage has nothing for one thin wing to run
+into, but a card would cut it off. Anybody taller than two heads fades out there
+(`LitPair`'s `tall`), and so does a back or a crown that the painting itself stopped short
+of (`wornOf`).
+
+`__tests__/components/arena/ArenaPage.test.tsx` holds everything the Arena offers, on both
+platforms. If a new layout loses one of them, it fails.
 
 ### The native page is three acts, grouped by intent
 
@@ -373,8 +396,9 @@ Three people open this tab: the one keeping a **streak**, the one who wants a
 answers those three in that order, and nothing appears twice.
 
 1. **Today.** `DebateStage`, then `TodayStrip`.
-2. **Make a fight.** `MakeAFight`: a one-v-one / team toggle over two fighters,
-   a shuffle, then the rivalries rail.
+2. **Make a fight.** `MakeAFight`: a one-v-one / team toggle over two fighters
+   and a shuffle. Then `PickAFight`, the same one as the web's, with `FaceOff`'s two
+   paintings for its pictures because the light on the web's is all CSS.
 3. **Fight a villain.** `HallOfInfamy`.
 
 **`MakeAFight` arrives with a fight already in it.** The first version drew two
@@ -403,15 +427,14 @@ screen for a drafted battle and needs two rosters in its query string, so
 opening it bare lands on an error page. Team mode passes `?mode=team`, which
 opens the builder at three a side.
 
-**The rail is spread, not just ranked.** `get_top_rivalries` orders by the two
+**The rivalries are spread, not just ranked.** `get_top_rivalries` orders by the two
 fighters' summed fame — a fine ranking and a poor sequence, because the single
 most famous character appears in many of the top pairs and leads three or four
 cards in a row, making twelve curated rivalries read as one hero versus a queue.
 `spreadRivalries` (`src/lib/versus.ts`) greedily emits the highest-ranked pair
 that shares no fighter with the card just emitted, falling back when every
 candidate shares one. It is lossless — a rail of nothing but Batman rivalries
-cannot be spread, and dropping cards to fake it would make the count beside the
-rail a lie.
+cannot be spread. `fightsOf` runs it for both platforms.
 
 **Rivals have met.** `mapRivalryRows` drops pairs from two different universes, which
 the function returns because it ranks by fame. They belong in Marvel against DC.
@@ -424,9 +447,6 @@ through it. Below `CROWD_FLOOR` (10) votes the
 bar shows the pair's all-time record, labelled as such, with the day's call count
 underneath — one vote is usually your own, and reflecting it back as a full-width
 100% bar is a verdict the app has no business claiming.
-
-**The rivalries rail is spread on both platforms** — `versus.web.tsx` runs the
-same `spreadRivalries` as the native hub.
 
 **The mode control's track is a CHILD of the section inset, never merged with
 it.** As `[styles.inset, styles.modes]` the two padding rules collided: the
@@ -460,10 +480,6 @@ r = h/2, thumb r = (h − 2i)/2 = track r − i). The label carries an explicit
 `lineHeight` because the thumb's height is padding plus that number, and leaving
 it to the font's default makes the control's geometry a property of the font.
 
-`RivalriesRail` takes `headless` so a section that supplies its own label does
-not get a second heading. The rail still brings its own inset and must sit
-**outside** any padded wrapper — see the horizontal-rail rule in CLAUDE.md.
-
 The button under a decided debate counts the takes only when there are some:
 `0 takes` advertises that nobody bothered.
 
@@ -478,7 +494,7 @@ takes an `eyebrow` prop so each surface names what tapping a card does.
 art is drawn portrait, so `cover` plus a top anchor inside a landscape box crops
 it to a wide band across the top of the figure — on most of the catalogue,
 somewhere between the hairline and the chin. Every other fighter card in the app
-(the showdown's `HoloCard`, the rivalry rail's split portraits) is portrait for
+(the showdown's `HoloCard`) is portrait for
 that reason; these were the exception. The squad placeholders stay short because
 there is nothing in them to see.
 

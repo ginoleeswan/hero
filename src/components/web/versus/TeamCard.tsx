@@ -2,13 +2,13 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { SURFACE } from '../../../constants/colors';
+import { COLORS, INK_TEXT, SURFACE } from '../../../constants/colors';
 import type { Squad } from '../../../lib/clash/clash';
 import { groupShot } from '../../../lib/clash/clashLayout';
-import { figureUrl } from '../../../lib/game/figures';
+import { faceUri } from '../../film/faceUri';
 import { RadialBloom } from '../../ui/RadialBloom';
 import { pressTransform } from '../pressStyles';
-import { MatchupNames } from './MatchupCard';
+import { Text } from '../../ui/Text';
 
 const SHOWN = 3;
 
@@ -52,7 +52,7 @@ export function TeamCard({
         [s.card, { width }, pressTransform({ hovered: over, pressed })] as object
       }
     >
-      <View style={[s.frame, { height }, over && (s.frameOver as object)] as object}>
+      <View style={[s.frame, { height }]}>
         {sides.map(({ squad }, i) => (
           <View
             key={squad.id}
@@ -75,7 +75,7 @@ export function TeamCard({
             {who.map((f, k) => (
               <Image
                 key={f.id}
-                source={{ uri: figureUrl(f.id, at[k].w) }}
+                source={{ uri: faceUri(f.id, at[k].w) }}
                 style={
                   [
                     s.figure,
@@ -91,7 +91,9 @@ export function TeamCard({
           </View>
         ))}
       </View>
-      <MatchupNames a={a.name} b={b.name} />
+      <Text style={[s.names, over && s.namesOver]} numberOfLines={2}>
+        {a.name} <Text style={[s.names, s.or]}>or</Text> {b.name}?
+      </Text>
     </Pressable>
   );
 }
@@ -104,16 +106,24 @@ const s = StyleSheet.create({
   } as object,
   frame: {
     overflow: 'hidden',
-    borderRadius: 16,
     backgroundColor: SURFACE.ink,
-    transition: 'box-shadow 220ms ease',
+    maskImage: 'linear-gradient(to right, transparent, #000 7%, #000 93%, transparent)',
   } as object,
-  frameOver: { boxShadow: '0 14px 28px rgba(11,24,32,0.26)' } as object,
   glow: { position: 'absolute', top: '-20%' },
   team: { transition: 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1)' } as object,
   figure: {
     position: 'absolute',
     filter: 'drop-shadow(0 0 5px rgba(11,24,32,0.8))',
   } as object,
+  names: {
+    fontFamily: 'Flame-Regular',
+    fontSize: 18,
+    lineHeight: 23,
+    color: INK_TEXT.primary,
+    textAlign: 'center',
+    textWrap: 'balance',
+  } as object,
+  namesOver: { color: COLORS.orange },
+  or: { color: INK_TEXT.muted },
   turned: { transform: [{ scaleX: -1 }] },
 });

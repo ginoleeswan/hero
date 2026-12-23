@@ -16,6 +16,17 @@ const CUTOUTS = cutouts as unknown as Record<string, [number, number, number, nu
 const CROWNS = crowns as Record<string, number>;
 export const crownOf = (id: string): number => CROWNS[id] ?? 1.2;
 
+/** The highest a wing or a spike is worth making room for, in heads. */
+const TALLEST = 2;
+/**
+ * How far above their eyes the very top of them is, counting one thin wing, which `crownOf`
+ * does not: there is nothing for that to run into on a stage, but a card would cut it off.
+ */
+export function topOf(id: string): number {
+  const [face, cut] = [FACES[id], CUTOUTS[id]];
+  return face && cut ? Math.min(TALLEST, (face[1] - cut[1]) / face[2]) : 1.2;
+}
+
 /** Whose brow, visor or hat goes out past their nose, and how far, in heads. */
 const FRONTS = fronts as Record<string, number>;
 /** A visor with a beam coming out of it is no reason to be on the other side of the stage. */
@@ -29,6 +40,8 @@ export interface Standing extends Box {
   painted: 'left' | 'right';
   /** The painting stopped in the middle of the back of their head, in a straight line. */
   cut: boolean;
+  /** And here it stopped before the top of what is on their head. */
+  capped: boolean;
 }
 
 /** Which way they look when nobody has turned them round. */
@@ -57,5 +70,6 @@ export function stand(
     flip: leftward !== (looks === 'left'),
     painted: leftward ? 'left' : 'right',
     cut: back < 6,
+    capped: cut[1] < 6,
   };
 }

@@ -2,11 +2,11 @@
 //
 //   1. Today: the debate, then today's three games as stickers to collect.
 //   2. Make a fight: everything that starts one, ordered by how much say you
-//      want. Build it, take one that is ready, or let the app choose.
+//      want. Build it, let the app choose, or pick one that is ready.
 //   3. Fight a villain: the ones with the most enemies.
 //
 // The web's is versus.web.tsx. Both use DebateStage, TodayStrip and useVersusHub.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -18,6 +18,7 @@ import { TodayStrip } from '../../src/components/debate/TodayStrip';
 import { HallOfInfamy } from '../../src/components/home/HallOfInfamy';
 import { PageColumn, READING_MAX_WIDTH } from '../../src/components/ui/PageColumn';
 import { MakeAFight } from '../../src/components/versus/MakeAFight';
+import { PickAFight } from '../../src/components/versus/PickAFight';
 import { COLORS, SURFACE } from '../../src/constants/colors';
 import { tabTopClearance, TAB_BAR_CLEARANCE } from '../../src/constants/layout';
 import { useDailyStreak } from '../../src/hooks/useDailyStreak';
@@ -26,7 +27,7 @@ import { useStageArea } from '../../src/hooks/useStageArea';
 import { useVersusHub } from '../../src/hooks/useVersusHub';
 import { useWeek } from '../../src/hooks/useWeek';
 import { stashFighters, type FighterArt } from '../../src/lib/compareHandoff';
-import { pickRandomPair, spreadRivalries } from '../../src/lib/versus';
+import { pickRandomPair } from '../../src/lib/versus';
 
 export default function VersusScreen() {
   const router = useRouter();
@@ -34,8 +35,7 @@ export default function VersusScreen() {
   const topInset = useStableTopInset();
   const area = useStageArea();
   const page = useRef<ScrollView>(null);
-  const { matchup, hookText, takesCount, rivalries, iconicPool, loading, mostFeared } =
-    useVersusHub();
+  const { matchup, hookText, takesCount, iconicPool, loading, mostFeared } = useVersusHub();
   const { week, fresh, refresh } = useWeek();
   const streak = useDailyStreak();
 
@@ -71,9 +71,6 @@ export default function VersusScreen() {
     }
     router.push(`/compare/${keep.id}/pick?name=${encodeURIComponent(keep.name ?? '')}`);
   };
-
-  // One fighter per card until the list is exhausted — see spreadRivalries.
-  const spreadRail = useMemo(() => spreadRivalries(rivalries), [rivalries]);
 
   return (
     // NO collapsable={false} here, deliberately. Adding it let iOS pair this
@@ -136,9 +133,17 @@ export default function VersusScreen() {
           // query string. The builder routes: one-a-side goes to
           // /compare/[a]/[b], anything larger to the team draft.
           onDraft={() => router.push('/compare/pick?mode=team')}
-          rivalries={spreadRail}
-          onOpenRivalry={openArena}
         />
+        <View style={styles.pick}>
+          <PickAFight
+            width={area.width}
+            edge={area.width >= 760 ? 32 : 20}
+            onFight={openArena}
+            onAgainst={(who) =>
+              router.push(`/compare/${who.id}/pick?name=${encodeURIComponent(who.name)}`)
+            }
+          />
+        </View>
 
         {/* ── Act 3 — a third way to start a fight, not a browse rail ──
               These cards opened the character page, which is what the same
@@ -166,5 +171,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.deepNavy },
   scroll: { flex: 1, backgroundColor: COLORS.deepNavy },
 
+  pick: { paddingBottom: 40 },
   today: { paddingHorizontal: 16, paddingBottom: 18 },
 });

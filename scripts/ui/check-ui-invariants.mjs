@@ -69,8 +69,6 @@ const ALLOW = {
   // class the check has to be told about.
   'src/components/home/HallOfInfamy.tsx:feared':
     'Sits on the card’s dark scrim over the portrait — 4.94:1 against deep ink, not beige.',
-  'src/components/web/home/HallOfInfamy.tsx:feared':
-    'Sits on the card’s dark scrim over the portrait — 4.94:1 against deep ink, not beige.',
 };
 
 // ── file collection ─────────────────────────────────────────────────────────

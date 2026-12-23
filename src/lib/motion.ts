@@ -13,7 +13,7 @@ export const MOTION = {
   staggerCap: 8, // max items that stagger; the rest arrive with item 8
 } as const;
 
-/** Decisive settle — fast out, gentle landing. Used by Reveal, MatchupCard. */
+/** Decisive settle — fast out, gentle landing. Used by Reveal. */
 export const EASE_OUT_EXPO = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 /** Playful overshoot — springs slightly past then back. Used by ShowdownStage. */

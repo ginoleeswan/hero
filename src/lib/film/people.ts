@@ -1,11 +1,8 @@
 // Everybody in a film, in the order they are billed, with whoever plays them, and which side
 // of the poster they stand on: the good to the left of it and the bad to the right.
-import crowns from '../debate/crowns.json';
-import cutouts from '../debate/cutouts.json';
-import faces from '../debate/faces.json';
 import type { HeroTitleCastMember, TitleHero } from '../db/titles';
-import { figureOf } from '../game/figures';
-import held from '../landing/held.json';
+import crowns from '../debate/crowns.json';
+import { LAST, stands } from '../debate/stands';
 import { castingOf } from './casting';
 
 export interface Part {
@@ -36,13 +33,6 @@ export interface Face {
   name: string;
 }
 export type Sides = [good: Face[], bad: Face[]];
-
-/** His painting is much closer than everybody else's, so he is never the one in front. */
-const LAST = new Set(['149']);
-
-/** Cut out of their painting, so they can stand on a stage. */
-const stands = (id: string): boolean =>
-  id in faces && id in cutouts && figureOf(id) !== null && !(id in held);
 
 const face = ({ id, name }: TitleHero): Face => ({ id, name });
 

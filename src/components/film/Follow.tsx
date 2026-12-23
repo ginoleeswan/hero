@@ -4,18 +4,12 @@
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { COLORS, INK_TEXT } from '../../constants/colors';
 import type { TitleHero, TitleRecommendation } from '../../lib/db/titles';
-import { lightOf } from '../../lib/debate/light';
-import { looksOf, stand } from '../../lib/debate/stand';
-import { groundOf } from '../../lib/profile/star';
 import { useTitlesWith } from '../../lib/query/titleQueries';
-import { boxStyle } from '../game/packet/GuessField';
-import { HeroImage } from '../HeroImage';
+import { FACE_OVER, FACE_TAB, FaceTab } from '../ui/FaceTab';
 import { Text } from '../ui/Text';
-import { faceUri } from './faceUri';
 import { FilmTile, POSTER, Section, over, type Column } from './Sections';
 
 const WEB = Platform.OS === 'web';
@@ -27,53 +21,6 @@ const FADE = {
   animationDuration: 320,
   animationTimingFunction: 'ease-out',
 } as object;
-
-const TAB = { wide: 104, narrow: 84 };
-/** Room for the top of a head over its frame. */
-const OVER = 20;
-
-function Head({ hero, w, on }: { hero: TitleHero; w: number; on: boolean }) {
-  const looks = looksOf(hero.id);
-  const x = looks === 'right' ? w * 0.8 : w * 0.2;
-  const spot = stand(hero.id, { x, y: OVER + w * 0.42, size: w * 0.46, looks });
-  const light = lightOf(groundOf(hero.id));
-  return (
-    <View style={{ width: w, height: w + OVER }}>
-      <View style={[styles.frame, { top: OVER, width: w, height: w }]}>
-        {on ? (
-          <LinearGradient
-            colors={[light[2], light[1], light[3]]}
-            locations={[0, 0.5, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-        ) : null}
-        {spot ? null : (
-          <HeroImage
-            id={hero.id}
-            name={hero.name}
-            imageUrl={hero.image_url}
-            portraitUrl={hero.portrait_url}
-            imageMdUrl={hero.image_md_url}
-            grid
-            contentFit="cover"
-            contentPosition="top"
-            style={[StyleSheet.absoluteFill, !on && styles.off]}
-          />
-        )}
-      </View>
-      {spot ? (
-        <View style={[styles.clip, { width: w, height: w + OVER }]}>
-          <Image
-            source={{ uri: faceUri(hero.id, spot.w) }}
-            style={[styles.at, boxStyle(spot), spot.flip && styles.flip, !on && styles.off]}
-            contentFit="fill"
-            accessible={false}
-          />
-        </View>
-      ) : null}
-    </View>
-  );
-}
 
 export function Follow({
   film,
@@ -105,7 +52,7 @@ export function Follow({
   // One that is further up the page is still one that they are in.
   const theirs = unseen?.length ? unseen : others;
   const films = lead ? theirs?.slice(0, MOST) : like;
-  const tab = TAB[c.wide ? 'wide' : 'narrow'];
+  const tab = FACE_TAB[c.wide ? 'wide' : 'narrow'];
   const w = POSTER[c.wide ? 'wide' : 'narrow'];
   const title = lead ? `More with ${lead.name}` : 'More like this';
 
@@ -119,25 +66,15 @@ export function Follow({
           contentContainerStyle={{ paddingHorizontal: c.edge, gap: 10 }}
         >
           {leads.map((hero) => {
-            const on = hero.id === picked;
             return (
-              <Pressable
+              <FaceTab
                 key={hero.id}
-                role="tab"
-                aria-selected={on}
-                accessibilityLabel={`More with ${hero.name}`}
-                onPress={() => setPicked(hero.id)}
-                style={({ pressed }) => [
-                  { width: tab },
-                  WEB && styles.can,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Head hero={hero} w={tab} on={on} />
-                <Text style={[styles.name, on && styles.nameOn]} numberOfLines={2}>
-                  {hero.name}
-                </Text>
-              </Pressable>
+                hero={hero}
+                w={tab}
+                on={hero.id === picked}
+                label={`More with ${hero.name}`}
+                onPick={() => setPicked(hero.id)}
+              />
             );
           })}
           {like.length > 0 ? (
@@ -147,7 +84,7 @@ export function Follow({
               accessibilityLabel="More like this"
               onPress={() => setPicked(LIKE)}
               style={({ pressed }) => [
-                { width: tab, paddingTop: OVER },
+                { width: tab, paddingTop: (tab / FACE_TAB.wide) * FACE_OVER },
                 WEB && styles.can,
                 pressed && styles.pressed,
               ]}
@@ -207,24 +144,6 @@ export function Follow({
 }
 
 const styles = StyleSheet.create({
-  frame: {
-    position: 'absolute',
-    left: 0,
-    borderRadius: 20,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-    backgroundColor: 'rgba(245,235,220,0.08)',
-  },
-  clip: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    overflow: 'hidden',
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-  },
-  at: { position: 'absolute' },
-  flip: { transform: [{ scaleX: -1 }] },
   off: {
     opacity: 0.62,
     ...Platform.select({

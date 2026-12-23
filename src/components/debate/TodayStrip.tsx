@@ -1,11 +1,10 @@
-// Today's three games, as the week's chart shows them: printed in faint ink
-// until they are played, and filled in once they are.
+// Today's three games, on the dark under today's debate. What each of them is about is there
+// to be seen before it is played, and how it went is under it once it has been.
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { ORANGE_INK, PAPER_TEXT } from '../../constants/colors';
+import { COLORS, INK_TEXT } from '../../constants/colors';
 import { GAMES, type Game, type WeekDay } from '../../lib/week/week';
-import { PaperCard } from '../ui/PaperCard';
 import { Text } from '../ui/Text';
 import { WeekSlot } from '../week/WeekSlot';
 
@@ -34,10 +33,10 @@ export function TodayStrip({
   style?: StyleProp<ViewStyle>;
 }) {
   const router = useRouter();
-  const height = wide ? 132 : 96;
+  const height = wide ? 112 : 92;
   const go = (path: string) => router.push(path as Parameters<typeof router.push>[0]);
   return (
-    <PaperCard style={[styles.card, wide && styles.cardWide, style]}>
+    <View style={[styles.card, wide && styles.cardWide, style]}>
       <View style={[styles.head, wide && styles.headWide]}>
         <Text role="heading" aria-level={2} style={[styles.title, wide && styles.titleWide]}>
           {day?.full ? 'All three done' : 'Today’s three'}
@@ -46,7 +45,7 @@ export function TodayStrip({
           <Text style={styles.blurb}>
             {day?.full
               ? 'That’s a full day on your chart. New ones at midnight UTC.'
-              : 'Play one and it fills in.'}
+              : 'A minute each, and new ones every day.'}
           </Text>
         ) : null}
         <Pressable
@@ -55,7 +54,7 @@ export function TodayStrip({
           style={({ pressed }) => [styles.more, pressed && styles.pressed]}
         >
           <Text style={styles.moreText}>{streak > 1 ? `${streak}-day streak` : 'Your week'}</Text>
-          <Ionicons name="chevron-forward" size={14} color={ORANGE_INK} />
+          <Ionicons name="chevron-forward" size={14} color={COLORS.orange} />
         </Pressable>
       </View>
       <View style={[styles.row, wide && styles.rowWide]}>
@@ -72,6 +71,7 @@ export function TodayStrip({
                   key={slot.done ? 'done' : 'open'}
                   slot={slot}
                   today
+                  ink
                   height={height}
                   tilt={TILT[i]}
                   delay={landing < 0 ? null : 200 + landing * 200}
@@ -82,16 +82,23 @@ export function TodayStrip({
           );
         })}
       </View>
-    </PaperCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { paddingTop: 16, paddingBottom: 12, paddingHorizontal: 12 },
+  card: {
+    paddingTop: 16,
+    paddingBottom: 12,
+    paddingHorizontal: 12,
+    borderRadius: 24,
+    borderCurve: 'continuous',
+    backgroundColor: 'rgba(245,235,220,0.06)',
+  },
   cardWide: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 28,
+    paddingVertical: 24,
     paddingHorizontal: 48,
     gap: 48,
   },
@@ -114,17 +121,17 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_400Regular',
     fontSize: 15,
     lineHeight: 22,
-    color: PAPER_TEXT.muted,
+    color: INK_TEXT.muted,
   },
   title: {
     fontFamily: 'Flame-Regular',
     fontSize: 23,
     lineHeight: 30,
-    color: PAPER_TEXT.primary,
+    color: INK_TEXT.primary,
   },
-  titleWide: { fontSize: 38, lineHeight: 47 },
+  titleWide: { fontSize: 30, lineHeight: 37 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
-  moreText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: ORANGE_INK },
+  moreText: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.orange },
   pressed: { opacity: 0.6 },
   row: { flexDirection: 'row' },
   rowWide: { flex: 3 },
@@ -134,6 +141,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_800ExtraBold',
     fontSize: 13,
     lineHeight: 18,
-    color: PAPER_TEXT.muted,
+    color: INK_TEXT.muted,
   },
 });
