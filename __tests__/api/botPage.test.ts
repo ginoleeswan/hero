@@ -2,6 +2,7 @@ import {
   buildCategoryBotPage,
   buildCharacterBotPage,
   buildFranchiseBotPage,
+  buildHouseBotPage,
   buildNotFoundPage,
   buildTeamBotPage,
   buildTitleBotPage,
@@ -87,18 +88,47 @@ describe('entitySameAs', () => {
 });
 
 describe('metaDescription', () => {
-  it('prefers the stripped description', () => {
-    expect(metaDescription(hero())).toBe('The Last Son of Krypton.');
+  const rel = {
+    enemies: [
+      { id: 'h_3', name: 'Lex Luthor' },
+      { id: 'h_5', name: 'Brainiac' },
+      { id: 'h_6', name: 'Zod' },
+    ],
+    allies: [{ id: 'h_2', name: 'Batman' }],
+    teammates: [],
+  };
+
+  it('says what is on the page, by name', () => {
+    expect(metaDescription(hero(), rel)).toBe(
+      'Superman (Clark Kent) from DC Comics: power stats, enemies like Lex Luthor and Brainiac and allies like Batman.',
+    );
+  });
+  it('uses the summary when there is little else on the page', () => {
+    const thin = hero({ strength: null, summary: 'A tank driver who died in action.' });
+    expect(metaDescription(thin)).toContain('A tank driver who died in action.');
+  });
+  it('never opens on the heading or the caption of the article', () => {
+    const article = hero({
+      strength: null,
+      description:
+        '<h2>Origin</h2><figure><figcaption>Young Clark</figcaption></figure><p>Sent from <a>Krypton</a> , he landed in Kansas.</p>',
+    });
+    expect(metaDescription(article)).toBe('Sent from Krypton, he landed in Kansas.');
   });
   it('falls back to boilerplate when no prose exists', () => {
-    expect(metaDescription(hero({ description: null, summary: null }))).toContain(
+    expect(metaDescription(hero({ strength: null, description: null, summary: null }))).toContain(
       'Powers, stats, allies, enemies',
     );
   });
-  it('truncates long descriptions', () => {
-    const long = metaDescription(hero({ description: 'x'.repeat(500) }));
-    expect(long.length).toBeLessThanOrEqual(300);
-    expect(long.endsWith('…')).toBe(true);
+  it('ends a long one at a sentence', () => {
+    const long = metaDescription(
+      hero({
+        strength: null,
+        description: null,
+        summary: `${'a'.repeat(200)}. ${'b '.repeat(200)}`,
+      }),
+    );
+    expect(long).toBe(`${'a'.repeat(200)}.`);
   });
 });
 
@@ -169,6 +199,47 @@ describe('buildCharacterBotPage', () => {
     expect(html).toContain('href="/compare/h_1/h_3"');
     expect(html).toContain('Superman vs Lex Luthor — who wins?');
     expect(html).toContain('href="/universe/dc"');
+  });
+
+  it('keeps the article itself to a paragraph: the page people see does not have it', () => {
+    const page = buildCharacterBotPage(
+      hero({ summary: null, description: `<p>${'Word after word. '.repeat(400)}</p>` }),
+      { allies: [], enemies: [], teammates: [] },
+    );
+    const about = page.match(/<h2>About<\/h2><p>(.*?)<\/p>/)![1];
+    expect(about.length).toBeLessThanOrEqual(500);
+    expect(about.endsWith('Word after word.')).toBe(true);
+  });
+
+  it('gives the family, the films, the trivia and what each power does', () => {
+    const page = buildCharacterBotPage(
+      hero({ occupation: '-' }),
+      { allies: [], enemies: [], teammates: [] },
+      {
+        family: [
+          { name: 'Jor-El', role: 'father, deceased', related_hero_id: 'h_7' },
+          { name: 'Ma Kent', role: null, related_hero_id: null },
+        ],
+        houses: [{ slug: 'el', name: 'House of El' }],
+        titles: [
+          { id: 'tmdb:1', title: 'Superman', year: 1978 },
+          { id: 'tmdb:2', title: 'Superman', year: 1978 },
+        ],
+        facts: [
+          { kind: 'did_you_know', content: 'He <3 journalism.', subject: null, position: 0 },
+          { kind: 'power_explainer', content: 'He just goes up.', subject: 'Flight', position: 0 },
+          { kind: 'era_summary', content: 'He debuted in 1938.', subject: null, position: 0 },
+        ],
+      },
+    );
+    expect(page).toContain('<a href="/character/h_7">Jor-El</a>: father, deceased');
+    expect(page).toContain('<li>Ma Kent</li>');
+    expect(page).toContain('<a href="/house/el">House of El family tree</a>');
+    expect(page.match(/Superman \(1978\)/g)).toHaveLength(1);
+    expect(page).toContain('He &lt;3 journalism.');
+    expect(page).toContain('Flight: He just goes up.');
+    expect(page).toContain('He debuted in 1938.');
+    expect(page).not.toContain('Occupation');
   });
 
   it('escapes hero-controlled fields everywhere, including JSON-LD', () => {
@@ -278,8 +349,9 @@ describe('buildVsBotPage', () => {
     const faq = ld['@graph'].find((n: { '@type': string }) => n['@type'] === 'FAQPage');
     expect(faq).toBeDefined();
     expect(faq.mainEntity[0].name).toBe('Who would win in a fight, Superman or Doomsday?');
-    // 3–1 tally → Superman favoured at 75% of 4 votes.
-    expect(faq.mainEntity[0].acceptedAnswer.text).toContain('favours Superman, with 75% of 4');
+    expect(faq.mainEntity[0].acceptedAnswer.text).toContain(
+      'Superman leads Doomsday in 1 of 6 power stats.',
+    );
   });
 
   it('gives an open-debate FAQ answer when there are no votes', () => {
@@ -289,6 +361,22 @@ describe('buildVsBotPage', () => {
     );
     const faq = ld['@graph'].find((n: { '@type': string }) => n['@type'] === 'FAQPage');
     expect(faq.mainEntity[0].acceptedAnswer.text).toContain('open debate');
+  });
+
+  it('answers with the verdict and the numbers until there are votes to speak of', () => {
+    const answer = (votes: { votesA: number; votesB: number }) =>
+      JSON.parse(
+        buildVsBotPage(a, b, votes, { forA: [], forB: [] }, 'Superman, just.').match(
+          /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+        )![1],
+      )['@graph'].find((n: { '@type': string }) => n['@type'] === 'FAQPage').mainEntity[0]
+        .acceptedAnswer.text;
+    expect(answer({ votesA: 1, votesB: 0 })).toBe(
+      "Superman, just. Superman leads Doomsday in 1 of 6 power stats. It's an open debate: vote on Mythique.",
+    );
+    expect(answer({ votesA: 30, votesB: 10 })).toContain(
+      '75% of 40 Mythique votes go to Superman.',
+    );
   });
 
   it('marks up total community votes as an InteractionCounter', () => {
@@ -402,5 +490,41 @@ describe('buildFranchiseBotPage', () => {
 
   it('links the roster into the character graph', () => {
     expect(html).toContain('href="/character/h_1"');
+  });
+});
+
+describe('buildHouseBotPage', () => {
+  const html = buildHouseBotPage({
+    house: {
+      slug: 'el',
+      name: 'House of El',
+      universe: 'DC Comics',
+      words: null,
+      seat: 'Krypton',
+      blurb: 'The last of them, twice over.',
+    },
+    members: [
+      { id: 'h_1', name: 'Superman' },
+      { id: 'h_7', name: 'Jor-El' },
+      { id: 'h_8', name: 'Supergirl' },
+    ],
+    edges: [
+      { hero_id: 'h_1', related_hero_id: 'h_7', role: 'father, deceased' },
+      { hero_id: 'h_1', related_hero_id: 'h_8', role: 'cousin' },
+      { hero_id: 'h_1', related_hero_id: 'h_99', role: 'not in this house' },
+      { hero_id: 'h_1', related_hero_id: null, role: 'nobody' },
+    ],
+  });
+
+  it('says who is what to whom, in words', () => {
+    expect(html).toContain('<h1>House of El family tree</h1>');
+    expect(html).toContain('<a href="/character/h_7">Jor-El</a> (father, deceased)');
+    expect(html).toContain('<a href="/character/h_8">Supergirl</a> (cousin)');
+    expect(html).not.toContain('not in this house');
+    expect(html).toContain('rel="canonical" href="https://mythique.app/house/el"');
+  });
+
+  it('never asks for a drawn card', () => {
+    expect(html).not.toContain('/api/og');
   });
 });

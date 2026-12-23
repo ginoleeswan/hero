@@ -49,6 +49,17 @@
       "destination": "/api/share-meta?kind=house&slug=:slug"
     },
     {
+      "source": "/house/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Gg]ooglebot|Google-InspectionTool|GoogleOther|[Bb]ingbot|BingPreview|DuckDuckBot|YandexBot|Baiduspider|Slurp|OAI-SearchBot|ChatGPT-User|PerplexityBot|Perplexity-User|Claude-User|Applebot).*"
+        }
+      ],
+      "destination": "/api/bot-page?kind=house&slug=:slug"
+    },
+    {
       "source": "/event/:slug/:edition",
       "has": [
         {

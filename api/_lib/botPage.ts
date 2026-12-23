@@ -69,6 +69,19 @@ export type BotHeroRelations = {
   teammates: RelatedLite[];
 };
 
+/** Somebody in a character's family. `role` is what they are to that character: "father, deceased". */
+export type BotKin = { name: string; role: string | null; related_hero_id: string | null };
+
+/** What Mythique knows that the sites it learned the rest from do not say in one place. */
+export type BotHeroExtras = {
+  family: BotKin[];
+  houses: { slug: string; name: string }[];
+  titles: { id: string; title: string; year: number | null }[];
+  facts: { kind: string; content: string; subject: string | null; position: number | null }[];
+};
+
+const NO_EXTRAS: BotHeroExtras = { family: [], houses: [], titles: [], facts: [] };
+
 /** ComicVine descriptions arrive as HTML — reduce to plain text for meta/body. */
 export function stripHtml(s: string | null | undefined): string {
   if (!s) return '';
@@ -94,7 +107,7 @@ function heroLink(h: RelatedLite): string {
 
 function factRow(label: string, value: string | null | undefined): string {
   const v = value?.trim();
-  if (!v) return '';
+  if (!v || v === '-') return '';
   return `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(v)}</td></tr>`;
 }
 
@@ -103,12 +116,59 @@ function section(title: string, inner: string): string {
   return `<section><h2>${escapeHtml(title)}</h2>${inner}</section>`;
 }
 
-/** First ~2 sentences of the description, for the meta description tag. */
-export function metaDescription(hero: BotHero): string {
-  const text = stripHtml(hero.description) || stripHtml(hero.summary);
-  if (text) return text.length > 300 ? `${text.slice(0, 297)}…` : text;
-  const uni = hero.publisher ? `${hero.publisher} · ` : '';
-  return `${uni}Powers, stats, allies, enemies and every appearance of ${hero.name} on Mythique.`;
+/** As much of it as fits, to the end of a sentence where there is one. */
+function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const stop = cut.lastIndexOf('. ');
+  return stop > max / 2 ? cut.slice(0, stop + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+}
+
+/** Only the paragraphs: a ComicVine article opens on a heading and a picture's caption. */
+function prose(html: string | null | undefined): string {
+  if (!html) return '';
+  return stripHtml(
+    html.replace(/<(h[1-6]|figure|figcaption|table|aside|ul|ol)\b[^>]*>[\s\S]*?<\/\1>/gi, ' '),
+  ).replace(/ ([.,;:!?])/g, '$1');
+}
+
+/**
+ * Who they are, in a paragraph. The article itself is not here: people read it at /biography,
+ * the page this one stands in for never had it, and to a search engine four thousand characters
+ * of somebody else's article make this a copy of theirs.
+ */
+function aboutText(hero: BotHero): string {
+  const short = stripHtml(hero.summary);
+  if (short.length >= 160) return short;
+  return [short, clip(prose(hero.description), 500)].filter(Boolean).join(' ');
+}
+
+const and = (names: string[]) => names.join(' and ');
+
+/** What is on the page, by name, so that no two of them say the same. */
+export function metaDescription(
+  hero: BotHero,
+  rel: BotHeroRelations = { allies: [], enemies: [], teammates: [] },
+  extras: BotHeroExtras = NO_EXTRAS,
+): string {
+  const names = (list: RelatedLite[]) => and(list.slice(0, 2).map((h) => h.name));
+  const has = [
+    typeof hero.strength === 'number' ? 'power stats' : '',
+    rel.enemies.length > 0 ? `enemies like ${names(rel.enemies)}` : '',
+    rel.allies.length > 0 ? `allies like ${names(rel.allies)}` : '',
+    extras.family.length > 0 || extras.houses.length > 0 ? 'a family tree' : '',
+    extras.titles.length > 0 ? 'films, shows and games' : '',
+  ].filter(Boolean);
+  if (has.length < 2) {
+    const text = aboutText(hero);
+    if (text) return clip(text, 300);
+    const uni = hero.publisher ? `${hero.publisher} · ` : '';
+    return `${uni}Powers, stats, allies, enemies and every appearance of ${hero.name} on Mythique.`;
+  }
+  const real = hero.full_name?.trim();
+  const who = real && real !== hero.name ? `${hero.name} (${real})` : hero.name;
+  const from = hero.publisher ? ` from ${hero.publisher}` : '';
+  return `${who}${from}: ${has.slice(0, -1).join(', ')} and ${has[has.length - 1]}.`;
 }
 
 /** JSON-LD: ProfilePage + Person main entity + breadcrumbs. Serialized with
@@ -161,6 +221,35 @@ function statsTable(hero: BotHero): string {
 function relationList(heroes: RelatedLite[]): string {
   if (heroes.length === 0) return '';
   return `<ul>${heroes.map((h) => `<li>${heroLink(h)}</li>`).join('')}</ul>`;
+}
+
+function list(items: string[]): string {
+  return items.length > 0 ? `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>` : '';
+}
+
+/** Everybody related to them and how, and the tree they are all in. */
+function familyList({ family, houses }: BotHeroExtras): string {
+  const kin = family.map(({ name, role, related_hero_id: id }) => {
+    const who = id ? heroLink({ id, name }) : escapeHtml(name);
+    return role ? `${who}: ${escapeHtml(role)}` : who;
+  });
+  const trees = houses.map(
+    (h) =>
+      `<p><a href="/house/${encodeURIComponent(h.slug)}">${escapeHtml(h.name)} family tree</a></p>`,
+  );
+  return list(kin) + trees.join('');
+}
+
+/** Once each: a game on two databases, or a film and the game of it, read as the same line twice. */
+function titleList(titles: BotHeroExtras['titles']): string {
+  const lines = new Map<string, string>();
+  for (const t of titles) {
+    const line = `${t.title}${t.year ? ` (${t.year})` : ''}`;
+    if (!lines.has(line)) {
+      lines.set(line, `<a href="/title/${encodeURIComponent(t.id)}">${escapeHtml(line)}</a>`);
+    }
+  }
+  return list([...lines.values()]);
 }
 
 /** "Batman vs Joker — who wins?" links into /compare for the top enemies. */
@@ -238,14 +327,15 @@ function serializeLd(doc: Record<string, unknown>): string {
  * (allies, enemies, versus matchups, universe) so crawlers can walk the graph.
  * No meta-refresh — search engines must index this URL, not follow a redirect.
  */
-export function buildCharacterBotPage(hero: BotHero, rel: BotHeroRelations): string {
+export function buildCharacterBotPage(
+  hero: BotHero,
+  rel: BotHeroRelations,
+  extras: BotHeroExtras = NO_EXTRAS,
+): string {
   const name = escapeHtml(hero.name);
-  const desc = metaDescription(hero);
+  const desc = metaDescription(hero, rel, extras);
   const img = hero.portrait_url ?? hero.image_url;
-  // ComicVine descriptions can be whole wiki articles — keep the prose real
-  // (crawlers value it) but bounded, so no page balloons to tens of KB.
-  const aboutFull = stripHtml(hero.description) || stripHtml(hero.summary);
-  const about = aboutFull.length > 4000 ? `${aboutFull.slice(0, 3997)}…` : aboutFull;
+  const about = aboutText(hero);
   const uniPath = universePath(hero.publisher);
   const universe = hero.publisher
     ? uniPath
@@ -269,9 +359,20 @@ export function buildCharacterBotPage(hero: BotHero, rel: BotHeroRelations): str
     factRow('Aliases', hero.aliases?.join(', ')),
   ].join('');
 
+  const told = [...extras.facts].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  const known = told.filter((f) => f.kind === 'did_you_know');
+  const era = told.find((f) => f.kind === 'era_summary')?.content;
+  const how = new Map(
+    told.filter((f) => f.kind === 'power_explainer').map((f) => [f.subject, f.content]),
+  );
   const powers =
     hero.powers && hero.powers.length > 0
-      ? `<ul>${hero.powers.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`
+      ? `<ul>${hero.powers
+          .map((p) => {
+            const does = how.get(p);
+            return `<li>${escapeHtml(p)}${does ? `: ${escapeHtml(does)}` : ''}</li>`;
+          })
+          .join('')}</ul>`
       : '';
 
   const body = [
@@ -283,13 +384,16 @@ export function buildCharacterBotPage(hero: BotHero, rel: BotHeroRelations): str
       : '',
     `</header>`,
     img ? `<img src="${escapeHtml(img)}" alt="${name} portrait">` : '',
-    about ? section('About', `<p>${escapeHtml(about)}</p>`) : '',
+    section('About', [about, era].map((t) => (t ? `<p>${escapeHtml(t)}</p>` : '')).join('')),
     facts ? section('Profile', `<table>${facts}</table>`) : '',
     section('Power stats', statsTable(hero)),
     powers ? section('Powers', powers) : '',
-    section('Allies', relationList(rel.allies)),
+    section(`Did you know?`, list(known.map((f) => escapeHtml(f.content)))),
     section('Enemies', relationList(rel.enemies)),
+    section('Allies', relationList(rel.allies)),
     section('Teammates', relationList(rel.teammates)),
+    section(`${hero.name}’s family`, familyList(extras)),
+    section('Films, shows and games', titleList(extras.titles)),
     section('Matchups', versusLinks(hero, rel.enemies)),
     FOOTER,
   ].join('\n');
@@ -432,6 +536,22 @@ export function buildTeamBotPage(team: BotTeam, members: RelatedLite[]): string 
   });
 }
 
+/** Below this a percentage is one or two people, so the numbers do the talking. */
+const ENOUGH_VOTES = 20;
+
+/** "Superman leads Batman in 5 of 6 power stats." Empty when they have none to compare. */
+function statLead(a: BotHero, b: BotHero): string {
+  const both = STATS.map(([key]) => [a[key], b[key]]).filter(
+    (s): s is [number, number] => typeof s[0] === 'number' && typeof s[1] === 'number',
+  );
+  if (both.length === 0) return '';
+  const forA = both.filter(([x, y]) => x > y).length;
+  const forB = both.filter(([x, y]) => y > x).length;
+  if (forA === forB) return `${a.name} and ${b.name} are level on power stats.`;
+  const [ahead, behind, n] = forA > forB ? [a, b, forA] : [b, a, forB];
+  return `${ahead.name} leads ${behind.name} in ${n} of ${both.length} power stats.`;
+}
+
 /**
  * Crawlable versus page — targets the "X vs Y who would win" query space.
  * Stat-by-stat table, community tally, and onward matchup links. /compare/a/b
@@ -443,10 +563,25 @@ export function buildVsBotPage(
   b: BotHero,
   tally: { votesA: number; votesB: number },
   moreOpponents: { forA: RelatedLite[]; forB: RelatedLite[] },
+  verdict: string | null = null,
 ): string {
   const [cA, cB] = [a, b].sort((x, y) => (x.id < y.id ? -1 : 1));
   const titleText = `${a.name} vs ${b.name} — Who Would Win? | Mythique`;
-  const desc = vsShareLine(a.name, b.name, tally.votesA, tally.votesB);
+  const lead = statLead(a, b);
+  const desc =
+    tally.votesA + tally.votesB >= ENOUGH_VOTES
+      ? vsShareLine(a.name, b.name, tally.votesA, tally.votesB)
+      : [
+          `Who would win, ${a.name} or ${b.name}?`,
+          lead,
+          `Compare them side by side${verdict ? ', read the verdict' : ''} and vote.`,
+        ]
+          .filter(Boolean)
+          .join(' ');
+  const fighter = (h: BotHero) => {
+    const who = clip(aboutText(h), 260);
+    return `<li>${heroLink(h)}${who ? `: ${escapeHtml(who)}` : ''}</li>`;
+  };
   const statRows = STATS.map(([key, label]) => {
     const va = a[key];
     const vb = b[key];
@@ -486,12 +621,12 @@ export function buildVsBotPage(
     .join('');
   const body = [
     `<header><h1>${escapeHtml(a.name)} vs ${escapeHtml(b.name)}</h1>${tallyLine}</header>`,
-    section('Stat by stat', statsTableHtml),
     section(
-      'The fighters',
-      `<ul><li>${heroLink(a)} — full profile, powers and enemies</li>` +
-        `<li>${heroLink(b)} — full profile, powers and enemies</li></ul>`,
+      'Who would win?',
+      [verdict, lead].map((t) => (t ? `<p>${escapeHtml(t)}</p>` : '')).join(''),
     ),
+    section('Stat by stat', statsTableHtml),
+    section('The fighters', `<ul>${fighter(a)}${fighter(b)}</ul>`),
     section('More matchups', more ? `<ul>${more}</ul>` : ''),
     FOOTER,
   ].join('\n');
@@ -536,7 +671,7 @@ export function buildVsBotPage(
             {
               '@type': 'Question',
               name: `Who would win in a fight, ${a.name} or ${b.name}?`,
-              acceptedAnswer: { '@type': 'Answer', text: vsAnswer(a.name, b.name, tally) },
+              acceptedAnswer: { '@type': 'Answer', text: vsAnswer(a, b, tally, verdict) },
             },
           ],
         },
@@ -546,25 +681,21 @@ export function buildVsBotPage(
   });
 }
 
-/** Plain-text answer for the versus FAQ — the community lean when votes exist,
- *  otherwise an open-debate invite. Kept factual so the rich result never
- *  overstates a verdict. */
-function vsAnswer(aName: string, bName: string, tally: { votesA: number; votesB: number }): string {
+/** Plain-text answer for the versus FAQ: our verdict, the numbers, and the vote once there is one
+ *  to speak of. Kept factual so the rich result never overstates it. */
+function vsAnswer(
+  a: BotHero,
+  b: BotHero,
+  tally: { votesA: number; votesB: number },
+  verdict: string | null,
+): string {
   const total = tally.votesA + tally.votesB;
-  if (total > 0) {
-    const aLeads = tally.votesA >= tally.votesB;
-    const leader = aLeads ? aName : bName;
-    const [hi, lo] = aLeads ? [tally.votesA, tally.votesB] : [tally.votesB, tally.votesA];
-    const pct = Math.round((hi / total) * 100);
-    return (
-      `The Mythique community currently favours ${leader}, with ${pct}% of ${total} ` +
-      `votes (${hi}–${lo}). Compare their full power stats and cast your own vote.`
-    );
-  }
-  return (
-    `It's an open debate — no community votes yet. Compare ${aName} and ${bName} ` +
-    `stat by stat and cast the first vote on Mythique.`
-  );
+  const [ahead, most] = tally.votesA >= tally.votesB ? [a, tally.votesA] : [b, tally.votesB];
+  const vote =
+    total >= ENOUGH_VOTES
+      ? `${Math.round((most / total) * 100)}% of ${total} Mythique votes go to ${ahead.name}.`
+      : `It's an open debate: vote on Mythique.`;
+  return [verdict, statLead(a, b), vote].filter(Boolean).join(' ');
 }
 
 // --- Browsable hub pages (categories + universes) -------------------------
@@ -802,15 +933,84 @@ export function buildFranchiseBotPage(name: string, heroes: RelatedLite[]): stri
   });
 }
 
+// --- Family trees ---------------------------------------------------------
+
+export type BotHouse = {
+  house: {
+    slug: string;
+    name: string;
+    universe: string | null;
+    words: string | null;
+    seat: string | null;
+    blurb: string | null;
+  };
+  members: { id: string; name: string; portrait_url?: string | null }[];
+  /** `related_hero_id` is `hero_id`'s `role`: Damian, Batman, "son". */
+  edges: { hero_id: string; related_hero_id: string | null; role: string | null }[];
+};
+
+/**
+ * Crawlable family tree: "Skywalker family tree", "who is Damian Wayne's father". The page draws
+ * a tree, which a crawler cannot read, so this says it: each of them, and who is what to them.
+ */
+export function buildHouseBotPage({ house, members, edges }: BotHouse): string {
+  const by = new Map(members.map((m) => [m.id, m]));
+  const heading = `${house.name} family tree`;
+  const some = members.slice(0, 3).map((m) => m.name);
+  const desc =
+    `The ${house.name} family tree${house.universe ? ` from ${house.universe}` : ''}: ` +
+    `${members.length} characters including ${some.slice(0, -1).join(', ')} and ` +
+    `${some[some.length - 1]}, and how they are related.`;
+  const kin = members
+    .map((m) => {
+      const said = new Set<string>();
+      const theirs = edges.flatMap((e) => {
+        const other = e.hero_id === m.id && e.related_hero_id ? by.get(e.related_hero_id) : null;
+        if (!other || other.id === m.id || said.has(other.id)) return [];
+        said.add(other.id);
+        return [`${heroLink(other)}${e.role ? ` (${escapeHtml(e.role)})` : ''}`];
+      });
+      return theirs.length > 0
+        ? `<tr><th scope="row">${heroLink(m)}</th><td>${theirs.join(', ')}</td></tr>`
+        : '';
+    })
+    .join('');
+  const path = `/house/${encodeURIComponent(house.slug)}`;
+  const body = [
+    `<header><h1>${escapeHtml(heading)}</h1></header>`,
+    house.blurb ? `<p>${escapeHtml(house.blurb)}</p>` : '',
+    section(
+      'About',
+      `<table>${factRow('Universe', house.universe)}${factRow('Seat', house.seat)}${factRow(
+        'Words',
+        house.words,
+      )}</table>`,
+    ),
+    section('Who is related to whom', kin ? `<table>${kin}</table>` : ''),
+    section('Everybody in it', relationList(members)),
+    `<p><a href="/house">More family trees</a></p>`,
+    FOOTER,
+  ].join('\n');
+  return buildDoc({
+    title: `${house.name} Family Tree — Who Is Related to Whom | Mythique`,
+    description: desc,
+    path,
+    ogImage: members.find((m) => m.portrait_url)?.portrait_url ?? `${SITE_URL}/og.png`,
+    ogType: 'website',
+    jsonLd: hubJsonLd(heading, path, desc, members),
+    body,
+  });
+}
+
 /** Unknown-id response — noindex so crawlers drop dead URLs instead of
  *  indexing an empty shell. Served with a 404 status by the handler. */
 export function buildNotFoundPage(): string {
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<title>Character not found — Mythique</title>
+<title>Page not found — Mythique</title>
 <meta name="robots" content="noindex">
-</head><body><p>Character not found. <a href="${SITE_URL}/explore">Explore Mythique</a></p></body></html>`;
+</head><body><p>Page not found. <a href="${SITE_URL}/explore">Explore Mythique</a></p></body></html>`;
 }
 
 // ── events ──────────────────────────────────────────────────────────────────
