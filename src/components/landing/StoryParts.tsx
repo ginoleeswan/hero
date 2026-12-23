@@ -7,11 +7,12 @@ import { COLORS, INK_TEXT } from '../../constants/colors';
 import { TESTS } from '../../lib/clash/clash';
 import { flameWidth } from '../../lib/game/fit';
 import { passing, type Key } from '../../lib/landing/scroll';
-import { FILE, FILMS, type Poster } from '../../lib/landing/show';
-import { orbit, SAYS, STAR, WHEN, type Kin, type StoryLayout } from '../../lib/landing/story';
+import type { Poster } from '../../lib/landing/leads';
+import { orbit, SAYS, WHEN, type Kin, type StoryLayout } from '../../lib/landing/story';
 import { boxStyle } from '../game/packet/GuessField';
 import { TEST_ART, testIcon } from '../clash/clashArt';
 import { Text } from '../ui/Text';
+import { runOut } from './Bust';
 import { CallButton } from './CallButton';
 import { cutout, sized } from './cutout';
 import { Move } from './Scrub';
@@ -26,7 +27,7 @@ export function Words({
   part: keyof typeof SAYS;
   onGo: () => void;
 }) {
-  const { head, go, wide } = at;
+  const { head, go, wide, lead } = at;
   const [from, to] = WHEN[part];
   const { title, line, go: label } = SAYS[part];
   return (
@@ -53,7 +54,11 @@ export function Words({
         keys={passing(from + 0.12, to - 0.04, { by: 20, out: 0.12 })}
         style={[styles.go, boxStyle(go)]}
       >
-        <CallButton label={label} quiet onPress={onGo} />
+        <CallButton
+          label={typeof label === 'string' ? label : label(lead.name)}
+          quiet
+          onPress={onGo}
+        />
       </Move>
     </>
   );
@@ -61,10 +66,10 @@ export function Words({
 
 /** Both of his names, one after the other, going by behind him. */
 export function Named({ at }: { at: StoryLayout }) {
-  const { wide, width, named } = at;
+  const { wide, width, named, lead } = at;
   const { size, y } = named;
   const gap = size * 0.9;
-  const [first, second] = [STAR.name, STAR.real].map((name) => flameWidth(name) * size * 1.03);
+  const [first, second] = lead.names.map((name) => flameWidth(name) * size * 1.03);
   const [from, to] = WHEN.file;
   const enter = wide ? width * 0.86 : width * 0.9;
   const keys: Key[] = [
@@ -76,9 +81,9 @@ export function Named({ at }: { at: StoryLayout }) {
   return (
     <Move keys={keys} pointerEvents="none" style={[styles.named, { top: y }]}>
       <Text aria-hidden style={[styles.huge, { fontSize: size, lineHeight: size * 1.24 }]}>
-        {STAR.name}
+        {lead.names[0]}
         <Text style={{ fontSize: size, letterSpacing: gap }}> </Text>
-        {STAR.real}
+        {lead.names[1]}
       </Text>
     </Move>
   );
@@ -86,13 +91,13 @@ export function Named({ at }: { at: StoryLayout }) {
 
 /** What is known about him: three facts and six numbers. */
 export function File({ at }: { at: StoryLayout }) {
-  const { facts, wide, width } = at;
+  const { facts, wide, width, lead } = at;
   const [from, to] = WHEN.file;
   const each = (i: number, by = 24) => passing(from + 0.2 + i * 0.04, to - 0.04, { by, out: 0.14 });
   return (
     <>
       <View style={[styles.facts, wide && styles.factsWide, boxStyle(facts.left)]}>
-        {FILE.facts.map(([what, is], i) => (
+        {lead.facts.map(([what, is], i) => (
           <Move key={what} keys={each(i)}>
             <Text style={[styles.what, wide && styles.whatWide]}>{what}</Text>
             <Text style={[styles.is, wide && styles.isWide, width < 360 && styles.isTight]}>
@@ -110,9 +115,9 @@ export function File({ at }: { at: StoryLayout }) {
               contentFit="contain"
               accessible={false}
             />
-            <View accessibilityLabel={`${TEST_ART[test].label} ${FILE.stats[i]}`}>
+            <View accessibilityLabel={`${TEST_ART[test].label} ${lead.stats[i]}`}>
               {wide ? <Text style={styles.whatWide}>{TEST_ART[test].label}</Text> : null}
-              <Text style={[styles.number, wide && styles.isWide]}>{FILE.stats[i]}</Text>
+              <Text style={[styles.number, wide && styles.isWide]}>{lead.stats[i]}</Text>
             </View>
           </Move>
         ))}
@@ -131,10 +136,10 @@ export function Films({
   front: boolean;
   onOpen: (path: string) => void;
 }) {
-  const { ring } = at;
+  const { ring, lead } = at;
   const [from, to] = WHEN.films;
-  return FILMS.map((film, i) => {
-    const way = orbit(i, FILMS.length, ring);
+  return lead.films.map((film, i) => {
+    const way = orbit(i, lead.films.length, ring);
     const keys = way.map((k): Key => {
       const come = Math.min(1, Math.max(0, (k.at - from - 0.02) / 0.14));
       const go = Math.min(1, Math.max(0, (to - 0.02 - k.at) / 0.12));
@@ -201,7 +206,7 @@ export function Family({ at }: { at: StoryLayout }) {
 
 function Relative({
   at,
-  kin: { id, name, word, spot, tag, z, way },
+  kin: { id, name, word, spot, tag, z, way, gone },
   i,
   span: [from, to],
 }: {
@@ -230,7 +235,11 @@ function Relative({
             source={{ uri: sized(id, spot.w) }}
             placeholder={{ uri: cutout(id) }}
             placeholderContentFit="fill"
-            style={[StyleSheet.absoluteFill, spot.flip && styles.flip, styles.kin]}
+            style={[
+              StyleSheet.absoluteFill,
+              spot.flip && styles.flip,
+              runOut(gone, spot.h, spot.painted),
+            ]}
             contentFit="fill"
             accessible={false}
           />
@@ -241,7 +250,11 @@ function Relative({
         keys={passing(begin + 0.24, leave + 0.1, { by: 16, out: 0.1 })}
         style={[styles.tag, { left: tag.x - tag.w / 2, top: tag.y, width: tag.w }]}
       >
-        <Text style={[styles.kinName, wide && styles.kinNameWide]}>{name}</Text>
+        <Text
+          style={[styles.kinName, wide && styles.kinNameWide, width < 360 && styles.kinNameTight]}
+        >
+          {name}
+        </Text>
         <Text style={[styles.word, wide && styles.wordWide, styles.kinWord]}>{word}</Text>
       </Move>
     </>
@@ -316,10 +329,6 @@ const styles = StyleSheet.create({
   } as object,
 
   flip: { transform: [{ scaleX: -1 }] },
-  kin: {
-    // The back of a shoulder that the painting stops at, in the open.
-    maskImage: 'linear-gradient(to right, transparent, #000 20%)',
-  } as object,
   // Not on what has the mask: that would end the shadow where the picture does, in a line.
   shaded: { filter: 'drop-shadow(0 0 18px rgba(11,24,32,0.8))' } as object,
   tag: { position: 'absolute', zIndex: 60, alignItems: 'center' },
@@ -331,6 +340,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     textShadow: SHADE,
   } as object,
+  kinNameTight: { fontSize: 15, lineHeight: 19 },
   kinNameWide: { fontSize: 23, lineHeight: 29 },
   kinWord: { color: '#ffb27a', textShadow: SHADE } as object,
 });

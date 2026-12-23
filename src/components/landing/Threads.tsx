@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { COLORS } from '../../constants/colors';
 import { flameWidth } from '../../lib/game/fit';
 import type { Box } from '../../lib/game/packetLayout';
-import { STAR, type StoryLayout } from '../../lib/landing/story';
+import type { StoryLayout } from '../../lib/landing/story';
 import type { Knot, Thread } from '../../lib/landing/thread';
 import { Text } from '../ui/Text';
 import { runOut } from './Bust';
@@ -32,7 +32,7 @@ export function Web({
   over: boolean;
   onMeet: (id: string) => void;
 }) {
-  const { web } = at;
+  const { web, lead } = at;
   const { heart, box } = web;
   return (
     <Move
@@ -98,7 +98,7 @@ export function Web({
                 ) : null,
               )}
               <Shape
-                id={STAR.id}
+                id={lead.id}
                 spot={web.his.spot}
                 flip={web.his.spot.flip}
                 mask={runOut(web.unit * 1.5 - web.his.spot.y, web.his.spot.h, web.his.spot.painted)}
@@ -313,8 +313,10 @@ const styles = StyleSheet.create({
     backgroundImage:
       'radial-gradient(closest-side, #fffaf0 0%, rgba(255,236,205,0.95) 9%, rgba(255,190,120,0.5) 22%, rgba(255,150,70,0.16) 52%, transparent 100%)',
   } as object,
-  // Read from much further away than they are laid out for.
+  // Read from much further away than they are laid out for. One line, however far past them.
   name: {
+    alignSelf: 'center',
+    whiteSpace: 'nowrap',
     fontFamily: 'Flame-Regular',
     fontSize: 30,
     lineHeight: 37,
@@ -323,6 +325,8 @@ const styles = StyleSheet.create({
     textShadow: SHADE,
   } as object,
   word: {
+    alignSelf: 'center',
+    whiteSpace: 'nowrap',
     fontFamily: 'Nunito_800ExtraBold',
     fontSize: 23,
     lineHeight: 30,

@@ -9,7 +9,7 @@ import { SURFACE } from '../../constants/colors';
 import { EMBER, lightOf, type Light } from '../../lib/debate/light';
 import type { BackAgain } from '../../hooks/useBackAgain';
 import type { Key } from '../../lib/landing/scroll';
-import type { Somebody } from '../../lib/landing/crowd';
+import type { Lead, Somebody } from '../../lib/landing/leads';
 import { SCREENS, STOPS, storyLayout, WHEN } from '../../lib/landing/story';
 import { Crowd, CrowdWaiting } from './Crowd';
 import { Everyone } from './Everyone';
@@ -19,12 +19,15 @@ import { Family, File, Films, Layer, Named, Words } from './StoryParts';
 import { Said, Web } from './Threads';
 
 /** What colour the light behind him is, part by part. */
-const LIGHTS: { light: Light; from: number; to: number }[] = [
-  { light: lightOf('#d8321a'), from: WHEN.file[0], to: WHEN.ties[0] },
-  // Whoever they are talking about has a light of their own, and there is nothing else.
-  { light: lightOf('#1d6f9e'), from: WHEN.films[0], to: WHEN.family[0] },
-  { light: EMBER, from: WHEN.family[0], to: WHEN.dive[1] },
-];
+const lightsOf = ({ lights }: Lead): { light: Light; from: number; to: number }[] => {
+  const [file, films, family] = lights.map((hue) => (hue ? lightOf(hue) : EMBER));
+  return [
+    { light: file, from: WHEN.file[0], to: WHEN.ties[0] },
+    // Whoever they are talking about has a light of their own, and there is nothing else.
+    { light: films, from: WHEN.films[0], to: WHEN.family[0] },
+    { light: family, from: WHEN.family[0], to: WHEN.dive[1] },
+  ];
+};
 /** The last one is nearly out before the next is up: blue and orange together are grey. */
 const lit = (from: number, to: number): Key[] => [
   [from + 0.02, { o: 0 }],
@@ -34,6 +37,7 @@ const lit = (from: number, to: number): Key[] => [
 ];
 
 export function Story({
+  lead,
   width,
   height,
   top,
@@ -46,6 +50,8 @@ export function Story({
   onPlay,
   onFind,
 }: {
+  /** Who all of it is about. */
+  lead: Lead;
   width: number;
   height: number;
   top: number;
@@ -62,7 +68,7 @@ export function Story({
   onFind: () => void;
 }) {
   const still = useReducedMotion();
-  const at = useMemo(() => storyLayout({ width, height, top }), [width, height, top]);
+  const at = useMemo(() => storyLayout({ lead, width, height, top }), [lead, width, height, top]);
   if (!measured || !at) return <CrowdWaiting />;
   const { face } = at;
   const meet = (id: string) => onOpen(`/character/${id}`);
@@ -72,7 +78,7 @@ export function Story({
       {(held) => (
         <>
           <Layer z={0}>
-            {LIGHTS.map(({ light, from, to }) => (
+            {lightsOf(lead).map(({ light, from, to }) => (
               <Move key={from} keys={lit(from, to)} style={StyleSheet.absoluteFill}>
                 <View
                   style={[
@@ -115,13 +121,13 @@ export function Story({
             <Films at={at} front onOpen={onOpen} />
           </Layer>
           <File at={at} />
-          <Words at={at} part="file" onGo={() => onOpen('/character/208')} />
+          <Words at={at} part="file" onGo={() => meet(lead.id)} />
           <Words at={at} part="ties" onGo={onFind} />
           <Words at={at} part="films" onGo={onExplore} />
-          <Words at={at} part="family" onGo={() => onOpen('/house/skywalker')} />
+          <Words at={at} part="family" onGo={() => onOpen(`/house/${lead.house}`)} />
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.grain]} />
           <Layer z={90}>
-            <Everyone at={at} onMeet={(id) => onOpen(`/character/${id}`)} onFind={onFind} />
+            <Everyone at={at} onMeet={meet} onFind={onFind} />
           </Layer>
         </>
       )}

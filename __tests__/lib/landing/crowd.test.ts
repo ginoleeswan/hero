@@ -2,6 +2,7 @@ import { crownOf } from '../../../src/lib/debate/stand';
 import type { Box } from '../../../src/lib/game/packetLayout';
 import { crowdLayout } from '../../../src/lib/landing/crowd';
 import { LANDING_FIGHTS } from '../../../src/lib/landing/fights';
+import { LEADS } from '../../../src/lib/landing/leads';
 
 const SCREENS: [string, number, number][] = [
   ['small phone', 320, 568],
@@ -16,8 +17,11 @@ const SCREENS: [string, number, number][] = [
 ];
 const middle = (b: Box) => b.x + b.w / 2;
 
-describe.each(SCREENS)('two sides on a %s', (_name, width, height) => {
-  const l = crowdLayout({ width, height, top: 64 });
+const EACH = LEADS.flatMap((lead) =>
+  SCREENS.map(([name, w, h]) => [lead.name, name, w, h, lead.crowd] as const),
+);
+describe.each(EACH)('two sides, with %s, on a %s', (_lead, _name, width, height, crowd) => {
+  const l = crowdLayout({ width, height, top: 64, crowd });
   const [left, right] = (['left', 'right'] as const).map((s) =>
     l.heads.filter((h) => h.side === s),
   );
@@ -38,6 +42,9 @@ describe.each(SCREENS)('two sides on a %s', (_name, width, height) => {
     expect(l.buttons.y).toBeGreaterThanOrEqual(l.line.y + l.line.h);
     // Theirs is the space below, bar the odd crest.
     for (const h of l.heads) expect(h.touch.y).toBeGreaterThan(l.buttons.y);
+    // Nobody's hair is in the way of whoever is about to tap.
+    const near = l.heads.filter((h) => h.place === 0);
+    for (const h of near) expect(h.spot.y).toBeGreaterThan(l.buttons.y + l.buttons.h * 0.5);
   });
 
   // Most of them were painted with the back of the head cut off in a straight line.

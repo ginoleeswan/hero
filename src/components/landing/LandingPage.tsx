@@ -3,7 +3,7 @@
 // who knows who, a page out of the encyclopedia, a fight to settle, today's packet to open, a
 // wall of paintings. Dark for the stage, paper for reading, and dark again to finish. Whoever
 // you name is with you all the way down. Web only: the app opens on Explore.
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SURFACE } from '../../constants/colors';
@@ -11,8 +11,10 @@ import { useBackAgain } from '../../hooks/useBackAgain';
 import { useCircle } from '../../hooks/useCircle';
 import { useCoverStar } from '../../hooks/useCoverStar';
 import { useStageArea } from '../../hooks/useStageArea';
+import { todayKey } from '../../lib/bootSignal';
 import { circleOf, type Person } from '../../lib/landing/circles';
 import { fightOf } from '../../lib/landing/fights';
+import { leadFor } from '../../lib/landing/leads';
 import { withViewTransition } from '../../lib/viewTransition';
 import { PAPER_SHEET_FOOT, PAPER_SHEET_RADIUS, PaperSheet } from '../ui/PaperSheet';
 import { PageEndCap } from '../web/PageEndCap';
@@ -27,22 +29,25 @@ import { Ribbon, RIBBON } from './Ribbon';
 import { Story } from './Story';
 
 const NOBODY: never[] = [];
-/** In the middle until they say who: he has somebody of every kind around him. */
-const BATMAN: Person = { id: '69', name: 'Batman', world: 'DC Comics', real: 'Bruce Wayne', art: null }; // prettier-ignore
 const MOST = 1184;
 
 export function LandingPage() {
   const router = useRouter();
   const { width, height, ready } = useStageArea();
   const back = useBackAgain();
+  // Once, so that nobody changes in the middle of it at midnight. `?lead=batman` is to look at one.
+  const [lead] = useState(
+    () =>
+    leadFor(todayKey(new Date()), typeof window === 'undefined' ? null : new URLSearchParams(window.location?.search).get('lead')), // prettier-ignore
+  );
   const mine = useCoverStar(null, NOBODY, false);
   const { star } = mine;
   const first = useMemo(
     (): Person =>
       star
         ? { id: star.id, name: star.name, world: '', art: star.portrait_url ?? star.image_url ?? null } // prettier-ignore
-        : BATMAN,
-    [star],
+        : lead.next,
+    [star, lead],
   );
   const around = useCircle(first, ready);
   const known = useRef<View>(null);
@@ -76,6 +81,7 @@ export function LandingPage() {
   return (
     <View style={styles.page}>
       <Story
+        lead={lead}
         width={width}
         height={height}
         top={TOPBAR_HEIGHT}

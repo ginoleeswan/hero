@@ -5,34 +5,7 @@
 import { type Standing, stand } from '../debate/stand';
 import { FLAME_LINE, fitLine } from '../game/fit';
 import type { Box } from '../game/packetLayout';
-
-export interface Somebody {
-  id: string;
-  name: string;
-}
-const list = (all: [string, string][]): Somebody[] => all.map(([id, name]) => ({ id, name }));
-
-const MARIO: [string, string] = ['h_850dd0ee-0b63-44bd-8936-da706517d07a', 'Mario'];
-const MALEFICENT: [string, string] = ['h_74c34420-461e-4f2c-8a0d-12e4a533e324', 'Maleficent'];
-/** From the middle outwards, for two, three or four a side. Whoever is last covers most. */
-const CAST: { left: Somebody[]; right: Somebody[] }[] = [
-  {
-    left: list([['620', 'Spider-Man'], ['720', 'Wonder Woman']]), // prettier-ignore
-    right: list([['208', 'Darth Vader'], ['332', 'Hulk']]), // prettier-ignore
-  },
-  {
-    left: list([['620', 'Spider-Man'], MARIO, ['720', 'Wonder Woman']]),
-    right: list([
-      ['208', 'Darth Vader'],
-      ['332', 'Hulk'],
-      ['309', 'Harley Quinn'],
-    ]),
-  },
-  {
-    left: list([['620', 'Spider-Man'], ['289', 'Goku'], MARIO, ['720', 'Wonder Woman']]),
-    right: list([['208', 'Darth Vader'], ['332', 'Hulk'], MALEFICENT, ['309', 'Harley Quinn']]),
-  },
-];
+import type { Somebody, TwoSides } from './leads';
 
 export type Side = 'left' | 'right';
 export interface Head extends Somebody {
@@ -79,11 +52,14 @@ export function crowdLayout({
   width,
   height,
   top,
+  crowd,
 }: {
   width: number;
   height: number;
   /** Taken by the bar. */
   top: number;
+  /** Who it is, for two, three or four a side. Whoever is last covers most. */
+  crowd: TwoSides;
 }): CrowdLayout {
   // Six across a screen that is taller than it is wide would be a thin row in the middle of it.
   const wide = width >= 700 && width > height;
@@ -116,7 +92,7 @@ export function crowdLayout({
   const first = Math.min(widest, across(n));
   const apart = Math.min(STEP[kind] * head, (first - head * 0.55) / (n - 1));
   const heads = (['left', 'right'] as const).flatMap((side) =>
-    CAST[n - 2][side].flatMap((who, place): Head[] => {
+    crowd[n - 2][side].flatMap((who, place): Head[] => {
       const out = first - place * apart;
       const x = side === 'left' ? out : width - out;
       const spot = stand(who.id, { x, y, size: head, looks: side === 'left' ? 'right' : 'left' });

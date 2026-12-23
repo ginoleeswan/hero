@@ -1,20 +1,20 @@
-// One character, and everything there is to do with them, as you scroll: they step out of the
+// One character (lib/landing/leads), and everything there is to do with them, as you scroll: they step out of the
 // crowd, their page fills in, whoever knows them comes out from behind them, their films go
 // round them, their family stands with them, and then it pulls back and they are one of
 // everybody. This is where each thing is and when. Moving it is components/landing/Scrub.
 import cutouts from '../debate/cutouts.json';
+import faces from '../debate/faces.json';
 import { stand, type Standing } from '../debate/stand';
 import { FLAME_LINE, fitTwoLines } from '../game/fit';
 import type { Box } from '../game/packetLayout';
 import everyone from './everyone.json';
 import { hang } from './frame';
+import type { Lead } from './leads';
 import type { Key, Pose } from './scroll';
 import { webOf, type Web } from './thread';
 
 const CUTOUTS = cutouts as unknown as Record<string, [number, number, number, number]>;
-
-/** He has all of it: another name, a family, old friends who are not any more, and the films. */
-export const STAR = { id: '208', name: 'Darth Vader', real: 'Anakin Skywalker' };
+const FACES = faces as unknown as Record<string, [number, number, number]>;
 
 /** When each part of it starts and stops, in screens of scrolling. */
 export const WHEN = {
@@ -28,6 +28,8 @@ export const WHEN = {
   places: [6.86, 7.82],
   all: 7.82,
 } as const;
+/** He is as close as he gets, and exactly where he is in his painting. */
+export const ARRIVED = WHEN.dive[1] - 0.08;
 export const SCREENS = 8.27;
 /** A picture of each, for when nothing moves. */
 export const STOPS = [0, 1.05, 3.5, 4.37, 5.47, SCREENS];
@@ -35,13 +37,14 @@ export const STOPS = [0, 1.05, 3.5, 4.37, 5.47, SCREENS];
 export interface Words {
   title: string;
   line: string;
-  go: string;
+  /** What the button says. */
+  go: string | ((name: string) => string);
 }
 export const SAYS: Record<'file' | 'ties' | 'films' | 'family', Words> = {
   file: {
     title: 'The whole story on anyone.',
     line: 'Powers, origins, real names and the things only fans know.',
-    go: 'See Darth Vader’s page',
+    go: (name) => `See ${name}’s page`,
   },
   ties: {
     title: 'See how everyone’s connected.',
@@ -67,12 +70,15 @@ export interface Kin {
   spot: Standing;
   /** The middle of their name, and how wide it can be. */
   tag: { x: number; y: number; w: number };
+  /** How far down the cut-out there is nothing left of them, so that their name is on the dark. */
+  gone: number;
   /** The nearer, the higher. */
   z: number;
   /** Which side they come in from. */
   way: -1 | 0 | 1;
 }
 export interface StoryLayout {
+  lead: Lead;
   wide: boolean;
   width: number;
   height: number;
@@ -106,35 +112,23 @@ export function from(base: Box, to: Box): Pick<Pose, 'x' | 'y' | 's'> {
 
 /** Everything that is said, so that the longest of it sets the size of all of it. */
 const TITLES = Object.values(SAYS).map((s) => s.title);
-/** Where the eyes are in his cut-out, and his head for its height. */
-const EYES = 0.3;
-const HEAD = 279 / 920;
-
-/** Who, what they are to him, and where: from the middle and from the top of the space there
- *  is for them, and how big, in heads of his. */
-type Place = [id: string, name: string, word: string, x: number, y: number, size: number, looks: 'left' | 'right', z: number]; // prettier-ignore
-const FAMILY: Record<'tall' | 'wide', Place[]> = {
-  tall: [
-    ['418', 'Luke Skywalker', 'His son', -0.09, 0.48, 0.78, 'right', 3],
-    ['cv-33545', 'Leia Organa', 'His daughter', 0.09, 0.5, 0.74, 'left', 3],
-    ['398', 'Kylo Ren', 'His grandson', 0.12, 0.76, 0.66, 'right', 5],
-  ],
-  wide: [
-    ['cv-2608', 'Han Solo', 'Married his daughter', 0.33, 0.52, 0.76, 'left', 2],
-    ['418', 'Luke Skywalker', 'His son', -0.14, 0.6, 0.84, 'right', 3],
-    ['cv-33545', 'Leia Organa', 'His daughter', 0.13, 0.62, 0.8, 'left', 4],
-    ['398', 'Kylo Ren', 'His grandson', -0.33, 0.55, 0.74, 'right', 2],
-  ],
-};
+/** Where the eyes are in a cut-out, and the head for the height of it. */
+function shapeOf(id: string) {
+  const [, eyes, head] = FACES[id] ?? [0, 360, 279];
+  const [, top, , tall] = CUTOUTS[id] ?? [0, 80, 939, 920];
+  return { eyes: (eyes - top) / tall, head: head / tall };
+}
 
 /** How he is at the end of his page: he has been coming a little nearer all the way down it. */
 export const LEAVING = (head: number) => ({ x: 0, y: -head * 0.03, s: 1.05 });
 
 export function storyLayout({
+  lead,
   width,
   height,
   top,
 }: {
+  lead: Lead;
   width: number;
   height: number;
   /** Taken by the bar. */
@@ -162,11 +156,13 @@ export function storyLayout({
   const ceiling = head.y + head.h + (short ? 4 : wide ? 32 : 20);
   const room = go.y - ceiling;
 
-  const tall = Math.min(room * (wide ? 0.9 : 0.8), (width * (wide ? 0.42 : 0.8)) / 0.714);
-  const face = { x: middle, y: ceiling + tall * EYES + (wide ? 4 : 0), size: tall * HEAD };
+  const { eyes, head: share } = shapeOf(lead.id);
   const looks = 'left' as const;
-  const base = stand(STAR.id, { x: 0, y: face.y, size: face.size, looks });
-  if (!base) return null;
+  const shape = stand(lead.id, { x: 0, y: 0, size: 1, looks });
+  if (!shape) return null;
+  const tall = Math.min(room * (wide ? 0.9 : 0.8), (width * (wide ? 0.42 : 0.8) * shape.h) / shape.w); // prettier-ignore
+  const face = { x: middle, y: ceiling + tall * eyes + (wide ? 4 : 0), size: tall * share };
+  const base = { ...shape, x: shape.x * face.size, y: face.y + shape.y * face.size, w: shape.w * face.size, h: shape.h * face.size }; // prettier-ignore
   // In the middle of the screen is the middle of all of him, not his nose.
   const star = { ...base, x: middle - base.w / 2 };
   /** The same, this much bigger, with his eyes this far down. */
@@ -189,15 +185,18 @@ export function storyLayout({
 
   const kind = wide ? 'wide' : 'tall';
   const familyS = wide ? 0.78 : 0.7;
-  const eyesAtHome = ceiling + star.h * familyS * EYES;
+  const eyesAtHome = ceiling + star.h * familyS * eyes;
   const spread = wide ? Math.min(width, height * 1.5) : width;
-  const kin = FAMILY[kind].flatMap(([id, name, word, x, y, big, way, z]): Kin[] => {
+  /** How far out a name is, at the back: on a phone, as far as there is room for the longest. */
+  const beside = (near: number) =>
+    width < 700 ? width / 2 - (width < 360 ? 62 : 78) : Math.min(width / 2 - 78, near);
+  const kin = lead.family[kind].flatMap(([id, name, word, x, y, big, way, z]): Kin[] => {
     const s = face.size * familyS * big;
     const nose = middle + x * spread;
     const under = z > 4 ? 1.3 : 1.42;
     // Never so low that the two lines under them run into the button.
-    const eyes = Math.min(ceiling + y * room, go.y - 48 - s * under);
-    const spot = stand(id, { x: nose, y: eyes, size: s, looks: way });
+    const down = Math.min(ceiling + y * room, go.y - 48 - s * under);
+    const spot = stand(id, { x: nose, y: down, size: s, looks: way });
     if (!spot) return [];
     const out = way === 'right' ? -1 : 1;
     return [
@@ -209,16 +208,18 @@ export function storyLayout({
         z,
         tag: {
           // On a phone the two at the back have theirs at the sides, clear of whoever is in front.
-          x: wide || z > 4 ? nose + out * s * 0.8 : middle + out * (width / 2 - 78),
-          y: eyes + s * under,
+          x: wide || z > 4 ? nose + out * s * 0.8 : middle + out * beside(Math.abs(nose - middle) + s * 1.15), // prettier-ignore
+          y: down + s * under,
           w: Math.max(136, s * 2.2),
         },
+        gone: down + s * (under + 0.42) - spot.y,
         way: Math.abs(x) < 0.05 ? 0 : x < 0 ? -1 : 1,
       },
     ];
   });
 
   const web = webOf({
+    lead,
     wide,
     star,
     nose: { x: star.x - base.x, y: face.y },
@@ -230,13 +231,14 @@ export function storyLayout({
     after: at(ringS, eyesInRing),
   });
 
-  const crowd = crowdOf(width, height, go.y);
+  const crowd = crowdOf(lead.id, width, height, go.y);
   const huge = wide ? Math.min(width * 0.17, face.size * 1.5) : Math.min(width * 0.36, face.size * 1.15); // prettier-ignore
   const named = { size: huge, y: face.y - huge * 0.72 };
   // Under where the names go by, or it is words on top of words.
   const low = Math.max(face.y + huge * 0.52, go.y - 290);
   const side = Math.min(320, (width - star.w) / 2 - margin - 20);
   return {
+    lead,
     wide,
     width,
     height,
@@ -276,8 +278,10 @@ export const SHEET = {
 
 export interface CrowdOf {
   tile: { w: number; h: number };
-  /** The middle of his, which is what all of it is pulled back from. */
+  /** The middle of his. */
   middle: { x: number; y: number };
+  /** What all of it is pulled back from, which starts with his eye in the middle of the screen. */
+  origin: { x: number; y: number };
   spots: { who: number; x: number; y: number }[];
   /** How much bigger his has to be to be all there is. */
   close: number;
@@ -287,9 +291,11 @@ export interface CrowdOf {
   figure: Box;
 }
 
+/** From the nose back to the eye, in heads. */
+const EYE = 0.3;
 const GAP = { wide: 10, tall: 7 };
 /** As many as cover the screen, and half of another one off each side of it. */
-function crowdOf(width: number, height: number, floor: number): CrowdOf {
+function crowdOf(id: string, width: number, height: number, floor: number): CrowdOf {
   const wide = width >= 700;
   const gap = GAP[wide ? 'wide' : 'tall'];
   // Five on a phone, so that there is one in the middle.
@@ -308,13 +314,42 @@ function crowdOf(width: number, height: number, floor: number): CrowdOf {
   // from everywhere however few there is room for.
   const far = (s: { x: number; y: number }) => Math.hypot((s.x - middle.x) / dx, (s.y - middle.y) / dy); // prettier-ignore
   spots.sort((a, b) => far(a) - far(b) || a.y - b.y || a.x - b.x);
-  spots.forEach((s, i) => (s.who = i % EVERYONE.length));
+  // Theirs is the one in the middle, whoever is known best otherwise.
+  const his = Math.max(
+    0,
+    EVERYONE.findIndex(([who]) => who === id),
+  );
+  const order = [his, ...EVERYONE.keys()].filter((n, i) => i === 0 || n !== his);
+  spots.forEach((s, i) => (s.who = order[i % order.length]));
 
   const close = Math.max(width / w, (height + 120) / h) * 1.5;
-  const cover = box(middle.x - (w * close) / 2, middle.y - (h * close) / 2, w * close, h * close);
-  const hung = hang(STAR.id, cover.w, cover.h) ?? box(0, 0, cover.w, cover.h);
-  const [cx, cy, cw, ch] = (CUTOUTS[STAR.id] ?? [0, 0, 1000, 1000]).map((v) => v / 1000);
+  const small = box(middle.x - w / 2, middle.y - h / 2, w, h);
+  const [nose, eyes, head] = (FACES[id] ?? [600, 350, 280]).map((v) => v / 1000);
+  const inside = hang(id, w, h) ?? box(0, 0, w, h);
   // He looks left, and he was painted looking right.
+  const eye = {
+    x: small.x + w - inside.x - (nose - head * EYE) * inside.w,
+    y: small.y + inside.y + eyes * inside.h,
+  };
+  /** The one point that is still, for that to be `to` with all of it that close, and for there
+   *  to be nothing round the edges of his painting. */
+  const about = (at: number, to: number, start: number, long: number, screen: number) => {
+    const least = (start * close) / (close - 1);
+    const most = ((start + long) * close - screen) / (close - 1);
+    return Math.max(least, Math.min(most, (at * close - to) / (close - 1)));
+  };
+  const origin = {
+    x: about(eye.x, width / 2, small.x, w, width),
+    y: about(eye.y, height * 0.46, small.y, h, height + 120),
+  };
+  const cover = box(
+    origin.x + (small.x - origin.x) * close,
+    origin.y + (small.y - origin.y) * close,
+    w * close,
+    h * close,
+  );
+  const hung = hang(id, cover.w, cover.h) ?? box(0, 0, cover.w, cover.h);
+  const [cx, cy, cw, ch] = (CUTOUTS[id] ?? [0, 0, 1000, 1000]).map((v) => v / 1000);
   const painting = { ...hung, x: cover.w - hung.x - hung.w };
   const figure = box(
     cover.x + painting.x + (1 - cx - cw) * hung.w,
@@ -322,7 +357,7 @@ function crowdOf(width: number, height: number, floor: number): CrowdOf {
     cw * hung.w,
     ch * hung.h,
   );
-  return { tile: { w, h }, middle, spots, close, cover, painting, figure };
+  return { tile: { w, h }, middle, origin, spots, close, cover, painting, figure };
 }
 
 /** Pulling back at the same rate all the way, which is not the same number of points. */

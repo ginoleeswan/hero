@@ -5,8 +5,8 @@
 
 It sells one idea: **every character from every universe is in here, with who they are, who
 they are tied to, what they are in and who would win, and you can play with all of it.** It
-shows that with one character, who never leaves the screen while you scroll. Then it hands the
-page over: type anybody, settle a fight, peel a packet. Nothing on it is a picture of a feature.
+shows that with one character, who never leaves the screen while you scroll, and it is somebody
+else the next day. Then it hands the page over: type anybody, settle a fight, peel a packet. Nothing on it is a picture of a feature.
 
 | Part              | Component       | What it is                                                                                                                        |
 | ----------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -32,15 +32,30 @@ when it is far out.
 
 ## The story
 
-| Screens    | What happens                                                                                         |
-| ---------- | ---------------------------------------------------------------------------------------------------- |
-| 0 to 0.7   | Two sides face each other (`Crowd`). They part, and Darth Vader comes forward out of his             |
-| 0.4 to 1.4 | His name goes by behind him and turns into his real one; his facts and numbers come up (`File`)      |
-| 1.4 to 3.8 | The light runs from him to whoever he is tied to, one at a time, then all of them at once (`Web`)    |
-| 3.8 to 4.9 | What he is in goes round him, behind and in front (`Films`)                                          |
-| 4.9 to 5.9 | His family comes to stand with him (`Family`)                                                        |
-| 5.8 to 7.8 | Into the mask, and back out until he is one of everybody (`Everyone`), who light up a kind at a time |
-| 7.8        | "48,000+", and a button                                                                              |
+| Screens    | What happens                                                                                        |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| 0 to 0.7   | Two sides face each other (`Crowd`). They part, and the lead comes forward out of his               |
+| 0.4 to 1.4 | His name goes by behind him and turns into his real one; his facts and numbers come up (`File`)     |
+| 1.4 to 3.8 | The light runs from him to whoever he is tied to, one at a time, then all of them at once (`Web`)   |
+| 3.8 to 4.9 | What he is in goes round him, behind and in front (`Films`)                                         |
+| 4.9 to 5.9 | His family comes to stand with him (`Family`)                                                       |
+| 5.8 to 7.8 | Into his eye, and back out until he is one of everybody (`Everyone`), who light up a kind at a time |
+| 7.8        | "48,000+", and a button                                                                             |
+
+### Who it is about
+
+It follows one of `LEADS` (`src/lib/landing/leads.ts`): Darth Vader, Batman, Magneto and
+Superman. `leadFor` takes the UTC day, like everything else that is daily, so everybody gets the
+same one and it is another one tomorrow. `/?lead=batman` (or `vader`, `magneto`, `superman`) is to
+look at one of them.
+
+A lead is a record and nothing else: both names, the lights, who they step out from, facts,
+films, the four links of the chain, who they know, their family and its page. To add one they
+need a cut-out that looks right, a place on the wall (`everyone.json`), seven people they know
+with cut-outs, three for the family and a `/house/` page. `leads.test.ts` checks all of that and
+`story.test.ts` lays every lead out on every size of screen. What it cannot check is whether what
+the chain says is true: each of those was looked up. Spider-Man, Wonder Woman and Goku have no
+family page yet. Superman was painted as Clark Kent, so his names go by the other way round.
 
 `WHEN` (`src/lib/landing/story.ts`) is that table, in screens. Everything on the stage is given
 its times from it, so moving a scene is one edit. `STOPS` is one picture of each.
