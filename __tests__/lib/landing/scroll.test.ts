@@ -1,4 +1,11 @@
-import { drawnOf, framesOf, passing, poseAt, type Key } from '../../../src/lib/landing/scroll';
+import {
+  bloomed,
+  drawnOf,
+  framesOf,
+  passing,
+  poseAt,
+  type Key,
+} from '../../../src/lib/landing/scroll';
 
 describe('what is where at some point of the scroll', () => {
   const keys: Key[] = [
@@ -34,6 +41,13 @@ describe('what is where at some point of the scroll', () => {
     expect(framesOf(passing(1, 2), 4).seen).not.toBeNull();
     expect(framesOf([[0, { x: 1 }]], 4).seen).toBeNull();
   });
+});
+
+it('opens out from one point until there is all of it', () => {
+  const frames = bloomed([10, 20], 300, [1, 2], 4);
+  expect(frames.map((f) => f.offset)).toEqual([0, 0.25, 0.5, 1]);
+  expect(frames[0].clipPath).toBe('circle(0px at 10px 20px)');
+  expect(frames[3].clipPath).toBe('circle(300px at 10px 20px)');
 });
 
 it('draws a line from one end to the other, and leaves it there', () => {

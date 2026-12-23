@@ -9,6 +9,7 @@ import { loginHref } from '../../src/lib/loginRedirect';
 import { useHeroHouses } from '../../src/hooks/useHeroHouses';
 import { useHeroDetail } from '../../src/hooks/useHeroDetail';
 import { useHeroTeams } from '../../src/hooks/useHeroTeams';
+import { useTeamFaces } from '../../src/hooks/useTeamFaces';
 import { useSkeletonTransition } from '../../src/hooks/useSkeletonTransition';
 import { useStageArea } from '../../src/hooks/useStageArea';
 import { FadeOutSkeleton } from '../../src/components/ui/FadeOutSkeleton';
@@ -211,6 +212,7 @@ export default function WebCharacterScreen() {
   );
   // Affiliations that match a real team become doorways into /team/[id].
   const resolveTeamId = useHeroTeams(affiliations);
+  const teamFaces = useTeamFaces(affiliations, resolveTeamId);
 
   if (notFound) {
     return (
@@ -390,6 +392,7 @@ export default function WebCharacterScreen() {
     teammateNames,
     affiliations,
     resolveTeamId,
+    teamFaces,
     relatedHeroMap,
     titles,
     eventMoments,

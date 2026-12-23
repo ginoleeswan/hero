@@ -25,15 +25,17 @@ import {
 import type { FamilyMember } from '../../../lib/family/types';
 import { vineOf } from '../../../lib/family/vine';
 import { fitLine } from '../../../lib/game/fit';
+import { looksOf } from '../../../lib/debate/stand';
+import { stands } from '../../../lib/debate/stands';
 import { headOf } from '../../../lib/family/heads';
 import { PlaceholderHead } from '../../family/PlaceholderHead';
+import { cutout } from '../../landing/cutout';
 import { Text } from '../../ui/Text';
 
 const INKED = COLORS.navy;
 /** The tree is behind them all, and is not to be looked at before they are. */
 const WOOD = { lit: '#abb4ab', dark: '#929e97' };
 const BARK = '#4a6069';
-/** Who was painted and never drawn, and has had their head cut out of the painting. */
 /** How big a head is, for how much room it has. */
 const BIG = 1.14;
 
@@ -71,7 +73,11 @@ export function Face({
   const drawn = gone ? null : heroNodeTextureSource(them?.avatar_url, null, 256);
   const shape = 'relation' in who ? headShapeForRole(who.role) : who.shape;
   const size = w * BIG;
-  const cut = !drawn && them ? headOf(them.id) : null;
+  // A head on its own looks right. The rest of them, for when the drawings cannot be had, look
+  // whichever way they were painted.
+  const head = !drawn && them ? headOf(them.id) : null;
+  const cut = head ?? (!drawn && them && stands(them.id) ? cutout(them.id) : null);
+  const flip = (head || !them ? 'right' : looksOf(them.id)) !== looks;
   return (
     <span
       className="kin-head"
@@ -84,7 +90,11 @@ export function Face({
           draggable={false}
           width={size}
           height={size}
-          style={{ display: 'block', transform: looks === 'left' ? 'scaleX(-1)' : undefined }}
+          style={{
+            display: 'block',
+            objectFit: 'contain',
+            transform: flip ? 'scaleX(-1)' : undefined,
+          }}
         />
       ) : drawn ? (
         <Image

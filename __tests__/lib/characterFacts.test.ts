@@ -68,3 +68,18 @@ describe('every consumer agrees on what counts as blank', () => {
     expect(isBlankValue('Gotham City')).toBe(false);
   });
 });
+
+it('does not count nothing at all as a size, or a label as an answer', () => {
+  for (const blank of [
+    '0 cm',
+    '- lb',
+    '- lb / 0 kg',
+    '0 kg',
+    'Place of birth unknown',
+    'Base of operations unknown',
+  ])
+    // prettier-ignore
+    expect(isPresentableFact(blank)).toBe(false);
+  for (const fact of ['178 cm', '100 kg', "10'0", 'The Unknown', 'Unknown Soldier'])
+    expect(isPresentableFact(fact)).toBe(true);
+});

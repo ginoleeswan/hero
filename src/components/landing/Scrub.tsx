@@ -17,6 +17,7 @@ import {
   drawnOf,
   unrolled,
   framesOf,
+  bloomed,
   isGone,
   poseAt,
   transformOf,
@@ -43,7 +44,7 @@ interface TimelineWindow {
 type Range = 'contain' | 'cover';
 
 /** One scroll listener for everything on one stage. */
-function winder(subject: Element, range: Range) {
+function winder(subject: Element, range: Range, far: number | null) {
   const all = new Set<Animated>();
   let asked = 0;
   const wind = () => {
@@ -51,7 +52,9 @@ function winder(subject: Element, range: Range) {
     const { top, height } = subject.getBoundingClientRect();
     const seen = window.innerHeight;
     const at =
-      range === 'contain' ? -top / Math.max(1, height - seen) : (seen - top) / (height + seen);
+      range === 'contain'
+        ? -top / Math.max(1, far ?? height - seen)
+        : (seen - top) / (height + seen);
     const time = Math.min(1, Math.max(0, at)) * WHOLE;
     all.forEach((one) => (one.currentTime = time));
   };
@@ -79,6 +82,8 @@ function useReel(
   range: Range,
   screens: number,
   held: number | null,
+  /** How far it goes on for, if that is not until the end of it. */
+  far: number | null = null,
 ): Reel {
   const made = useRef<{ timeline: AnimationTimeline | null; add: ReturnType<typeof winder> }>(null);
   return useMemo(
@@ -92,7 +97,7 @@ function useReel(
         const { ViewTimeline } = window as TimelineWindow;
         made.current ??= {
           timeline: ViewTimeline ? new ViewTimeline({ subject: of, axis: 'block' }) : null,
-          add: winder(of, range),
+          add: winder(of, range, far),
         };
         const { timeline, add } = made.current;
         if (timeline) {
@@ -100,7 +105,7 @@ function useReel(
             fill: 'both',
             timeline,
             rangeStart: `${range} 0%`,
-            rangeEnd: `${range} 100%`,
+            rangeEnd: far === null ? `${range} 100%` : `${range} ${far}px`,
           } as KeyframeAnimationOptions);
           return () => own.cancel();
         }
@@ -113,7 +118,7 @@ function useReel(
         };
       },
     }),
-    [subject, range, screens, held],
+    [subject, range, screens, held, far],
   );
 }
 
@@ -156,6 +161,24 @@ export function Pinned({
         style={{ height: `calc(100lvh + ${Math.round(screens * height)}px)` } as object}
       >
         <View style={[styles.stage, style]}>{children(null)}</View>
+      </View>
+    </ReelContext.Provider>
+  );
+}
+
+/**
+ * The top of it stops at the top of the screen until there has been this much scrolling, which
+ * is from 0 to 1 for whatever moves in it. Then it goes on up the page, however long it is.
+ */
+export function Halted({ far, children }: { far: number; children: ReactNode }) {
+  const track = useRef<View>(null);
+  const reel = useReel(track, 'contain', 1, null, far);
+  return (
+    <ReelContext.Provider value={reel}>
+      <View ref={track}>
+        <View style={styles.halted}>{children}</View>
+        {/* It comes up over what has stopped, so it must not be in the way of anybody's finger. */}
+        <View pointerEvents="none" style={{ height: far }} />
       </View>
     </ReelContext.Provider>
   );
@@ -270,6 +293,41 @@ export function Draw({
   );
 }
 
+/** A drawing that is uncovered from here outwards, all the way round. */
+export function Bloom({
+  from: [x, y],
+  reach,
+  span,
+  style,
+  children,
+}: {
+  from: [x: number, y: number];
+  reach: number;
+  span: [from: number, to: number];
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const reel = useContext(ReelContext);
+  if (!reel) throw new Error('Bloom is for something on a stage: put it in Pinned or Passing.');
+  const el = useRef<View>(null);
+  const { screens, held, play } = reel;
+  const [start, end] = span;
+  useEffect(() => {
+    const own = el.current as unknown as HTMLElement | null;
+    if (!own || held !== null) return;
+    return play(own, bloomed([x, y], reach, [start, end], screens) as unknown as Keyframe[]);
+  }, [x, y, reach, start, end, screens, held, play]);
+  return (
+    <View
+      ref={el}
+      pointerEvents="none"
+      style={[style, held === null && ({ clipPath: `circle(0px at ${x}px ${y}px)` } as object)]}
+    >
+      {children}
+    </View>
+  );
+}
+
 /** A drawing that is uncovered from the top down, at the speed the page goes by. */
 export function Unroll({
   span: [from, to],
@@ -298,6 +356,7 @@ export function Unroll({
 
 const styles = StyleSheet.create({
   stage: { position: 'sticky', top: 0, height: '100lvh', overflow: 'hidden' } as object,
+  halted: { position: 'sticky', top: 0 } as object,
   held: { overflow: 'hidden' },
   hidden: { visibility: 'hidden' } as object,
 });

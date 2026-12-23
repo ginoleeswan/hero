@@ -108,6 +108,9 @@ const BATMAN = {
   teammateNames: ['Cyborg'],
   affiliations: ['Justice League', 'Gotham Knights'],
   resolveTeamId: (n: string) => (n === 'Justice League' ? '31' : undefined),
+  teamFaces: [
+    { id: '31', name: 'Justice League', members: 188, people: [{ id: '69', name: 'Batman' }, { id: '644', name: 'Superman' }, { id: '720', name: 'Wonder Woman' }] }, // prettier-ignore
+  ],
   relatedHeroMap: new Map([
     ['Superman', person('644', 'Superman', 'good')],
     ['Joker', person('370', 'Joker', 'bad')],
@@ -165,7 +168,12 @@ describe('CharacterPage', () => {
   it.each([390, 820, 1440])('still says everything there is to say at %d wide', (width) => {
     show({}, width);
     if (width < 900) press('Show all 15 facts');
-    const all = said();
+    // There is one of these at a time, and all of them come round.
+    let all = said();
+    for (let i = 0; i < (width < 900 ? 2 : 1); i++) {
+      fireEvent.press(screen.getAllByText('Tell me another')[0]);
+      all += said();
+    }
     for (const fact of [
       // who they are
       'batman',
@@ -227,6 +235,9 @@ describe('CharacterPage', () => {
       'the case of the chemical syndicate',
       'he debuted in the golden age.',
       'did you know?',
+      'he has a black belt.',
+      'he owns a penny.',
+      'out this week',
       'catwoman #94',
       'gallery',
       // and the rest of it
@@ -240,7 +251,8 @@ describe('CharacterPage', () => {
       'businessman',
       'batcave',
       'bill finger and bob kane',
-      'the caped crusader, matches malone',
+      'the caped crusader',
+      'matches malone',
     ])
       // prettier-ignore
       expect(all).toContain(fact);
@@ -253,7 +265,7 @@ describe('CharacterPage', () => {
     press('Meet Joker');
     press('Pick a side');
     press('See how everyone’s connected');
-    press('Justice League');
+    press('Justice League, 188 members');
     press('See more');
     press('Detective Comics #27, the first comic they were in');
     press('Catwoman #94');
@@ -328,7 +340,6 @@ describe('CharacterPage', () => {
     ]);
     press('Edit details');
     expect(BATMAN.setFactsEditing).toHaveBeenCalled();
-    press('Something missing or wrong?');
     press('Report a problem');
     expect(setReportCtx).toHaveBeenCalledWith({ context: 'page' });
     expect(screen.queryByLabelText('Edit power stats')).toBeNull();
@@ -372,6 +383,7 @@ describe('CharacterPage', () => {
       allyNames: [],
       teammateNames: [],
       affiliations: [],
+      teamFaces: [],
       family: [],
       titles: [],
       portrayals: null,
@@ -382,16 +394,27 @@ describe('CharacterPage', () => {
     const all = said();
     expect(all).toContain('nobody has written about meg yet.');
     expect(all).toContain('add something you know about meg');
+    expect(all).toContain('something missing or wrong?');
     for (const word of [
       'friends and enemies',
       'on screen',
       'gallery',
       'where it began',
+      'did you know?',
+      'their team',
+      'who next?',
       'undefined',
       'null',
     ])
       // prettier-ignore
       expect(all).not.toContain(word);
+  });
+
+  it('is never wider than the phone, whatever flies off the side of it', () => {
+    show();
+    const { style } = (screen.toJSON() as unknown as { props: { style: ViewStyle } }).props;
+    // Not hidden: that makes it something that scrolls, and then nothing in it can stop.
+    expect(StyleSheet.flatten(style)).toMatchObject({ overflowX: 'clip' });
   });
 
   it('has one main heading, and one for everything under it', () => {
@@ -416,10 +439,10 @@ describe('CharacterPage', () => {
       return count(screen.toJSON());
     };
     show();
-    expect(sheets()).toBe(3);
+    expect(sheets()).toBe(4);
     screen.unmount();
     const alone = { enemyNames: [], allyNames: [], teammateNames: [] };
-    show({ titles: [], portrayals: null, ...alone });
+    show({ titles: [], portrayals: null, newIssues: [], ...alone });
     expect(sheets()).toBe(1);
   });
 });

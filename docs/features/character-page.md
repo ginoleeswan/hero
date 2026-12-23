@@ -130,30 +130,55 @@ sections in order, and what they say is worked out in `src/lib/character/`
 (`page.ts` for the words and numbers, `opening.ts` for where the first screen
 puts things), which is where to test it.
 
-| File                    | What it renders                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `Opening.tsx`           | who they are: the painting with their name coming up over it, or them stood on a stage           |
-| `Actions.tsx`           | back, Start a fight (or Read their story), favourite, share                                      |
-| `Story.tsx`             | the summary, the way to the biography, and on a wide screen the facts people ask next            |
-| `People.tsx`            | the plain rows of enemies, allies and teammates, for whoever cannot be stood on a stage; `Teams` |
-| `Circle.tsx`            | friends and enemies on one stage, with `Together` (the two of them) and `PairLight` (the light)  |
-| `Family.tsx`            | the family tree as the page goes by, as far as grandparents and grandchildren                    |
-| `FamilyTree.tsx`        | the tree itself: branches and leaves, faces, names, generations. The page and the walk share it  |
-| `FamilyWalk.tsx`        | all of it, over the page: step to anybody and see the family from where they stand               |
-| `Powers.tsx`            | `Stats`                                                                                          |
-| `Abilities.tsx`         | what they can do, with `PowerStage` acting out whichever one is picked (`acts.ts`)               |
-| `OnScreen.tsx`          | the best known title right across, then films, series and games, and who played them             |
-| `Comics.tsx`            | `Beginning` (first comic, did you know), `OutNow`, `Gallery`                                     |
-| `Facts.tsx`             | `Facts` (and editing them), `Elsewhere` (big moments, links)                                     |
-| `ContributeFooter.tsx`  | "Something missing or wrong?"                                                                    |
-| `CharacterSkeleton.tsx` | what is there while it loads, laid out by the same `openingOf` as the real thing                 |
-| `EditAffordances.tsx`   | `WebSectionPencil`, `StatEditList`, and the shared edit-row styles                               |
-| `parts.tsx`             | the column, `Section`, `Rail`, `Choices` and `More`, which the others are made of                |
+| File                    | What it renders                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `Opening.tsx`           | who they are: the painting with their name coming up over it, or them stood on a stage          |
+| `Actions.tsx`           | back, Start a fight (or Read their story), favourite, share                                     |
+| `Story.tsx`             | the summary, the way to the biography, and on a wide screen the facts people ask next           |
+| `People.tsx`            | the plain rows of enemies, allies and teammates, for whoever cannot be stood on a stage         |
+| `Circle.tsx`            | friends and enemies on one stage, with `Together` (the two of them) and `PairLight` (the light) |
+| `Family.tsx`            | the family tree as the page goes by, as far as grandparents and grandchildren                   |
+| `FamilyTree.tsx`        | the tree itself: branches and leaves, faces, names, generations. The page and the walk share it |
+| `FamilyWalk.tsx`        | all of it, over the page: step to anybody and see the family from where they stand              |
+| `Teams.tsx`             | each of their teams with a picture of who else is in it, and the names of the rest              |
+| `Powers.tsx`            | `Stats`                                                                                         |
+| `Abilities.tsx`         | what they can do, with `PowerStage` acting out whichever one is picked (`acts.ts`)              |
+| `OnScreen.tsx`          | the best known title right across, then films, series and games, and who played them            |
+| `Facts.tsx`             | `Facts` (and editing them), with `HeightChart`: them against a wall with their height on it     |
+| `DidYouKnow.tsx`        | things not everybody knows, on a deck of cards                                                  |
+| `Moments.tsx`           | the events that had everybody reading about them, as bars                                       |
+| `Comics.tsx`            | `Comics` (the dark: the first one, this week's, the covers), `Beginning` (the small one)        |
+| `Ending.tsx`            | `Next` (whose page to go to), `Elsewhere` (links, add a fact, report a problem)                 |
+| `CharacterSkeleton.tsx` | what is there while it loads, laid out by the same `openingOf` as the real thing                |
+| `EditAffordances.tsx`   | `WebSectionPencil`, `StatEditList`, and the shared edit-row styles                              |
+| `parts.tsx`             | the column, `Section`, `Rail`, `Choices` and `More`, which the others are made of               |
 
 **The dark is for the big moments and the beige is for reading and browsing.**
-The opening, the fight and what they have been in are on ink; everything else is
-on `PaperSheet`s that come up over them. When there is nothing big to come
-between two sheets they are one sheet, so a page never has an empty dark gap.
+The opening, the fight, what they have been in and the comics are on ink;
+everything else is on `PaperSheet`s that come up over them. `CharacterPage` lists
+what goes on each sheet and `sheetsOf` joins two that have nothing big between
+them, so a page never has an empty dark gap.
+
+**The two that stop.** The family tree and the comics are held still while they
+play out by how far somebody has scrolled, and then let go (`Halted` in
+`src/components/landing/Scrub.tsx`). Nothing is waited for: scroll fast and it is
+over fast. `shotsOf` (`src/lib/family/camera.ts`) is close up on the face, back
+until the whole family is there, then in to the top of it at reading size.
+`sinceOf` (`src/lib/character/since.ts`) has the first comic in front of its
+year, the years go by, and it goes over to be the first of the ones that are out
+this week. That needs both a first cover and something out this week
+(`hasStory`); without them the comics are ordinary sections. With Reduce Motion
+both are ordinary sections for everybody.
+
+**The page is clipped sideways** (`overflowX: 'clip'` in `CharacterPage`).
+Something flying off the edge used to make the page wider than the phone, and
+Safari zooms out to show all of a page like that. It has to be `clip`: `hidden`
+makes it a scroller, and then nothing in it can stop.
+
+**Only what is painted is in the pictures.** A team needs two members who can be
+stood up (`lineupsOf`), and nobody is in two teams' pictures while there is
+anybody else to use. The height chart is only for whoever can be stood up and has
+a height that `inchesOf` can read; for the rest it is one more fact.
 
 **A section with nothing in it is not there.** Seven in ten characters have never
 been rated, and the page used to give them six noughts. `statsOf` returns null

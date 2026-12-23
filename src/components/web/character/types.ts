@@ -4,6 +4,7 @@ import type { useHeroDetail } from '../../../hooks/useHeroDetail';
 import type { HeroHouse } from '../../../hooks/useHeroHouses';
 import type { CharacterTheme } from '../../../lib/accent';
 import type { EditableFieldDef } from '../../../lib/db/contributions';
+import type { TeamFaces } from '../../../lib/db/teams';
 import type { ReportContext } from '../../../lib/db/reports';
 import type { Stat } from '../../../lib/character/page';
 import type { CharacterData } from '../../../types';
@@ -94,6 +95,8 @@ export interface CharacterPageModel {
   teammateNames: HeroDetail['teammateNames'];
   affiliations: string[];
   resolveTeamId: (name: string) => string | undefined;
+  /** Who else is in each of them. */
+  teamFaces: TeamFaces[];
   relatedHeroMap: HeroDetail['relatedHeroMap'];
   titles: HeroDetail['titles'];
   eventMoments: HeroDetail['eventMoments'];

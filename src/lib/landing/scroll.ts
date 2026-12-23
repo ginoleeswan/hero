@@ -119,6 +119,22 @@ export function unrolled([from, to]: [number, number], screens: number) {
   ];
 }
 
+/** None of it, and then all of it, from this point outwards. */
+export function bloomed(
+  [x, y]: [number, number],
+  reach: number,
+  [from, to]: [number, number],
+  screens: number,
+) {
+  const [shut, open] = [0, reach].map((r) => `circle(${n(r)}px at ${n(x)}px ${n(y)}px)`);
+  return [
+    { offset: 0, clipPath: shut },
+    { offset: clamp(from / screens), clipPath: shut },
+    { offset: clamp(to / screens), clipPath: open },
+    { offset: 1, clipPath: open },
+  ];
+}
+
 /** Comes in, stays, and goes: from a little below and on up, unless it is told otherwise. */
 export function passing(
   from: number,
