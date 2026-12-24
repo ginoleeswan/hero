@@ -93,6 +93,8 @@ export function Related({
   kin,
   onChange,
   onSurprise,
+  onSwap,
+  onStop,
   onShow,
 }: {
   family: HouseFamily;
@@ -102,6 +104,10 @@ export function Related({
   kin: Kin | null;
   onChange: (which: 'a' | 'b') => void;
   onSurprise: () => void;
+  /** The same two, said the other way round. */
+  onSwap: () => void;
+  /** Whoever is in between them, asked about instead. */
+  onStop: (id: string) => void;
   /** All of the way from one to the other, on the tree. */
   onShow: () => void;
 }) {
@@ -128,12 +134,18 @@ export function Related({
             {between.map((stop) => {
               const who = family.people.get(stop.id);
               return who ? (
-                <View key={stop.id} style={styles.stop}>
+                <Pressable
+                  key={stop.id}
+                  role="button"
+                  aria-label={`How is ${who.full} related to ${one.full}?`}
+                  onPress={() => onStop(stop.id)}
+                  style={({ pressed }) => [styles.stop, pressed && styles.pressed]}
+                >
                   <Lit who={who} w={60} />
                   <Text style={styles.stopName} numberOfLines={2}>
                     {who.name}
                   </Text>
-                </View>
+                </Pressable>
               ) : null;
             })}
           </View>
@@ -142,8 +154,9 @@ export function Related({
       <View style={styles.go}>
         <CallButton role="button" icon="shuffle" label="Try another two" onPress={onSurprise} />
         {kin ? (
-          <View>
+          <View style={styles.also}>
             <More dark role="button" label="Show me on the tree" onPress={onShow} />
+            <More dark role="button" label="Swap them round" onPress={onSwap} />
           </View>
         ) : null}
       </View>
@@ -211,4 +224,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   go: { marginTop: 26, alignItems: 'center', gap: 14 },
+  also: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    columnGap: 24,
+    rowGap: 8,
+  },
 });

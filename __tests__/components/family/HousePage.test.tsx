@@ -32,6 +32,33 @@ jest.mock('../../../src/hooks/useHouseList', () => ({
   useHouseList: () => ({ houses: mockHouses, isLoading: false }),
 }));
 
+const mockKin = jest.fn();
+jest.mock('../../../src/hooks/useFamilyWalk', () => ({
+  useKin: (id: string | null) => mockKin(id),
+}));
+jest.mock('../../../src/components/web/character/FamilyWalk', () => ({
+  FamilyWalk: ({
+    start,
+    family,
+    onClose,
+    onMeet,
+  }: {
+    start: { name: string };
+    family: unknown[];
+    onClose: (at: object) => void;
+    onMeet: (who: object) => void;
+  }) => {
+    // prettier-ignore
+    const { Text, View } = jest.requireActual('react-native');
+    return (
+      <View aria-label={`${start.name}, ${family.length} relatives`}>
+        <Text onPress={() => onClose({ id: 'aegon2' })}>Close at Aegon</Text>
+        <Text onPress={() => onMeet({ id: 'aegon2' })}>Meet Aegon</Text>
+      </View>
+    );
+  },
+}));
+
 const who = (id: string, name: string, gender: string, reign: [string, string] | null = null) => ({
   id,
   name,
@@ -71,6 +98,7 @@ const data = {
   members,
   links,
   focusId: RHAENYRA,
+  relativesFrom: () => [{}, {}, {}],
   dynasty: { crowned: 4, span: '103–157 AC' },
 };
 
@@ -86,7 +114,10 @@ beforeAll(() => {
     removeEventListener: jest.fn(),
   });
 });
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockKin.mockReturnValue({ family: [{}, {}], lost: false });
+});
 
 describe('a family’s page', () => {
   it('says who they are', async () => {
@@ -142,6 +173,35 @@ describe('a family’s page', () => {
     await act(async () => fireEvent.press(within(screen.getByLabelText('Choose somebody')).getByText('Aegon II Targaryen'))); // prettier-ignore
     expect(screen.getByText(/Aegon II is Aegon III’s .*uncle/)).toBeTruthy();
     expect(onAsk).toHaveBeenLastCalledWith('aegon3', 'aegon2');
+  });
+
+  it('asks about whoever is in between instead, and the same two the other way round', async () => {
+    await page({ asked: 'aegon3', withId: 'viserys' });
+    await act(async () => fireEvent.press(screen.getByText('Swap them round')));
+    expect(screen.getByText('Aegon III is Viserys I’s grandson')).toBeTruthy();
+    expect(onAsk).toHaveBeenLastCalledWith('viserys', 'aegon3');
+    await act(async () => fireEvent.press(screen.getByLabelText(/^How is .* related to Viserys I Targaryen\?$/))); // prettier-ignore
+    expect(onAsk.mock.lastCall![0]).toBe('viserys');
+    expect(onAsk.mock.lastCall![1]).not.toBe('aegon3');
+  });
+
+  it('can be walked through from where one of them stands', async () => {
+    await page();
+    await act(async () => fireEvent.press(screen.getByText('Walk through it')));
+    expect(await screen.findByLabelText('Rhaenyra Targaryen, 2 relatives')).toBeTruthy();
+    // Back on this tree at whoever they had got to.
+    await act(async () => fireEvent.press(screen.getByText('Close at Aegon')));
+    expect(screen.queryByLabelText(/relatives$/)).toBeNull();
+    expect(onAsk).toHaveBeenLastCalledWith('aegon2', null);
+  });
+
+  it('is walked through all the same when the rest of a family does not come', async () => {
+    mockKin.mockReturnValue({ family: null, lost: true });
+    await page();
+    await act(async () => fireEvent.press(screen.getByText('Walk through it')));
+    expect(await screen.findByLabelText('Rhaenyra Targaryen, 3 relatives')).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByText('Meet Aegon')));
+    expect(mockPush).toHaveBeenLastCalledWith('/character/aegon2');
   });
 
   it('says who ruled, and for how long', async () => {

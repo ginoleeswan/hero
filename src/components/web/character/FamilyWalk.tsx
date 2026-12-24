@@ -51,7 +51,8 @@ export function FamilyWalk({
   family: FamilyMember[];
   /** Whoever was pressed to get here: it opens on whose family it is, and goes to them. */
   first?: Walker | null;
-  onClose: () => void;
+  /** With whoever it had got to. */
+  onClose: (at: Walker) => void;
   onMeet: (who: Walker) => void;
 }) {
   const still = useReducedMotion();
@@ -277,7 +278,7 @@ export function FamilyWalk({
           .map((tool) => <Button key={tool.icon} tool={tool} onUse={act} />)
       : null;
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={() => onClose(who)}>
       <View style={styles.paper} aria-label={title}>
         <style>{MOVES}</style>
         <div
@@ -377,7 +378,7 @@ export function FamilyWalk({
           <Pressable
             role="button"
             accessibilityLabel="Close the family tree"
-            onPress={onClose}
+            onPress={() => onClose(who)}
             style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.tool, hovered && styles.over]} // prettier-ignore
           >
             <Ionicons name="close" size={22} color={COLORS.deepNavy} />

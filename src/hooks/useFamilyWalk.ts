@@ -22,6 +22,12 @@ const kinQuery = (id: string) => ({
   staleTime: 30 * 60 * 1000,
 });
 
+/** Somebody's own family, fetched as soon as it looks like it will be wanted. */
+export function useKin(id: string | null) {
+  const { data, isError } = useQuery({ ...kinQuery(id ?? ''), enabled: !!id });
+  return { family: data ?? null, lost: isError };
+}
+
 export function useFamilyWalk(start: Walker, family: FamilyMember[]) {
   const client = useQueryClient();
   const [at, setAt] = useState(start);

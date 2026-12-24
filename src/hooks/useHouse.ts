@@ -167,6 +167,8 @@ export interface UseHouseResult {
   generations: Generations<HouseMember>;
   /** Relatives of the focused member, ready for FamilyCanvas. */
   relatives: FamilyMember[];
+  /** The same for anybody else of the house, from what is here already. */
+  relativesFrom: (id: string) => FamilyMember[];
   /** Everything there is written down about who is what to whom. */
   links: HouseEdge[];
   focusId: string | null;
@@ -236,6 +238,7 @@ export function useHouse(
       dynasty: { crowned: 0, span: null },
       generations: { bands: [], unplaced: [] },
       relatives: [],
+      relativesFrom: () => [],
       links: [],
       focusId: null,
       kinship: null,
@@ -288,6 +291,7 @@ export function useHouse(
       dynasty,
       generations,
       relatives: relativesOf(data, focusId),
+      relativesFrom: (id) => relativesOf(data, id),
       links: data.edges,
       focusId,
       kinship,

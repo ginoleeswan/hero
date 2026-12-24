@@ -28,6 +28,7 @@ export function Tree({
   picked,
   onPick,
   lit,
+  asking = null,
 }: {
   family: HouseFamily;
   c: Column;
@@ -35,6 +36,8 @@ export function Tree({
   onPick: (id: string | null) => void;
   /** Everybody between two of them, if that is what is being shown. */
   lit?: ReadonlySet<string> | null;
+  /** Whoever is waiting for somebody else to be pressed. */
+  asking?: string | null;
 }) {
   const { wide, column } = c;
   const across = wide ? (many ? 9 : 7) : many && column >= 330 ? 4 : 3;
@@ -56,11 +59,11 @@ export function Tree({
   }, [people, ties, families, column, across, big, small, wide, brief]);
 
   useEffect(() => {
-    if (!picked) return;
+    if (!picked && !lit && !asking) return;
     const away = (e: KeyboardEvent) => e.key === 'Escape' && onPick(null);
     window.addEventListener('keydown', away);
     return () => window.removeEventListener('keydown', away);
-  }, [picked, onPick]);
+  }, [picked, lit, asking, onPick]);
 
   const person = (s: Pick<Seat, 'member' | 'w' | 'room'>, looks: 'left' | 'right') => (
     <Person
@@ -109,8 +112,11 @@ export function Tree({
                 position: 'absolute',
                 left: s.x - s.w / 2,
                 top: s.y - s.w / 2,
-                transition: 'opacity 220ms ease',
+                transition: 'opacity 220ms ease, transform 220ms ease',
                 opacity: faint(s.member!.id),
+                transform: s.member!.id === asking ? 'scale(1.12)' : undefined,
+                // Up, and not down onto whatever is under their name.
+                transformOrigin: `${s.w / 2}px ${s.w + 56}px`,
               }}
             >
               {person(s, s.x > column / 2 ? 'left' : 'right')}

@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, GOLD_INK, INK_TEXT, SURFACE } from '../../../constants/colors';
-import type { HouseFamily } from '../../../hooks/useHouseTree';
+import type { HouseFamily, HousePerson } from '../../../hooks/useHouseTree';
 import { CallButton } from '../../landing/CallButton';
 import { Text } from '../../ui/Text';
 import { Lit } from './Window';
@@ -38,7 +38,8 @@ function Foot({ label, wide, children }: { label: string; wide: boolean; childre
   const box = useRef<HTMLDivElement>(null);
   // Whoever is going by the keyboard goes on from here, and not from the end of the page.
   useEffect(() => {
-    if (document.activeElement?.matches(':focus-visible')) box.current?.focus({ preventScroll: true }); // prettier-ignore
+    const at = document.activeElement;
+    if (at === document.body || at?.matches(':focus-visible')) box.current?.focus({ preventScroll: true }); // prettier-ignore
   }, []);
   return (
     <div
@@ -75,24 +76,69 @@ const Close = ({ onPress }: { onPress: () => void }) => (
 /** What it is that is lit on the tree, for as long as only that is. */
 export function WayCard({
   said,
+  about,
   wide,
   onBack,
   onClose,
 }: {
   said: string;
+  /** Who it is that anybody else can be asked about. */
+  about: string;
   wide: boolean;
-  onBack: () => void;
+  /** To where it was asked, if it was not asked on the tree. */
+  onBack?: () => void;
   onClose: () => void;
 }) {
   return (
     <Foot label={said} wide={wide}>
       <View style={styles.top}>
-        <Text style={[styles.name, styles.words]}>{said}</Text>
+        <View style={styles.words}>
+          <Text style={styles.name} aria-live="polite">
+            {said}
+          </Text>
+          <Text style={styles.said}>{`Press anybody else to ask about them and ${about}.`}</Text>
+        </View>
         <Close onPress={onClose} />
       </View>
       <View style={styles.go}>
         <CallButton tight role="button" label="Show everybody" onPress={onClose} />
-        <CallButton tight quiet role="button" label="Ask about another two" onPress={onBack} />
+        {onBack ? <CallButton tight quiet role="button" label="Go back" onPress={onBack} /> : null}
+      </View>
+    </Foot>
+  );
+}
+
+/** Half of a question: the other half is whoever is pressed next. */
+export function AskCard({
+  who,
+  wide,
+  onName,
+  onClose,
+}: {
+  who: HousePerson;
+  wide: boolean;
+  onName: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Foot label={`${who.full} and who else?`} wide={wide}>
+      <View style={styles.top}>
+        <Lit who={who} w={64} />
+        <View style={styles.words}>
+          <Text style={styles.name}>{`${who.name} and who else?`}</Text>
+          <Text style={styles.said}>Press anybody on the tree to see how they are related.</Text>
+        </View>
+        <Close onPress={onClose} />
+      </View>
+      <View style={styles.go}>
+        <CallButton
+          tight
+          quiet
+          role="button"
+          icon="search"
+          label="Choose by name"
+          onPress={onName}
+        />
       </View>
     </Foot>
   );
@@ -103,6 +149,7 @@ export function Card({
   family,
   wide,
   onMeet,
+  onInside,
   onAsk,
   onClose,
 }: {
@@ -110,6 +157,8 @@ export function Card({
   family: HouseFamily;
   wide: boolean;
   onMeet: () => void;
+  /** The family from where they stand. */
+  onInside: () => void;
   onAsk: () => void;
   onClose: () => void;
 }) {
@@ -139,8 +188,15 @@ export function Card({
         <Close onPress={onClose} />
       </View>
       <View style={styles.go}>
-        <CallButton tight label={`Meet ${first}`} onPress={onMeet} />
-        <CallButton tight quiet role="button" label="Related to who?" onPress={onAsk} />
+        <View style={!wide && styles.whole}>
+          <CallButton tight label={`Meet ${first}`} onPress={onMeet} />
+        </View>
+        <View style={!wide && styles.half}>
+          <CallButton tight quiet role="button" label="Their tree" onPress={onInside} />
+        </View>
+        <View style={!wide && styles.half}>
+          <CallButton tight quiet role="button" label="Related to?" onPress={onAsk} />
+        </View>
       </View>
     </Foot>
   );
@@ -182,4 +238,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245,235,220,0.12)',
   },
   go: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  whole: { width: '100%' },
+  half: { flex: 1 },
 });

@@ -1,10 +1,11 @@
 // A family's page, in the order anybody would ask: who they are, all of them on one tree, how
 // any two of them are related, who was on the throne, and which family to go to next. The two
 // big moments are on the dark, and everything there is to look through is on the beige.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { COLORS, PAPER_TEXT, SURFACE } from '../../../constants/colors';
+import { useKin, type Walker } from '../../../hooks/useFamilyWalk';
 import type { UseHouseResult } from '../../../hooks/useHouse';
 import { useHouseList } from '../../../hooks/useHouseList';
 import { surnameOf, useHouseTree } from '../../../hooks/useHouseTree';
@@ -21,15 +22,19 @@ import { Face, walkerOf } from '../character/FamilyTree';
 import { columnOf, More, Rail, Section } from '../character/parts';
 import { PageEndCap } from '../PageEndCap';
 import { TOPBAR_HEIGHT } from '../TopBar';
-import { Card, WayCard } from './Card';
+import { AskCard, Card, WayCard } from './Card';
 import { Family, pictured } from './Families';
 import { Opening } from './Opening';
 import { Related, sayingOf } from './Related';
 import { Throne } from './Throne';
 import { Tree } from './Tree';
 
+const FamilyWalk = lazy(() => import('../character/FamilyWalk').then((m) => ({ default: m.FamilyWalk }))); // prettier-ignore
+
 /** With fewer than this, everybody is on the screen already. */
 const MANY = 16;
+/** How much of the foot of the screen a card has. */
+const FOOT = 270;
 const calmly = (): ScrollBehavior => (prefersReducedMotion() ? 'auto' : 'smooth');
 
 export function HousePage({
@@ -63,9 +68,16 @@ export function HousePage({
   const ids = useMemo(() => new Set(members.map((m) => m.id)), [members]);
 
   const [picked, setPicked] = useState<string | null>(asked && ids.has(asked) ? asked : null);
-  const [finding, setFinding] = useState<'anybody' | 'a' | 'b' | null>(null);
+  const [finding, setFinding] = useState<'anybody' | 'a' | 'b' | 'other' | null>(null);
+  /** Half of a question, waiting for whoever is pressed next. */
+  const [asking, setAsking] = useState<string | null>(null);
+  /** Whose own tree is open, over the page. */
+  const [inside, setInside] = useState<string | null>(null);
+  const kinOf = useKin(inside ?? picked);
   /** All of the way from one of them to another, lit on the tree. */
-  const [way, setWay] = useState<{ who: ReadonlySet<string>; said: string } | null>(null);
+  const [way, setWay] = useState<{ who: ReadonlySet<string>; said: string; back: boolean } | null>(
+    null,
+  );
   const [near, setNear] = useState(false);
   /** Whoever was pressed last, to go back to. */
   const last = useRef<string | null>(asked);
@@ -105,23 +117,27 @@ export function HousePage({
   const reveal = useCallback((id: string, always = false) => {
     const at = document.getElementById(`kin-${id}`)?.getBoundingClientRect();
     if (!at) return;
-    const room = window.innerHeight - 250;
+    const room = window.innerHeight - FOOT;
     if (!always && at.top > 90 && at.bottom + 50 < room) return;
     window.scrollBy({ top: at.top - Math.max(100, room * 0.45), behavior: calmly() });
   }, []);
   /** All of them at once if there is the room for it, or else from the first of them down. */
-  const revealAll = (some: string[]) => {
+  const revealAll = (some: string[], pressed?: string) => {
     const at = some.flatMap(
       (id) => document.getElementById(`kin-${id}`)?.getBoundingClientRect() ?? [],
     );
     if (at.length === 0) return;
     const [top, bottom] = [Math.min(...at.map((r) => r.top)), Math.max(...at.map((r) => r.bottom)) + 50]; // prettier-ignore
-    const spare = window.innerHeight - 190 - TOPBAR_HEIGHT - (bottom - top);
+    const spare = window.innerHeight - FOOT - TOPBAR_HEIGHT - (bottom - top);
+    // It does not run off from under whoever has just pressed somebody.
+    if (pressed && spare < 0) return reveal(pressed);
+    if (pressed && top > TOPBAR_HEIGHT && bottom < window.innerHeight - FOOT) return;
     window.scrollBy({ top: top - TOPBAR_HEIGHT - Math.max(16, spare / 2), behavior: calmly() });
   };
   const pick = useCallback(
     (id: string | null) => {
       setWay(null);
+      setAsking(null);
       setPicked(id);
       onAsk(id, null);
       if (id) {
@@ -146,10 +162,24 @@ export function HousePage({
     setTwo({ a, b: other });
     onAsk(a, other);
   };
-  const show = ({ ids: some, said }: { ids: string[]; said: string }) => {
+  const show = ({ ids: some, said }: { ids: string[]; said: string }, pressed?: string) => {
     setPicked(null);
-    setWay({ who: new Set(some), said });
-    revealAll(some);
+    setAsking(null);
+    setWay({ who: new Set(some), said, back: !pressed });
+    revealAll(some, pressed);
+  };
+  /** The two of them, asked about on the tree and answered there. */
+  const compare = (a: string, b: string) => {
+    setTwo({ a, b });
+    onAsk(a, b);
+    const it = kin.between(a, b);
+    show({ ids: it?.ids ?? [a, b], said: sayingOf(it, family, a, b) }, b);
+  };
+  /** Whoever is pressed is who they are, or else the other half of what is being asked. */
+  const press = (id: string | null) => {
+    const about = asking ?? (way ? two?.a : null);
+    if (id && about && id !== about) compare(about, id);
+    else pick(id);
   };
   const surprise = () => {
     if (!two) return;
@@ -163,7 +193,12 @@ export function HousePage({
   const others = useMemo(() => familiesNear(house, houses, pictured).slice(0, wide ? 4 : 8), [house, houses, wide]); // prettier-ignore
   const cardW = wide ? (c.column - 3 * 28) / 4 : 168;
   const open = (slug: string) => router.push(`/house/${slug}`);
-  const card = picked && near && !way ? picked : null;
+  const card = picked && near && !way && !asking ? picked : null;
+  const own = inside ? (kinOf.family ?? (kinOf.lost ? data.relativesFrom(inside) : null)) : null;
+  const walker = (id: string): Walker => {
+    const who = family.people.get(id)!;
+    return { ...walkerOf(who)!, name: who.full };
+  };
 
   return (
     <View style={styles.page}>
@@ -188,17 +223,25 @@ export function HousePage({
             </Text>
             {way ? (
               <More role="button" label="Show all of them" onPress={() => setWay(null)} />
-            ) : members.length > MANY ? (
-              <CallButton quiet paper tight role="button" icon="search" label="Find somebody" onPress={() => setFinding('anybody')} /> /* prettier-ignore */
-            ) : null}
+            ) : (
+              <View style={styles.tools}>
+                {members.length > MANY ? (
+                  <CallButton quiet paper tight role="button" icon="search" label="Find a name" onPress={() => setFinding('anybody')} /> /* prettier-ignore */
+                ) : null}
+                {focusId && family.people.has(focusId) ? (
+                  <CallButton quiet paper tight role="button" icon="expand-outline" label={inside && !own ? 'Opening' : 'Walk through it'} onPress={() => setInside(focusId)} /> /* prettier-ignore */
+                ) : null}
+              </View>
+            )}
           </View>
           <div ref={tree}>
             <Tree
               family={family}
               c={c}
               picked={way ? null : picked}
-              onPick={pick}
+              onPick={press}
               lit={way?.who ?? null}
+              asking={asking}
             />
           </div>
         </Section>
@@ -214,6 +257,8 @@ export function HousePage({
               kin={answer}
               onChange={setFinding}
               onSurprise={surprise}
+              onSwap={() => ask(two.b, two.a)}
+              onStop={(id) => ask(two.a, id)}
               onShow={() => {
                 if (answer) show({ ids: answer.ids, said: sayingOf(answer, family, two.a, two.b) }); // prettier-ignore
               }}
@@ -248,22 +293,36 @@ export function HousePage({
           family={family}
           wide={wide}
           onMeet={() => router.push(`/character/${card}`)}
+          onInside={() => setInside(card)}
           onAsk={() => {
-            ask(card, null);
-            related.current?.scrollIntoView({ behavior: calmly(), block: 'start' });
+            setPicked(null);
+            setAsking(card);
           }}
           onClose={() => pick(null)}
         />
       ) : null}
-      {way && near ? (
+      {asking && near ? (
+        <AskCard
+          who={family.people.get(asking)!}
+          wide={wide}
+          onName={() => setFinding('other')}
+          onClose={() => pick(null)}
+        />
+      ) : null}
+      {way && near && two ? (
         <WayCard
           said={way.said}
+          about={family.people.get(two.a)!.name}
           wide={wide}
           onClose={() => setWay(null)}
-          onBack={() => {
-            setWay(null);
-            related.current?.scrollIntoView({ behavior: calmly(), block: 'start' });
-          }}
+          onBack={
+            way.back
+              ? () => {
+                  setWay(null);
+                  related.current?.scrollIntoView({ behavior: calmly(), block: 'start' });
+                }
+              : undefined
+          }
         />
       ) : null}
       <HousePicker
@@ -278,14 +337,32 @@ export function HousePage({
         mode={finding ? 'root' : null}
         title={finding === 'anybody' ? 'Find somebody' : 'Choose somebody'}
         members={members}
-        excludeId={two && finding === 'a' ? two.b : two && finding === 'b' ? two.a : null}
+        excludeId={finding === 'other' ? asking : two && finding === 'a' ? two.b : two && finding === 'b' ? two.a : null} // prettier-ignore
         onClose={() => setFinding(null)}
         onPick={(id) => {
           setFinding(null);
           if (finding === 'anybody') find(id);
+          else if (finding === 'other') asking && compare(asking, id);
           else if (two) ask(finding === 'a' ? id : two.a, finding === 'a' ? two.b : id);
         }}
       />
+      {inside && own ? (
+        <Suspense fallback={null}>
+          <FamilyWalk
+            start={walker(inside)}
+            family={own}
+            onClose={(at) => {
+              setInside(null);
+              // Back on the tree at whoever they had got to.
+              if (at.id !== inside && family.people.has(at.id)) find(at.id);
+            }}
+            onMeet={(who) => {
+              setInside(null);
+              router.push(`/character/${who.id}`);
+            }}
+          />
+        </Suspense>
+      ) : null}
     </View>
   );
 }
@@ -299,6 +376,7 @@ const styles = StyleSheet.create({
   listed: { width: 34, height: 37 },
   lead: { gap: 16, marginBottom: 28, alignItems: 'flex-start' },
   leadWide: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   say: {
     maxWidth: 560,
     fontFamily: 'FlameSans-Regular',

@@ -90,6 +90,18 @@ is wider: it has whoever somebody had a child with, for where they stand.
 they are in a card at the foot of the screen. The page moves only if the card
 would be over them. Escape, the cross or anywhere empty lets go of them.
 
+**Asking on the tree.** "Related to?" on the card leaves half of a question open,
+and whoever is pressed next is the other half: the way between the two is lit,
+with the answer in the card. From then on anybody pressed is asked about against
+the first of them, until everybody is shown again. The tree only moves when the
+way would not be on the screen, and never away from whoever was just pressed.
+
+**From where somebody stands.** "Their tree" and "Walk through it" open
+`FamilyWalk`, the same one as on a character page: full screen, near or far off,
+taken hold of, and from one person to the next with the way back. It has everybody
+in their family and not only who is of the house. Closed, the page goes to
+whoever it had got to.
+
 **Faces, everywhere small:** the front-on icon, then the head cut out of their
 painting, then a plain head. The tree, the card, the finder and the people in
 between all use `Face` for that. On ink they are in `Lit`, because a black mask
