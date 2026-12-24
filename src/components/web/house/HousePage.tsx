@@ -86,6 +86,11 @@ export function HousePage({
   }, [asked, withId, ids, focusId, drawn, kin]);
   const [two, setTwo] = useState(first);
   const answer = useMemo(() => (two ? kin.between(two.a, two.b) : null), [two, kin]);
+  /** A link about two of them says how they are related before anything else. */
+  const told = useMemo(() => {
+    const it = first && withId === first.b ? kin.between(first.a, first.b) : null;
+    return it && first ? { ids: it.ids, said: sayingOf(it, family, first.a, first.b) } : null;
+  }, [first, withId, kin, family]);
 
   // Who was pressed is only said for as long as the tree is there to see them on.
   useEffect(() => {
@@ -141,6 +146,11 @@ export function HousePage({
     setTwo({ a, b: other });
     onAsk(a, other);
   };
+  const show = ({ ids: some, said }: { ids: string[]; said: string }) => {
+    setPicked(null);
+    setWay({ who: new Set(some), said });
+    revealAll(some);
+  };
   const surprise = () => {
     if (!two) return;
     const some = drawn.length > 2 ? drawn : members.map((m) => m.id);
@@ -165,7 +175,8 @@ export function HousePage({
         area={area}
         c={c}
         asked={asked && ids.has(asked) ? family.people.get(asked)!.name : null}
-        onFind={() => asked && find(asked)}
+        told={told?.said}
+        onFind={() => (told ? show(told) : asked && find(asked))}
       />
       <PaperSheet foot style={[styles.sheet, wide && styles.sheetWide]}>
         <Section title="The family tree" c={c} first>
@@ -204,10 +215,7 @@ export function HousePage({
               onChange={setFinding}
               onSurprise={surprise}
               onShow={() => {
-                if (!answer) return;
-                setPicked(null);
-                setWay({ who: new Set(answer.ids), said: sayingOf(answer, family, two.a, two.b) });
-                revealAll(answer.ids);
+                if (answer) show({ ids: answer.ids, said: sayingOf(answer, family, two.a, two.b) }); // prettier-ignore
               }}
             />
           </View>

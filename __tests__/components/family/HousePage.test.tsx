@@ -123,10 +123,16 @@ describe('a family’s page', () => {
     expect(answer()).toBeTruthy();
   });
 
+  it('finds the one person a link was about', async () => {
+    await page({ asked: 'aegon3' });
+    expect(screen.getByText('Find Aegon III on the tree')).toBeTruthy();
+  });
+
   it('answers about whoever the link was about', async () => {
     await page({ asked: 'aegon3', withId: 'viserys' });
-    expect(screen.getByText('Viserys I is Aegon III’s grandfather')).toBeTruthy();
-    expect(screen.getByText('Find Aegon III on the tree')).toBeTruthy();
+    // At the top, and where it can be asked about another two.
+    expect(screen.getAllByText('Viserys I is Aegon III’s grandfather')).toHaveLength(2);
+    expect(screen.getAllByText('Show me on the tree')).toHaveLength(2);
     expect(screen.getByText('By way of')).toBeTruthy();
   });
 

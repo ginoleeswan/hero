@@ -25,6 +25,7 @@ export function Opening({
   area: { width, height },
   c,
   asked = null,
+  told,
   onFind,
 }: {
   house: Omit<House, 'slug' | 'universe'>;
@@ -37,6 +38,8 @@ export function Opening({
   c: Column;
   /** Whoever the link was about. */
   asked?: string | null;
+  /** How two of them are related, where the link was about the two. */
+  told?: string;
   onFind?: () => void;
 }) {
   const { wide } = c;
@@ -120,10 +123,11 @@ export function Opening({
         ) : null}
         {asked && onFind ? (
           <View style={styles.find}>
+            {told ? <Text style={[styles.told, wide && styles.toldWide]}>{told}</Text> : null}
             <CallButton
               role="button"
               icon="arrow-down"
-              label={`Find ${asked} on the tree`}
+              label={told ? 'Show me on the tree' : `Find ${asked} on the tree`}
               onPress={onFind}
             />
           </View>
@@ -179,5 +183,16 @@ const styles = StyleSheet.create({
     color: INK_TEXT.muted,
     textAlign: 'center',
   },
-  find: { marginTop: 20 },
+  find: { marginTop: 20, alignItems: 'center' },
+  told: {
+    marginTop: 8,
+    marginBottom: 18,
+    fontFamily: 'Flame-Regular',
+    fontSize: 23,
+    lineHeight: 30,
+    color: COLORS.beige,
+    textAlign: 'center',
+    textWrap: 'balance',
+  } as object,
+  toldWide: { fontSize: 30, lineHeight: 38 },
 });

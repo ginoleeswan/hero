@@ -98,7 +98,8 @@ on ink is only a pair of eyes. Paintings are for the big windows.
 **Links.** `?focus=<id>` is whoever was pressed, and `?with=<id>` whoever they
 were asked about. The address is kept with `replaceState`, so the page never
 starts again. `HouseLinks` on a character page uses `?focus=`, and the top of the
-page then has a button that goes to them.
+page then has a button that goes to them. A link about two of them has the
+answer there, and its button lights the way between them on the tree.
 
 **After adding a house, or painting somebody in one:** run
 `scripts/art/kin-heads.mjs`, `scripts/art/kin-faces.mjs` (where the face is on
