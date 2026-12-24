@@ -3,7 +3,8 @@ import sharp from 'sharp';
 import { cut } from '../../scripts/art/icons/cut';
 import { keyFor, words, KEYS, type Rgb } from '../../scripts/art/icons/sheet';
 import { decide, queue, taken, TRIES, type State } from '../../scripts/art/icons/state';
-import { inOrder, personOf, type Person } from '../../scripts/art/icons/who';
+import { canBe } from '../../scripts/art/icons/faces';
+import { inOrder, outsider, personOf, type Person } from '../../scripts/art/icons/who';
 
 const person = (id: string, more: Partial<Person> = {}): Person => ({
   id,
@@ -12,6 +13,7 @@ const person = (id: string, more: Partial<Person> = {}): Person => ({
   hair: null,
   eyes: null,
   painted: true,
+  painting: null,
   picture: null,
   fame: 0,
   ...more,
@@ -105,7 +107,7 @@ describe('what is sent', () => {
 });
 
 describe('who is drawn, and when', () => {
-  it('starts with whoever is best known, or is in the best known family', () => {
+  it('starts with whoever is best known, and then the best known families', () => {
     const people = [
       person('far', { fame: 5 }),
       person('nobody', { fame: 1 }),
@@ -118,13 +120,31 @@ describe('who is drawn, and when', () => {
       { hero_id: 'nobody', related_hero_id: 'far' },
     ];
     const order = inOrder(ties, people).map((p) => p.id);
-    expect(order).toEqual(['famous', 'aunt', 'lead', 'far', 'nobody']);
+    expect(order).toEqual(['famous', 'lead', 'aunt', 'far', 'nobody']);
   });
 
   it('does not take one of the stamped paintings for a painting', () => {
     const row = { id: '717', name: 'x', portrait_url: 'https://x/p.png', image_url: null };
     expect(personOf({ ...row, id: 'someone' } as never).painted).toBe(true);
     expect(personOf(row as never).painted).toBe(false);
+  });
+
+  it('never goes by a picture that could be a photograph of an actor', () => {
+    const row = {
+      id: 'x',
+      name: 'x',
+      portrait_url: 'https://x/p.png',
+      image_url: 'https://x/i.jpg',
+    };
+    const from = (publisher: string) => outsider({ ...row, publisher } as never).picture;
+    expect(from('Marvel')).toBe('https://x/i.jpg');
+    expect(from('Game of Thrones')).toBeNull();
+  });
+
+  it('only counts on a painting when there is room to fetch one', () => {
+    const p = person('nobody-here', { picture: null, painting: 'https://x/p.png' });
+    expect(canBe(p, false)).toBe(false);
+    expect(canBe(p, true)).toBe(true);
   });
 
   it('never asks for somebody twice while they are out, waiting or done', () => {

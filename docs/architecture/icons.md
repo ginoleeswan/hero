@@ -37,7 +37,7 @@ Everything is in `scripts/art/icons`. Work in progress is in `.icons`, which is 
 
 | File             | What it does                                                                 |
 | ---------------- | ---------------------------------------------------------------------------- |
-| `who.ts`         | Everybody in a family tree without an icon, best known and best placed first |
+| `who.ts`         | Everybody well known, or in a family tree, without an icon. Best known first |
 | `faces.ts`       | Finds the head to draw from: the painting's, or the face in their picture    |
 | `style.md`       | What an icon looks like. **This is the prompt**: change the look here        |
 | `sheet.ts`       | Lays out nine heads, four of our own icons as samples, and the words         |
@@ -52,7 +52,23 @@ Everything is in `scripts/art/icons`. Work in progress is in `.icons`, which is 
 - No names are sent, because names get drawn. What the database knows about hair and eyes is.
 - The style is our own, described in words. No artist is named, and none should be.
 
+## Who can be drawn
+
+About 2,000 people: everybody in a family tree, and everybody else with a painting and a
+`fame_score` of 15 or more. What they are drawn from, in order:
+
+1. Their head in `public/backup/kin`, or their painting in `public/backup/painting`.
+2. Their painting on Cloudinary, at the size a card shows it. Only while Cloudinary is under
+   80% (`docs/architecture/images.md`), so not at all in December 2026.
+3. Their ordinary picture, if it is sure to be a drawing. The publishers whose pictures are is a
+   list in `who.ts`. A clear face is found in a bit over half of those pictures, and whoever has
+   none is passed over before anything is sent.
+
+`yarn icons` says how many can be drawn now, and how many are waiting for room.
+
 ## Who is left out
+
+Real people (`Non-Fictional`) are never drawn.
 
 `leave-out.json` has people whose only picture is **a photograph of an actor** (we do not draw
 real people's faces), somebody else's face, or no face at all. To draw one of them anyway, put a

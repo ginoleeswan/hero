@@ -1,5 +1,6 @@
 // The head to draw somebody from. In order: a picture put there by hand, their head as it is
-// already cut out of their painting, and the face in their ordinary picture.
+// already cut out of their painting, the face in that painting, and the one in their ordinary
+// picture.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -43,7 +44,7 @@ async function find(work: string, files: string[]): Promise<Map<string, Face | n
 
 async function fetched(url: string): Promise<Buffer> {
   const res = await fetch(url, {
-    headers: { 'user-agent': 'Mozilla/5.0' },
+    headers: { 'user-agent': 'Mozilla/5.0', accept: 'image/avif,image/webp,*/*' },
     signal: AbortSignal.timeout(20_000),
   });
   // What it says it is does not matter: ComicVine calls some of its pictures plain bytes.
@@ -68,8 +69,21 @@ async function crop(from: string, face: Face, to: string): Promise<Head> {
   return { file: to };
 }
 
+/** Whether there is anything to draw them from, with or without fetching any paintings. */
+export const canBe = (p: Person, paintings: boolean): boolean =>
+  !!p.picture ||
+  (paintings && !!p.painting) ||
+  (p.painted && ['kin', 'painting'].some((d) => existsSync(`public/backup/${d}/${p.id}.avif`)));
+
+/** The size the site shows it at on a card, so that there is most likely one of that already. */
+const onCard = (url: string) => url.replace('/image/upload/', '/image/upload/f_auto,q_auto,w_600/');
+
 /** A head for each of them, or why there is none. What was found before is not looked for again. */
-export async function headsOf(work: string, people: readonly Person[]): Promise<Map<string, Head>> {
+export async function headsOf(
+  work: string,
+  people: readonly Person[],
+  paintings = false,
+): Promise<Map<string, Head>> {
   const [dir, pictures, given] = ['heads', 'pictures', 'given'].map((d) => join(work, d));
   await Promise.all([dir, pictures, given].map((d) => mkdir(d, { recursive: true })));
   const byHand = new Map(
@@ -87,11 +101,12 @@ export async function headsOf(work: string, people: readonly Person[]): Promise<
       if (existsSync(done)) return void out.set(p.id, { file: done });
       const painting = `public/backup/painting/${p.id}.avif`;
       const file = join(pictures, `${p.id}.png`);
+      const from = paintings && p.painting ? onCard(p.painting) : p.picture;
       try {
         if (p.painted && existsSync(painting)) await sharp(painting).png().toFile(file);
-        else if (!p.picture) return void out.set(p.id, { why: 'they have no picture' });
+        else if (!from) return void out.set(p.id, { why: 'they have no picture' });
         else
-          await sharp(await fetched(p.picture))
+          await sharp(await fetched(from))
             .png()
             .toFile(file);
         look.push({ p, file });

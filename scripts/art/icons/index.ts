@@ -17,8 +17,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
+import { readAllowance, weigh } from '../../cloudinary/allowance.ts';
 import { BadSheet, cut } from './cut.ts';
-import { headsOf } from './faces.ts';
+import { canBe, headsOf } from './faces.ts';
 import leaveOut from './leave-out.json' with { type: 'json' };
 import * as meshy from './meshy.ts';
 import { check } from './page.ts';
@@ -39,14 +40,21 @@ const MAIN = join(
 
 const OUT = new Set(Object.values(leaveOut).flat());
 
-/** Everybody a sheet could be drawn from. `given` lets anybody in, whatever is said of them. */
-async function everybody(state: State): Promise<Person[]> {
-  const all = await whoIsNext(database('read'));
-  const byHand = (id: string) => ['png', 'jpg', 'jpeg', 'webp', 'avif'].some((type) => existsSync(join(WORK, 'given', `${id}.${type}`))); // prettier-ignore
-  return queue(state, all).filter(
-    (p) => byHand(p.id) || (!OUT.has(p.id) && (p.painted || p.picture)),
+/** Whether Cloudinary has room for this many paintings to be fetched. Not knowing is a no. */
+const roomFor = (many: number): Promise<boolean> =>
+  readAllowance().then(
+    (now) => weigh(now, many * 2).ok,
+    () => false,
   );
+
+/** Everybody a sheet could be drawn from. `given` lets anybody in, whatever is said of them. */
+function drawable(state: State, all: Person[], paintings: boolean): Person[] {
+  const byHand = (id: string) => ['png', 'jpg', 'jpeg', 'webp', 'avif'].some((type) => existsSync(join(WORK, 'given', `${id}.${type}`))); // prettier-ignore
+  return queue(state, all).filter((p) => byHand(p.id) || (!OUT.has(p.id) && canBe(p, paintings)));
 }
+
+const everybody = async (state: State, paintings: boolean): Promise<Person[]> =>
+  drawable(state, await whoIsNext(database('read')), paintings);
 
 const NO_KEY = [
   'There is no Meshy key yet.',
@@ -59,13 +67,17 @@ const NO_KEY = [
 
 async function status(): Promise<void> {
   const state = await load();
-  const next = await everybody(state);
+  const [room, all] = await Promise.all([roomFor(PLACES), whoIsNext(database('read'))]);
+  const next = drawable(state, all, room);
+  const later = drawable(state, all, true).length - next.length;
   const count = (now: string) => Object.values(state.people).filter((p) => p.now === now).length;
   const sheets = Math.ceil(next.length / PLACES);
   say(
-    `${plural(next.length, 'person', 'people')} left to draw: ${plural(sheets, 'sheet')}, ${plural(sheets * meshy.PRICE, 'credit')} in all.`,
+    `Up to ${plural(next.length, 'person', 'people')} to draw: ${plural(sheets, 'sheet')}, ${plural(sheets * meshy.PRICE, 'credit')} at most.`,
+    'Whoever has no clear face in their picture is passed over, and costs nothing.',
     `Next: ${next.slice(0, PLACES).map((p) => p.name).join(', ') || 'nobody'}.`, // prettier-ignore
   );
+  if (later) say(`${later.toLocaleString('en')} more can be drawn once Cloudinary has room for their paintings.`); // prettier-ignore
   if (meshy.hasKey()) say(`You have ${plural(await meshy.balance(), 'credit')}.`);
   if (count('kept')) say(`${count('kept')} kept so far, in public/icons.`);
   const open = state.sheets.filter((s) => s.now === 'drawing' || s.now === 'unsure');
@@ -75,11 +87,11 @@ async function status(): Promise<void> {
 }
 
 /** Heads for the next sheet: from the front of the queue, passing over whoever has no face. */
-async function gather(line: Person[], many: number) {
+async function gather(line: Person[], many: number, paintings: boolean) {
   const got: { p: Person; file: string }[] = [];
   while (got.length < many && line.length > 0) {
     const some = line.splice(0, many - got.length);
-    const found = await headsOf(WORK, some);
+    const found = await headsOf(WORK, some, paintings);
     for (const p of some) {
       const head = found.get(p.id);
       if (head && 'file' in head) got.push({ p, file: head.file });
@@ -89,8 +101,8 @@ async function gather(line: Person[], many: number) {
   return got;
 }
 
-async function prepare(state: State, line: Person[], many: number, already: number) {
-  const got = await gather(line, many);
+async function prepare(state: State, line: Person[], already: number, paintings: boolean) {
+  const got = await gather(line, PLACES, paintings);
   if (got.length === 0) return null;
   const people = got.map((g) => g.p);
   const { image, key } = await heads(got.map((g) => g.file));
@@ -182,7 +194,8 @@ async function make(sheets: number, who: string[] | null): Promise<void> {
     if ((await collect(state)) > 0) return check(state);
   }
 
-  let line = who ? (await rowsOf(database('read'), who)).map(personOf) : await everybody(state);
+  const room = await roomFor((who?.length ?? sheets * PLACES) * 2);
+  let line = who ? (await rowsOf(database('read'), who)).map(personOf) : await everybody(state, room); // prettier-ignore
   const wanted = who ? Math.ceil(line.length / PLACES) : sheets;
   const before = state.sheets.length;
   for (;;) {
@@ -190,7 +203,7 @@ async function make(sheets: number, who: string[] | null): Promise<void> {
     state.sheets.length = before;
     const ready = [];
     for (let i = 0; i < wanted; i++) {
-      const one = await prepare(state, rest, PLACES, i * PLACES);
+      const one = await prepare(state, rest, i * PLACES, room);
       if (one) ready.push(one);
     }
     if (ready.length === 0) return say('There is nobody left to draw.');
