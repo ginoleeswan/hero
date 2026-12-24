@@ -95,13 +95,15 @@ run: 1.8 s on a simulated mid-range phone. Three things changed that.
   after the bundle had run.
 
 The preloaded portrait address must match `heroImageSource` exactly or the image
-is downloaded twice; `__tests__/lib/earlyHero.test.ts` holds the two together.
+is downloaded twice; `__tests__/lib/earlyHero.test.ts` holds the two together. It
+is only for phones: from 700px the page stands them up out of their painting and
+never shows the painting itself.
 
 ## Mental model (read this first)
 
 One hook, two views. `src/hooks/useHeroDetail.ts` owns every fetch and
 derived value; `app/character/[id].tsx` (native, ~1,700 lines) and
-`[id].web.tsx` (web, ~630 lines) are two renderings of its output. The views
+`[id].web.tsx` (web, ~450 lines) are two renderings of its output. The views
 keep only UI state — sheets, lightbox, scroll, animations.
 
 **The honest warning:** the native file has drifted far past the repo's "thin
@@ -123,38 +125,150 @@ receives as props. Each section declares the slice it reads with
 and state setters (`setEditTarget`, `setLightboxImages`, …) are passed the same
 way.
 
-Everything lives in `src/components/web/character/`, scroll order:
+Everything lives in `src/components/web/character/`. `CharacterPage.tsx` puts the
+sections in order, and what they say is worked out in `src/lib/character/`
+(`page.ts` for the words and numbers, `opening.ts` for where the first screen
+puts things), which is where to test it.
 
-| File                                                                | What it renders                                                                        |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `DesktopStage.tsx`                                                  | desktop identity band: blurred backdrop, name, traits, credit, alignment + stat strip  |
-| `DesktopMainColumn.tsx`                                             | desktop main column: composes the sections below, plus summary, events, Legend, links  |
-| `PowerProfile.tsx`                                                  | `DesktopPowerProfile` / `MobilePowerProfile`; owns `STAT_CONFIG` + `STAT_MEDIANS`      |
-| `WebAbilitiesCard.tsx`                                              | desktop Abilities card (signature tiles + categorized groups)                          |
-| `Relations.tsx`                                                     | `DesktopRelations` / `MobileRelations` — enemy/ally/team strips, social web, teams     |
-| `OnScreen.tsx`                                                      | `DesktopOnScreen` / `MobileOnScreen` — film + TV `MovieStrip`s                         |
-| `InPrint.tsx`                                                       | `DesktopInPrint` / `MobileInPrint` — this week's issues + gallery                      |
-| `DesktopSideColumn.tsx`                                             | sticky side rail: overlapping portrait, favourite, `QuickFactsCard`, debut             |
-| `QuickFactsCard.tsx`                                                | fact tiles, and the editable field list while its pencil is on                         |
-| `MobileHero.tsx`                                                    | mobile immersive portrait header (the curtain); owns `M_HERO_VH`, `VitalCount`         |
-| `MobileSheet.tsx`                                                   | the beige sheet: composes every mobile section in order                                |
-| `MobileDossier.tsx`                                                 | the collapsible mobile Dossier                                                         |
-| `ContributeFooter.tsx`                                              | "Contribute to this character" menu                                                    |
-| `CharacterSkeleton.tsx`                                             | cold-load skeleton (both layouts) — must stay pixel-aligned with the live page         |
-| `EditAffordances.tsx`                                               | `WebSectionPencil`, `StatEditList`, and the shared edit-row styles                     |
-| `sectionStyles.tsx`                                                 | the section grammar used across files: `card`, `cardTitle`, `mSection*`, `linksFooter` |
-| `LegendBand`, `PowerStatCell`, `SectionDotRail`, `SocialWebPreview` | (pre-existing) leaf components                                                         |
+| File                    | What it renders                                                                                 |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `Opening.tsx`           | who they are: the painting with their name coming up over it, or them stood on a stage          |
+| `Actions.tsx`           | back, Start a fight (or Read their story), favourite, share                                     |
+| `Story.tsx`             | the summary, the way to the biography, and on a wide screen the facts people ask next           |
+| `Shelf.tsx`             | the whole story as a collector's set, one book for each chapter, with one picture across them   |
+| `People.tsx`            | the plain rows of enemies, allies and teammates, for whoever cannot be stood on a stage         |
+| `Circle.tsx`            | friends and enemies on one stage, with `Together` (the two of them) and `PairLight` (the light) |
+| `Everybody.tsx`         | "See all 65 enemies": all of them at once, for `People` and `Circle`                            |
+| `Family.tsx`            | the family tree as the page goes by, as far as grandparents and grandchildren                   |
+| `FamilyTree.tsx`        | the tree itself: branches and leaves, faces, names, generations. The page and the walk share it |
+| `FamilyWalk.tsx`        | all of it, over the page: step to anybody and see the family from where they stand              |
+| `Teams.tsx`             | each of their teams with a picture of who else is in it, and the names of the rest              |
+| `Powers.tsx`            | `Stats`                                                                                         |
+| `Abilities.tsx`         | what they can do, with `PowerStage` acting out whichever one is picked (`acts.ts`)              |
+| `OnScreen.tsx`          | the best known title right across, then films, series and games, and who played them            |
+| `Facts.tsx`             | `Facts` (and editing them), with `HeightChart`: them against a wall with their height on it     |
+| `Names.tsx`             | everything else they are called, set like a poster: every line reaches both sides               |
+| `DidYouKnow.tsx`        | things not everybody knows, on a deck of cards                                                  |
+| `Moments.tsx`           | the events that had everybody reading about them, as bars                                       |
+| `Comics.tsx`            | `Comics` (the dark: the first one, this week's, the covers), `Beginning` (the small one)        |
+| `Ending.tsx`            | `Next` (whose page to go to), `Elsewhere` (links, add a fact, report a problem)                 |
+| `CharacterSkeleton.tsx` | what is there while it loads, laid out by the same `openingOf` as the real thing                |
+| `EditAffordances.tsx`   | `WebSectionPencil`, `StatEditList`, and the shared edit-row styles                              |
+| `parts.tsx`             | the column, `Section`, `Rail`, `Choices` and `More`, which the others are made of               |
 
-Each file owns the `StyleSheet` for the JSX it renders. A style used by more
-than one file lives in `sectionStyles.tsx` — defined once, so `yarn check:ui`
-counts each literal once. It is a `.tsx` for exactly that reason: the checker
-scans `.tsx` only.
+**The dark is for the big moments and the beige is for reading and browsing.**
+The opening, the fight, what they have been in and the comics are on ink;
+everything else is on `PaperSheet`s that come up over them. `CharacterPage` lists
+what goes on each sheet and `sheetsOf` joins two that have nothing big between
+them, so a page never has an empty dark gap.
+
+**Friends and enemies are people, not names.** `useRelatedHeroes` brings up to 80
+of each of four kinds (enemies, allies, teammates and whoever else is in their
+story) and `circleOf` (`src/lib/character/circle.ts`) puts everybody in one of
+them. Somebody who is both a friend and a famous opponent, like Batman and
+Superman, is a friend unless they are on opposite sides of good and evil, and a
+team with one or two left in it goes in with the allies.
+
+**Nothing at the top is pinned on a phone.** iPhone Safari moves whatever is
+pinned when its toolbar comes back on the way up, and the big name shook.
+
+**The two that stop.** With a mouse, the family tree and the comics are held still
+while they play out by how far somebody has scrolled, and then let go (`Halted` in
+`src/components/landing/Scrub.tsx`). **Under a finger nothing is held and nothing
+follows the scroll**: the same scene plays by the clock, once, when they get to it,
+and the page is about three screens shorter for it. Nothing is waited for either way:
+whoever scrolls on past it has all of it in under a second. `shotsOf` (`src/lib/family/camera.ts`) starts close up on the face,
+which goes back to its place while the tree grows out of it up and down, and then
+goes in to the top of it at reading size. Only that one face is ever big: to come
+back from it with the whole tree would throw everybody across the screen at three
+times the speed of the finger. `sinceOf` (`src/lib/character/since.ts`) has the
+first comic in front of its year, a few round years go by as one strip, and it
+goes over to be the first of the ones that are out this week. That needs both a
+first cover and something out this week (`hasStory`); without them the comics are
+ordinary sections. With Reduce Motion both are ordinary sections for everybody.
+
+**What a power looks like when it is tapped** is a list of poses in
+`src/components/web/character/acts.ts`. `smoothly` puts one curve through them,
+since a browser left to itself goes between two poses at one speed and turns a
+corner at each. A blow that should land has an `easing` of its own and is left
+alone. All of a performance's poses need the same functions in the same order
+(`blur(0px) brightness(1)`, not `blur(0px)`), or there is nothing to put a curve
+through. Asking for another in the middle of one carries on from where they are,
+and one light comes up over the last.
+
+**The page is clipped sideways** (`overflowX: 'clip'` in `CharacterPage`).
+Something flying off the edge used to make the page wider than the phone, and
+Safari zooms out to show all of a page like that. It has to be `clip`: `hidden`
+makes it a scroller, and then nothing in it can stop.
+
+**Only what is painted is in the pictures.** A team needs two members who can be
+stood up (`lineupsOf`), and nobody is in two teams' pictures while there is
+anybody else to use. The height chart is only for whoever can be stood up and has
+a height that `inchesOf` can read; for the rest it is one more fact.
+
+**Their whole story is a collector's set** (`Shelf.tsx`, `lib/character/chapters.ts`,
+`lib/character/spines.ts`). There is a book for each chapter of the biography, and a
+longer chapter is a thicker book. One picture goes across the backs of all of them:
+whoever the page is about in the light, whoever is on their side behind them and
+whoever is not facing them (`castOf`, `across`). The books come together as they go
+by, and so does the picture. A book opens `/biography/[id]?chapter=<slug>` at that
+chapter.
+
+- Only people from the same world are on it, and only the ones whose whole head was
+  painted. `shorn.json` has everybody whose hair runs into the edge of their painting
+  and stops there in a straight line (`node scripts/game/measure-shorn.mjs`). They are
+  never in anybody else's picture, and on their own page they are on the first book, so
+  that it is the book that ends and not the hair.
+- No book ends on an eye (`offSeam`), or right where the screen does (`peeking`), which
+  looks like the end of the set.
+- Whoever has no cut-out has emblems on theirs instead: what each chapter is about
+  (`emblemsOf` in `lib/character/drawings.ts`).
+- Four or five short chapters would leave most of a wide shelf empty, so those stand
+  next to the summary (`shortSet`). Fewer than three is not a set, and they only get
+  the button.
+- The slot around a book is `overflow: 'clip'` and not `hidden`. A keyboard on its way
+  to a book scrolls anything that is `hidden`, and the top of all of them was gone.
+
+The names and lengths come from `biography_chapters(p_hero_id)`, which reads the
+headings out of the biography in the database, so the page never downloads the
+biography (it can be 200 KB) to draw them. `extractHeadings` gives an empty heading no
+number: Darth Vader has one, and every chapter after it used to be one out.
+
+**A drawing is there because it says something** (`lib/character/drawings.ts`). Each
+line of the facts has the sticker that stands for the question, or for the answer where
+that has one of its own: a newspaper for a reporter, a planet for whoever lives on one.
+Where the data does not say, it stays with the question. "The Terminator (1984)" could
+be a film or a game, so it gets the camera. The short facts, the friends, the family and
+the teams have none: they have faces, or are a word each.
+
+**Each fact is in one place** (`sortFacts`). Weight, eyes and hair are on the height
+chart, short ones are in a row, and the rest have a line each. A value that is too
+long for its place moves to the next one down, and nothing is dropped.
+
+**The names always reach both sides** (`lockup` in `lib/character/names.ts`). It
+tries every way of breaking them into lines and takes the one with no short line
+and the least difference in size, measured in the real font, so they are set again
+once Flame has loaded (`flame.ts`). `calledOf` leaves out what the page has said
+already.
+
+**A section with nothing in it is not there.** Seven in ten characters have never
+been rated, and the page used to give them six noughts. `statsOf` returns null
+for them, so there are no stats, no fight, and the main button is their story.
+The phone app leaves its dials out for the same reason (`rated`).
+
+**What comes first was decided, not left to the data.** `likeliest` puts the
+Joker before Superman among Batman's enemies, because the records are every comic
+there has ever been. `leadTitle` weighs a rating by how many people gave it, or
+the film at the top is one that ten people have seen. Nobody and nothing is
+dropped by either.
+
+`__tests__/components/character/CharacterPage.test.tsx` fails if anything the page
+says, or anywhere it goes, is lost.
 
 The page's signature move is the **curtain scroll**: the portrait pins to the
-top (native: parallax at ~0.3× scroll with overscroll zoom; web: fixed) while a
+top (native only: parallax at ~0.3× scroll with overscroll zoom) while a
 beige content sheet rises over it with a rounded lip (`SHEET_TOP` /
-`SHEET_OVERLAP` in the native file; the web `MobileHero` styles literally call it
-"the curtain"). Everything below lives on that sheet.
+`SHEET_OVERLAP` in the native file). On the web the opening goes up with the page.
 
 ## Arrival transitions
 
@@ -171,11 +285,12 @@ beige content sheet rises over it with a rounded lip (`SHEET_TOP` /
   portrait back into the exact card it came from — first claimant wins, because
   duplicate view-transition names abort the whole transition.
 
-## Section anatomy (scroll order)
+## Section anatomy (native, scroll order)
+
+The web page has its own order and its own names, in the file map above.
 
 Each section registers a layout anchor (`registerAnchor` in the native file)
-that feeds the floating quick-nav: a chip rail on native, a left dot-rail on
-web. **Trap:** the native `presentSections` memo mirrors the render conditions
+that feeds the floating quick-nav, a chip rail. **Trap:** the native `presentSections` memo mirrors the render conditions
 by hand — add a section without updating it and its chip either never appears
 or scrolls to nothing.
 
@@ -199,7 +314,7 @@ by layout rather than by platform:
 - **Phone / tablet-portrait** — a sticky pill riding the bottom of the screen
   (`compareStrip`). A thumb-reachable bottom CTA, which is what that pattern is
   for.
-- **Split (tablet landscape) and web** — a contextual chip in the **Power
+- **Split (tablet landscape)** — a contextual chip in the **Power
   Stats** header, on the stats it acts on. There is no thumb to reach with on a
   tablet, so the floating pill was only an orange island hovering over the body
   copy at every scroll position. Native passes it as `Section`'s
@@ -221,12 +336,12 @@ even claimed the card was "matching the page's other sections" — it wasn't,
 and the comment two lines above it still described the intended treatment as
 "no card chrome".
 
-Every narrow layout (native + mobile web) now passes `flat`, which drops the
+Every native layout passes `flat`, which drops the
 card **and** the accent bar together. That pairing is deliberate: the bar only
 works as the card's left EDGE, cropped by the card's overflow. Standing alone
 on the sheet it is a decorative stripe beside a paragraph. The pull-quote
 effect comes from the type — 23px Flame against 15px FlameSans — not from
-chrome. Desktop web keeps the card, where a wide column has room for it.
+chrome.
 
 ## Tablets: one body, two stages
 
@@ -500,21 +615,36 @@ Web's `scroll-margin-top` on `h2` must clear `TOPBAR_HEIGHT` — it was 32px
 against a 64px fixed bar, so every desktop contents jump landed the heading
 half-buried under the nav.
 
-**`/social-web/[id]`** (`app/social-web/[id].tsx` + `.web.tsx`) — both
-platforms now render the SAME three.js constellation, `UniverseScene.dom.tsx`
-(a `'use dom'` component: an iframe on web, a WebView on native; the web screen
-lazy-loads it through `src/components/three/scenes` — see "Web bundle
-splitting" in `platform-and-motion.md`), fed by the
-`get_hero_neighborhood` RPC (`src/lib/db/heroes/neighborhood.ts`) with
-`SocialWebFocusCard` / `SocialWebSearch` / `UniverseTrail` /
-`ShareUniverseButton` as chrome. The old native-only flat canvas
-(`SocialWebCanvas` + `forceLayout`) is retired from this screen;
-`SocialWebGraph` still powers the character-page portal previews. The character page's doorway in is a constellation preview
-below the relationship shelves — `SocialWebPreview`
-(`src/components/web/character/`, web: CSS-gradient portal) and its native
-sibling `SocialWebPortal` (`src/components/character/`, LinearGradient portal);
-both render the shared `SocialWebGraph` at `nodeScale 0.8` and tap through to
-the explorer. Edge copy comes from hand-written blurbs in
+**`/social-web/[id]`** is two different things. On the web it is
+`src/components/web/social/`: `WebPage` (the screen), `WebStage` (everybody
+going round whoever it is about, on a canvas and plain elements, no three.js)
+and `Between` (what there is between two of them). `useSocialWeb` has whose web
+it is and the way back, and where everybody goes is `src/lib/character/web.ts`.
+
+**Pressing somebody never leaves the page.** The two of them come together in the
+middle with what there is between them, and everybody else folds into a row along
+the bottom (`lineOf` and `rowOf`), so the next person is one press, one swipe or
+one arrow key away. Pressing the big face, or "Into Joker's web", makes it their
+web, with the way back at the top. The close button or Escape opens the web out
+again.
+
+On native it is still the three.js constellation, `UniverseScene.dom.tsx`, a
+`'use dom'` component in a WebView, with `SocialWebFocusCard` /
+`SocialWebSearch` / `UniverseTrail` / `ShareUniverseButton` round it. Both are
+fed by the `get_hero_neighborhood` RPC
+(`src/lib/db/heroes/neighborhood.ts`). The way in from a web character page is
+the link under friends and enemies; native has `SocialWebPortal`
+(`src/components/character/`).
+
+**Which face somebody has is the same in the web and in the family tree:**
+their front-on icon (`avatar_url`), then their head cut out of their painting
+(`headOf` in `src/lib/family/heads.ts`), and after that whatever there is.
+Somebody there is no picture of is behind the mask in the logo (`Unknown` and
+`UnknownHead`, `src/components/ui/`), in every place there would be a picture and
+on the phone app too. About 9,000 characters have none. It is never their initials.
+A new icon takes over by itself the moment `avatar_url` is set, and `yarn icons`
+makes them ([`icons.md`](../architecture/icons.md)). No discs behind
+them and no rings round them. Edge copy comes from hand-written blurbs in
 `hero_relationship_blurbs` where one exists, else the
 `describeRelationship()` template (`src/lib/graph/relationshipReason.ts`) —
 shared rosters, then mutual-count, then honest silence. Roughly 500 famous

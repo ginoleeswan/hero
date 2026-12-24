@@ -88,7 +88,7 @@ async function fetchRelated(
       body: JSON.stringify({
         p_hero_id: heroId,
         p_kind: kind,
-        p_limit: 12,
+        p_limit: 24,
         // As the character page asks: without it Batman's first ally is Captain America.
         p_same_universe: true,
       }),

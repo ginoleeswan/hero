@@ -130,3 +130,6 @@ scripts/design-audit/history/
 # regenerating gave 5 of 8 byte-identical and a max channel delta of 1/255 on
 # the rest. 25 MB of derived output does not belong in git.
 store/screenshots/
+
+# Icons being made: sheets, heads and what was thought of them (yarn icons)
+/.icons/

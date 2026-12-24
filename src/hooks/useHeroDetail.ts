@@ -48,6 +48,8 @@ export interface UseHeroDetailParams {
  * The views keep their own UI-only state (edit sheet, lightbox, animations,
  * scroll/quick-nav) and consume this hook's output by identical name.
  */
+const namesOf = (people: RelatedHeroCard[] = []) => people.slice(0, 24).map((h) => h.name);
+
 export function useHeroDetail({ id, paramName, paramImageUri }: UseHeroDetailParams) {
   const { user } = useAuth();
   useRecordView(user?.id, id);
@@ -117,16 +119,16 @@ export function useHeroDetail({ id, paramName, paramImageUri }: UseHeroDetailPar
     }
     return m;
   }, [related]);
-  // Names in the graph's popularity-ranked order so the strips lead with the
-  // recognisable foes/allies/teammates (every one resolves to a card).
-  const enemyNames = useMemo(() => (related?.enemies ?? []).map((h) => h.name), [related]);
-  const allyNames = useMemo(() => (related?.allies ?? []).map((h) => h.name), [related]);
+  // Names in the graph's order, closest first (every one resolves to a card). A strip on a
+  // phone is a couple of dozen of them; the web page has everybody, out of `related`.
+  const enemyNames = useMemo(() => namesOf(related?.enemies), [related]);
+  const allyNames = useMemo(() => namesOf(related?.allies), [related]);
   const teammateNames = useMemo(() => {
     // Dedupe against allies: the two rails render back-to-back and a teammate
     // who is also an ally showed twice in a row (reads like a rendering bug).
     // Allies wins the placement; Teammates keeps only its exclusive members.
     const allies = new Set((related?.allies ?? []).map((h) => h.name));
-    return (related?.teammates ?? []).map((h) => h.name).filter((n) => !allies.has(n));
+    return namesOf(related?.teammates).filter((n) => !allies.has(n));
   }, [related]);
 
   useEffect(() => {
@@ -389,6 +391,7 @@ export function useHeroDetail({ id, paramName, paramImageUri }: UseHeroDetailPar
     powerTotal,
     percentile,
     hasFirstVisual,
+    related,
     relatedHeroMap,
     enemyNames,
     allyNames,

@@ -12,6 +12,13 @@ describe('splitLeadSentence', () => {
     expect(r.lead).toBe('She works at the D.E.O. building daily.');
     expect(r.rest).toBe('More text here.');
   });
+  it('does not end a sentence at a title or an initial', () => {
+    const r = splitLeadSentence(
+      'She was pulled to Earth by Dr. Erdel and J. Jonzz. Years later she hid.',
+    );
+    expect(r.lead).toBe('She was pulled to Earth by Dr. Erdel and J. Jonzz.');
+    expect(r.rest).toBe('Years later she hid.');
+  });
   it('returns the whole text as lead when there is no boundary', () => {
     const r = splitLeadSentence('One long unpunctuated line');
     expect(r.lead).toBe('One long unpunctuated line');

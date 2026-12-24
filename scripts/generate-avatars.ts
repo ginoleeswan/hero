@@ -9,6 +9,9 @@
  * have to read at 32px, so identity comes from the SILHOUETTE (mask/helmet/hair
  * shape) plus one or two signature colours, not from rendering detail.
  *
+ * For new icons use `yarn icons` instead (docs/architecture/icons.md): nine to a
+ * picture, in our own style, nothing spent without a yes, and nothing on Cloudinary.
+ *
  * Pipeline per hero:
  *   source image → Gemini 3.1 Flash Image (1:1, flat-icon prompt, on pure white)
  *   → ffmpeg colorkey (white → alpha) → transparent PNG

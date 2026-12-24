@@ -4,7 +4,7 @@
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { PAPER_TEXT } from '../../constants/colors';
+import { COLORS, INK_TEXT, PAPER_TEXT } from '../../constants/colors';
 import { lightOf, lightsFor } from '../../lib/debate/light';
 import { backOf, looksOf, stand, topOf, whole } from '../../lib/debate/stand';
 import { groundOf } from '../../lib/profile/star';
@@ -27,7 +27,17 @@ export interface Pickable {
   portrait_url?: string | null;
 }
 
-export function Head({ hero, w, on }: { hero: Pickable; w: number; on: boolean }) {
+export function Head({
+  hero,
+  w,
+  on,
+  dark = false,
+}: {
+  hero: Pickable;
+  w: number;
+  on: boolean;
+  dark?: boolean;
+}) {
   const looks = looksOf(hero.id);
   const x = looks === 'right' ? w * 0.8 : w * 0.2;
   const over = (w / FACE_TAB.wide) * FACE_OVER;
@@ -42,7 +52,13 @@ export function Head({ hero, w, on }: { hero: Pickable; w: number; on: boolean }
   const radius = w > 130 ? 24 : 20;
   return (
     <View style={{ width: w, height: w + over }}>
-      <View style={[styles.frame, { top: over, width: w, height: w, borderRadius: radius }]}>
+      <View
+        style={[
+          styles.frame,
+          dark && styles.frameDark,
+          { top: over, width: w, height: w, borderRadius: radius },
+        ]}
+      >
         {on ? (
           <LinearGradient
             colors={[light[2], light[1], light[3]]}
@@ -163,6 +179,7 @@ export function FaceTab({
   small,
   w,
   on,
+  dark = false,
   label,
   onPick,
 }: {
@@ -173,6 +190,8 @@ export function FaceTab({
   small?: boolean;
   w: number;
   on: boolean;
+  /** On a stage, and not on the beige. */
+  dark?: boolean;
   label: string;
   onPick: () => void;
 }) {
@@ -184,9 +203,12 @@ export function FaceTab({
       onPress={onPick}
       style={({ pressed }) => [{ width: w }, WEB && styles.can, pressed && styles.pressed]}
     >
-      {hero ? <Head hero={hero} w={w} on={on} /> : null}
+      {hero ? <Head hero={hero} w={w} on={on} dark={dark} /> : null}
       {pair ? <Heads who={pair} w={w} on={on} small={small} /> : null}
-      <Text style={[styles.name, on && styles.nameOn]} numberOfLines={2}>
+      <Text
+        style={[styles.name, on && styles.nameOn, dark && (on ? styles.lightOn : styles.light)]}
+        numberOfLines={2}
+      >
         {name ?? hero?.name}
       </Text>
     </Pressable>
@@ -201,6 +223,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: 'rgba(41,60,67,0.13)',
   },
+  frameDark: { backgroundColor: 'rgba(245,235,220,0.1)' },
   clip: { position: 'absolute', top: 0, left: 0, overflow: 'hidden' },
   round: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
   halves: { flexDirection: 'row' },
@@ -218,4 +241,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   nameOn: { fontFamily: 'Nunito_800ExtraBold', color: PAPER_TEXT.primary },
+  light: { color: INK_TEXT.muted },
+  lightOn: { color: COLORS.beige },
 });

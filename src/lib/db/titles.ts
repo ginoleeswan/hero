@@ -31,6 +31,8 @@ export interface HeroTitleCard {
   posterUrl: string | null;
   backdropUrl: string | null;
   voteAverage: number | null;
+  /** How many people that is the average of. Games have none. */
+  voteCount: number | null;
   runtime: number | null;
   overview: string | null;
   trailerKey: string | null;
@@ -136,6 +138,7 @@ interface TitleCardRow {
   poster_url: string | null;
   backdrop_url: string | null;
   vote_average: number | null;
+  vote_count?: number | null;
   runtime: number | null;
   overview: string | null;
   trailer_key: string | null;
@@ -150,7 +153,7 @@ interface TitleRow extends TitleCardRow {
 }
 
 const TITLE_CARD_SELECT =
-  'id, source, media_type, external_id, title, year, poster_url, backdrop_url, vote_average, runtime, overview, trailer_key';
+  'id, source, media_type, external_id, title, year, poster_url, backdrop_url, vote_average, runtime, overview, trailer_key, vote_count:details->voteCount';
 
 const TITLE_SELECT = `${TITLE_CARD_SELECT}, watch_providers, cast_members, stills, revenue, details`;
 
@@ -165,6 +168,7 @@ function titleRowToCard(r: TitleCardRow): HeroTitleCard {
     posterUrl: r.poster_url,
     backdropUrl: r.backdrop_url,
     voteAverage: r.vote_average,
+    voteCount: r.vote_count ?? null,
     runtime: r.runtime,
     overview: r.overview,
     trailerKey: r.trailer_key,

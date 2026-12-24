@@ -29,17 +29,26 @@ function read(): VisibleArea {
   };
 }
 
-const same = (a: VisibleArea, b: VisibleArea) =>
+type Same = (before: VisibleArea, now: VisibleArea) => boolean;
+const same: Same = (a, b) =>
   a.ready &&
   a.width === b.width &&
   a.height === b.height &&
   a.top === b.top &&
   a.keyboard === b.keyboard;
 
-export function useVisibleArea(): VisibleArea {
+/**
+ * Whoever does not care about every change says which of them are the same as no change at all:
+ * Safari's toolbar changes it on every frame that it is on its way in or out, and everything
+ * that is told about that is drawn again, under somebody's thumb.
+ */
+export function useVisibleArea(enough: Same = same): VisibleArea {
   const [area, setArea] = useState(UNMEASURED);
   useLayoutEffect(() => {
-    const update = () => setArea((prev) => (same(prev, read()) ? prev : read()));
+    const update = () => {
+      const now = read();
+      setArea((prev) => (enough(prev, now) ? prev : now));
+    };
     update();
     const view = window.visualViewport;
     window.addEventListener('resize', update);
@@ -54,6 +63,6 @@ export function useVisibleArea(): VisibleArea {
       view?.removeEventListener('resize', update);
       view?.removeEventListener('scroll', update);
     };
-  }, []);
+  }, [enough]);
   return area;
 }

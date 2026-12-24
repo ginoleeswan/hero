@@ -4,6 +4,7 @@
 // it can be snapshotted to a PNG (react-native-view-shot on native, html-to-image
 // on web). Kept visually self-contained and dimension-locked so the captured
 // image looks identical regardless of the device that produced it.
+import { Unknown } from '../ui/Unknown';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '../ui/Text';
 import { Image } from 'expo-image';
@@ -53,9 +54,7 @@ function Side({
           style={[s.portrait, align === 'right' && s.mirror, state === 'loss' && s.dim]}
         />
       ) : (
-        <View style={[s.portrait, s.portraitFallback]}>
-          <Text style={s.fallbackInitial}>{name.charAt(0)}</Text>
-        </View>
+        <Unknown style={s.portrait} />
       )}
       <View style={s.portraitScrim} />
       {state === 'win' && (
@@ -174,8 +173,6 @@ const s = StyleSheet.create({
   portrait: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as object,
   mirror: { transform: [{ scaleX: -1 }] },
   dim: { opacity: 0.55 } as object,
-  portraitFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#243842' },
-  fallbackInitial: { fontFamily: 'Flame-Regular', fontSize: 200, color: INK_TEXT.faint },
   portraitScrim: {
     position: 'absolute',
     left: 0,

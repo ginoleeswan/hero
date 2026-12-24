@@ -9,6 +9,7 @@ export function CallButton({
   onPress,
   quiet = false,
   paper = false,
+  solid = false,
   role = 'link',
   tight = false,
   icon,
@@ -18,11 +19,14 @@ export function CallButton({
   quiet?: boolean;
   /** Whether it is on the beige, which only a quiet one has to know. */
   paper?: boolean;
+  /** On the beige, where something else on the screen is the one thing to do. */
+  solid?: boolean;
   role?: 'link' | 'button';
   /** Two of them on the smallest of phones. */
   tight?: boolean;
   icon?: React.ComponentProps<typeof Ionicons>['name'];
 }) {
+  const light = solid || (quiet && !paper);
   return (
     <Pressable
       role={role}
@@ -30,15 +34,21 @@ export function CallButton({
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.button,
         quiet && (paper ? styles.quietPaper : styles.quiet),
+        solid && styles.solid,
         tight && styles.tight,
-        hovered && (quiet ? (paper ? styles.quietPaperOver : styles.quietOver) : styles.over),
+        hovered && (quiet ? (paper ? styles.quietPaperOver : styles.quietOver) : solid ? styles.solidOver : styles.over), // prettier-ignore
         pressed && styles.pressed,
       ]}
     >
       {icon ? (
-        <Ionicons name={icon} size={17} color={quiet && !paper ? COLORS.beige : COLORS.deepNavy} />
+        <Ionicons
+          aria-hidden
+          name={icon}
+          size={17}
+          color={light ? COLORS.beige : COLORS.deepNavy}
+        />
       ) : null}
-      <Text style={[styles.text, quiet && !paper && styles.light]} numberOfLines={1}>
+      <Text style={[styles.text, light && styles.light]} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
@@ -61,6 +71,8 @@ const styles = StyleSheet.create({
   quietPaper: { backgroundColor: 'rgba(41,60,67,0.1)' },
   quietPaperOver: { backgroundColor: 'rgba(41,60,67,0.17)' },
   quietOver: { backgroundColor: 'rgba(245,235,220,0.26)' },
+  solid: { backgroundColor: COLORS.navy },
+  solidOver: { backgroundColor: COLORS.deepNavy },
   tight: { paddingHorizontal: 18 },
   pressed: { transform: [{ scale: 0.97 }] },
   text: { fontFamily: 'Nunito_800ExtraBold', fontSize: 15, color: COLORS.deepNavy },

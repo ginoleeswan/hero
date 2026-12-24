@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
 import { Text } from '../../src/components/ui/Text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,6 +11,7 @@ import {
 import { COLORS, SURFACE, ORANGE_INK, PAPER_TEXT } from '../../src/constants/colors';
 import { TOPBAR_HEIGHT } from '../../src/components/web/TopBar';
 import { heroImageSource } from '../../src/constants/heroImages';
+import { slugOf } from '../../src/lib/character/chapters';
 import { lazyBiographyImages } from '../../src/lib/biographyWebImages';
 import { HeroImage } from '../../src/components/HeroImage';
 import { useScreenChrome } from '../../src/hooks/useScreenChrome';
@@ -289,7 +290,7 @@ function SidebarSkeleton() {
 }
 
 export default function WebBiographyScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, chapter } = useLocalSearchParams<{ id: string; chapter?: string }>();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
@@ -320,6 +321,19 @@ export default function WebBiographyScreen() {
       .getElementById(`bio-s${index}`)
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // From a book on the character page's shelf: open at that chapter. The images say how tall
+  // they are before they arrive, so it is still there once they have.
+  const asked = chapter && ready ? toc.findIndex((title) => slugOf(title) === chapter) : -1;
+  useLayoutEffect(() => {
+    if (asked < 0) return;
+    // After useKeepPlace has put the page at the top, which it does later than this for a story
+    // that was here already. Still before anybody sees it.
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(`bio-s${asked}`)?.scrollIntoView({ block: 'start' }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [asked]);
 
   // Delegated click handler for biography links
   const bioContentRef = useCallback(

@@ -80,6 +80,18 @@ export async function getHeroBiography(id: string): Promise<string | null> {
 }
 
 /**
+ * What the chapters of a biography are called and how many words each has, without any of the
+ * biography. For the character page, which shows them as doors into /biography/[id].
+ */
+export async function getBiographyChapters(
+  id: string,
+): Promise<{ title: string | null; words: number }[]> {
+  const { data, error } = await supabase.rpc('biography_chapters', { p_hero_id: id }, { get: true }); // prettier-ignore
+  if (error) throw new Error(`[getBiographyChapters] ${error.message}`);
+  return (data ?? []) as unknown as { title: string | null; words: number }[];
+}
+
+/**
  * Resolve specific heroes by ID, preserving the requested order. Use this when
  * the heroes must come back regardless of popularity — e.g. curated rivals,
  * many of whom have a null `issue_count` and fall outside a ranked slice.

@@ -3,6 +3,10 @@ import { Text } from '../ui/Text';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 
+/** "Dr. Erdel" and "Peter J. Tomasi" are the middle of a sentence and not the end of one. */
+const SHORTENED =
+  /(?:^|[\s("'])(?:Dr|Mr|Mrs|Ms|St|Prof|Jr|Sr|Lt|Col|Gen|Sgt|Capt|Cmdr|Rev|vs|No|[A-Z])$/;
+
 /**
  * First sentence of a bio teaser, for the pull-quote treatment. A boundary is
  * sentence punctuation followed by whitespace and a capital — so "D.E.O. "
@@ -10,7 +14,8 @@ import { COLORS } from '../../constants/colors';
  * to rendering the whole teaser at body size.
  */
 export function splitLeadSentence(text: string): { lead: string; rest: string } {
-  const m = /[.!?]["')\]]?\s+(?=[A-Z0-9"'(])/.exec(text);
+  const ends = text.matchAll(/[.!?]["')\]]?\s+(?=[A-Z0-9"'(])/g);
+  const m = [...ends].find((e) => !SHORTENED.test(text.slice(0, e.index)));
   if (!m) return { lead: text, rest: '' };
   const cut = m.index + m[0].length;
   const lead = text.slice(0, cut).trim();

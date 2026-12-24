@@ -87,6 +87,41 @@ export async function getTeamsByNames(names: string[]): Promise<TeamSummary[]> {
   return (data ?? []) as TeamSummary[];
 }
 
+/** A team with whoever anybody would know in it, best known first. */
+export interface TeamFaces {
+  id: string;
+  name: string;
+  members: number;
+  people: { id: string; name: string }[];
+}
+
+/** As far down each of them as it is worth looking for somebody who has been painted. */
+const DEEP = 24;
+
+/** Who is in each of these teams, the best known team first. Empty rather than an error. */
+export async function getTeamFaces(ids: string[]): Promise<TeamFaces[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from('teams')
+    .select('id, name, member_count, team_members(rank, heroes(id, name))')
+    .in('id', ids)
+    .lte('team_members.rank', DEEP)
+    .order('popularity', { ascending: false, nullsFirst: false })
+    .limit(ids.length);
+  if (error) {
+    console.warn('[getTeamFaces] error:', error.message);
+    return [];
+  }
+  return (data ?? []).map((t) => ({
+    id: t.id,
+    name: t.name.trim(),
+    members: t.member_count,
+    people: [...t.team_members]
+      .sort((a, b) => (a.rank ?? DEEP) - (b.rank ?? DEEP))
+      .flatMap(({ heroes }) => (heroes ? [{ id: heroes.id, name: heroes.name }] : [])),
+  }));
+}
+
 /** One team's summary for the /team/[id] page header. null when not found. */
 export async function getTeamById(id: string): Promise<TeamSummary | null> {
   const { data, error } = await supabase

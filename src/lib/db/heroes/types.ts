@@ -115,7 +115,8 @@ export type RelatedHeroCard = Pick<
 };
 
 /** A hero-to-hero association grouping. Extend in lockstep with the DB `kind`s. */
-export type RelationKind = 'enemy' | 'ally' | 'teammate';
+/** Story: not a friend, an enemy or on a team with them, but in their biography or their films. */
+export type RelationKind = 'enemy' | 'ally' | 'teammate' | 'story';
 
 export interface FearedVillain {
   id: string;

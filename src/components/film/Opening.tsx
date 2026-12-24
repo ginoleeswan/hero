@@ -73,7 +73,7 @@ function Stage({
 }) {
   if (!WEB) return <View style={[styles.stage, { height }]}>{children}</View>;
   return (
-    <Passing still={still} rest={rest} style={[styles.stage, { height }]}>
+    <Passing opens still={still} rest={rest} style={[styles.stage, { height }]}>
       {children}
     </Passing>
   );

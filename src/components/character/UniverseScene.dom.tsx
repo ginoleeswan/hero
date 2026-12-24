@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { heroNodeTextureSource } from '../../constants/heroImages';
+import { UNKNOWN, UNKNOWN_INK, UNKNOWN_MASK } from '../../constants/unknown';
 
 export type Faction = 'family' | 'enemy' | 'ally' | 'teammate';
 
@@ -116,33 +117,30 @@ function makeGlowTexture(): THREE.Texture {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** Initials on a disc — the last resort, for heroes with no avatar and no portrait. */
-function makeMonogramTexture(name: string, seed: string): THREE.Texture {
-  const palette = ['#293C43', '#502314', '#7c3aed', '#b07d00', '#15A1AB', '#63A936', '#B5302B'];
+/** Somebody behind a mask, for whoever has no avatar and no portrait. The same as `Unknown`. */
+function makeUnknownTexture(): THREE.Texture {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.beginPath();
-    ctx.arc(64, 64, 60, 0, Math.PI * 2);
-    ctx.fillStyle = palette[Math.floor(hash01(seed) * palette.length) % palette.length];
-    ctx.fill();
-    const initials =
-      name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((w) => w[0])
-        .join('')
-        .toUpperCase() || '?';
-    ctx.fillStyle = '#f5ebdc';
-    ctx.font = 'bold 52px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(initials, 64, 68);
+    ctx.scale(256 / 212, 256 / 212);
+    ctx.translate(6, -8);
+    ctx.fillStyle = UNKNOWN_INK.skin;
+    ctx.fill(new Path2D(UNKNOWN.head));
+    ctx.fillStyle = UNKNOWN_INK.shade;
+    ctx.globalAlpha = UNKNOWN_INK.dark;
+    ctx.fill(new Path2D(UNKNOWN.shade));
+    ctx.globalAlpha = 1;
+    const { x, y, scale } = UNKNOWN_MASK;
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = UNKNOWN_INK.mask;
+    ctx.fill(new Path2D(UNKNOWN.mask));
   }
-  return new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 // 256px is plenty for a head this size; the stored art is 1024px.
@@ -597,8 +595,8 @@ export default function UniverseScene({
         tex: null,
         target: pos.clone(),
         colour: colourFor(n),
-        // A monogram is a disc too, so it takes the same lift as a portrait.
-        glowGain: art?.tier === 'avatar' ? 1 : OPAQUE_GLOW_GAIN,
+        // A portrait is a disc, which hides more of the light behind it than a head does.
+        glowGain: art?.tier === 'portrait' ? OPAQUE_GLOW_GAIN : 1,
         // Arrivals grow in from nothing where they belong, rather than flying in
         // from off-stage, which would fight the clusters for attention.
         base: 0,
@@ -627,18 +625,18 @@ export default function UniverseScene({
           },
           undefined,
           () => {
-            const tex = makeMonogramTexture(n.name, n.id);
+            const tex = makeUnknownTexture();
             mat.map = tex;
             mat.needsUpdate = true;
             entry.tex = tex;
             entry.ready = true;
-            // Fell back to a disc, whatever tier was asked for.
-            entry.glowGain = OPAQUE_GLOW_GAIN;
+            // Fell back to a head, whatever tier was asked for.
+            entry.glowGain = 1;
           },
         );
       } else {
-        // No art at all: the monogram is generated locally, so it's ready at once.
-        const tex = makeMonogramTexture(n.name, n.id);
+        // No art at all: the head is drawn here, so it's ready at once.
+        const tex = makeUnknownTexture();
         mat.map = tex;
         entry.tex = tex;
         entry.ready = true;

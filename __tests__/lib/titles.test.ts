@@ -17,6 +17,7 @@ function t(over: Partial<HeroTitle>): HeroTitle {
     posterUrl: null,
     backdropUrl: null,
     voteAverage: null,
+    voteCount: null,
     runtime: null,
     overview: null,
     trailerKey: null,

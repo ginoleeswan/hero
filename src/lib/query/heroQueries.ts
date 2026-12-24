@@ -14,6 +14,7 @@ import {
   getHeroBiography,
   heroRowToCharacterData,
   getHeroesByNames,
+  getPairNotes,
   getRelatedHeroes,
   getRelationship,
   getPowerPercentile,
@@ -25,6 +26,7 @@ import {
   type CategoryPublisher,
   type PublisherFilter,
   type AlignmentFilter,
+  type RelationKind,
 } from '../db/heroes';
 import { getTeamById } from '../db/teams';
 import { DEFAULT_FILTERS, type CategoryFilters } from '../db/categoryFilters';
@@ -330,6 +332,16 @@ export function useHeroesByNames(names: string[]) {
   });
 }
 
+/** The sentence somebody wrote about each pair this person is one of. */
+export function usePairNotes(heroId: string | undefined) {
+  return useQuery({
+    queryKey: ['pairNotes', heroId ?? ''],
+    enabled: !!heroId,
+    queryFn: () => getPairNotes(heroId!),
+    staleTime: 1000 * 60 * 60,
+  });
+}
+
 /** Resolved enemies / allies / teammates straight from the relationship graph
  *  (same-universe, popularity-ranked). One round-trip per grouping, cached. */
 export function useRelatedHeroes(heroId: string | undefined) {
@@ -337,15 +349,20 @@ export function useRelatedHeroes(heroId: string | undefined) {
     queryKey: ['relatedHeroes', heroId ?? ''],
     enabled: !!heroId,
     queryFn: async () => {
-      const [enemies, allies, teammates] = await Promise.allSettled([
-        getRelatedHeroes(heroId!, 'enemy', { sameUniverse: true, limit: 24 }),
-        getRelatedHeroes(heroId!, 'ally', { sameUniverse: true, limit: 24 }),
-        getRelatedHeroes(heroId!, 'teammate', { sameUniverse: true, limit: 24 }),
+      // As many as there are: the database keeps no more than this of each, the closest first.
+      const of = (kind: RelationKind) =>
+        getRelatedHeroes(heroId!, kind, { sameUniverse: true, limit: 80 });
+      const [enemies, allies, teammates, story] = await Promise.allSettled([
+        of('enemy'),
+        of('ally'),
+        of('teammate'),
+        of('story'),
       ]);
       return {
         enemies: settledRows(enemies),
         allies: settledRows(allies),
         teammates: settledRows(teammates),
+        story: settledRows(story),
       };
     },
     staleTime: 1000 * 60 * 30,

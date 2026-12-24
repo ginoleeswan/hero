@@ -189,11 +189,7 @@ function stay({ spot }: Head, { star, pose, web }: StoryLayout): Key[] {
     ...web.star,
     [WHEN.family[0] - 0.02, { ...pose.films, s: pose.films.s * 1.04 }],
     [WHEN.family[0] + 0.36, pose.family, 'linear'],
-    [
-      WHEN.dive[0] - 0.04,
-      { ...pose.family, s: pose.family.s * 1.02 },
-      'cubic-bezier(0.6, 0, 0.4, 1)',
-    ],
+    [WHEN.dive[0] - 0.04, { ...pose.family, s: pose.family.s * 1.02 }],
     [ARRIVED, pose.dive],
     [WHEN.dive[1] + 0.02, { o: 0 }],
   ];

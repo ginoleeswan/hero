@@ -33,6 +33,20 @@ function preprocessHtml(html: string): string {
 }
 
 /**
+ * Only the words. Taking one tag out can leave another where it was (`<<b>i>`), so it is done
+ * until there are none.
+ */
+export function textOf(html: string): string {
+  let was: string;
+  let text = html;
+  do {
+    was = text;
+    text = was.replace(/<[^>]+>/g, '');
+  } while (text !== was);
+  return text.trim();
+}
+
+/**
  * Tables → lists. `react-native-render-html` has no table support without the
  * (uninstalled) plugin, so native used to drop `<table>` wholesale via
  * ignoredDomTags — silently losing real content, since ComicVine uses tables
@@ -46,7 +60,7 @@ export function flattenTables(html: string): string {
     const items = rows
       .map((r) => {
         const cells = [...r[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)]
-          .map((c) => c[1].replace(/<[^>]+>/g, '').trim())
+          .map((c) => textOf(c[1]))
           .filter(Boolean);
         if (!cells.length) return '';
         const [head, ...rest] = cells;
@@ -61,14 +75,16 @@ export function flattenTables(html: string): string {
 }
 
 /** Tag each <h2> with a scroll anchor and collect the headings for a contents rail. */
-function extractHeadings(html: string): { processedHtml: string; toc: string[] } {
+export function extractHeadings(html: string): { processedHtml: string; toc: string[] } {
   const toc: string[] = [];
   let i = 0;
   const processedHtml = html.replace(
     /<h2([^>]*)>([\s\S]*?)<\/h2>/gi,
     (_match, attrs: string, inner: string) => {
-      const text = inner.replace(/<[^>]+>/g, '').trim();
-      if (text) toc.push(text);
+      const text = textOf(inner);
+      // One with nothing in it has no place in the contents, so it must not have a number.
+      if (!text) return `<h2${attrs}>${inner}</h2>`;
+      toc.push(text);
       return `<h2${attrs} id="bio-s${i++}">${inner}</h2>`;
     },
   );

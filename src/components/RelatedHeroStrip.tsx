@@ -4,6 +4,7 @@ import { Text } from './ui/Text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, HOVER_TRANSITION, PAPER_TEXT } from '../constants/colors';
 import { HeroImage } from './HeroImage';
+import { Unknown } from './ui/Unknown';
 import type { RelatedHeroCard } from '../lib/db/heroes';
 import { isPresentableFact } from '../lib/characterFacts';
 
@@ -23,16 +24,6 @@ const ACCENT: Record<RelatedKind, string> = {
  * resolve to a hero in our DB render as navigable portrait cards; the rest fall
  * back to plain text chips so nothing is dropped.
  */
-/** Initials for a hero without a resolvable portrait — "Lex Luthor" → "LL". */
-export function monogram(name: string): string {
-  const words = name.split(/[\s-]+/).filter(Boolean);
-  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-  return name
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .slice(0, 2)
-    .toUpperCase();
-}
-
 export function RelatedHeroStrip({
   label,
   names,
@@ -40,7 +31,7 @@ export function RelatedHeroStrip({
   kind,
   onPressHero,
   edgeTint,
-  monogramTiles,
+  faceTiles,
 }: {
   label: string;
   names: string[];
@@ -49,8 +40,8 @@ export function RelatedHeroStrip({
   onPressHero: (hero: RelatedHeroCard) => void;
   /** Web dossier variant: cards carry a kind-tinted edge. */
   edgeTint?: boolean;
-  /** Web dossier variant: unresolved names render as monogram tiles in the shelf. */
-  monogramTiles?: boolean;
+  /** Web dossier variant: unresolved names are in the shelf too, behind a mask. */
+  faceTiles?: boolean;
 }) {
   const [showAllChips, setShowAllChips] = useState(false);
   if (names.length === 0) return null;
@@ -89,7 +80,7 @@ export function RelatedHeroStrip({
         <Text style={styles.label}>{label}</Text>
       </View>
 
-      {cards.length > 0 || (monogramTiles && unresolved.length > 0) ? (
+      {cards.length > 0 || (faceTiles && unresolved.length > 0) ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -133,17 +124,17 @@ export function RelatedHeroStrip({
               </Text>
             </Pressable>
           ))}
-          {monogramTiles
+          {faceTiles
             ? visibleChips.map((name) => (
-                <View key={name} style={[styles.card, styles.monoTile, cardEdge]}>
-                  <Text style={[styles.monoText, { color: accent }]}>{monogram(name)}</Text>
+                <View key={name} style={[styles.card, cardEdge]}>
+                  <Unknown style={StyleSheet.absoluteFill} />
                   <Text style={styles.cardName} numberOfLines={2}>
                     {name}
                   </Text>
                 </View>
               ))
             : null}
-          {monogramTiles && !showAllChips && remainder > 0 ? (
+          {faceTiles && !showAllChips && remainder > 0 ? (
             <TouchableOpacity
               activeOpacity={0.7}
               style={[styles.card, styles.monoTile, cardEdge]}
@@ -156,7 +147,7 @@ export function RelatedHeroStrip({
         </ScrollView>
       ) : null}
 
-      {!monogramTiles && unresolved.length > 0 ? (
+      {!faceTiles && unresolved.length > 0 ? (
         <View style={[styles.chipsWrap, cards.length > 0 && styles.chipsWrapSpaced]}>
           {visibleChips.map((name, i) => (
             <View key={`${i}-${name}`} style={styles.chip}>
@@ -223,7 +214,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingBottom: 9,
   },
-  // Portrait-less relations keep their spot in the shelf as monogram tiles.
+  // Portrait-less relations keep their spot in the shelf.
   monoTile: { alignItems: 'center', justifyContent: 'space-between', paddingTop: 34 },
   monoText: { fontFamily: 'Flame-Regular', fontSize: 32, lineHeight: 40 },
 

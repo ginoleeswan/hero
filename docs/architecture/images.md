@@ -53,12 +53,14 @@ were most of another 4.
 Every picture there has somewhere else to come from. `src/lib/pictureBackup.ts` has the
 list, and nothing is asked for until the real picture has failed.
 
-| What                                     | What is shown instead                         |
-| ---------------------------------------- | --------------------------------------------- |
-| Figures, stickers and stat icons         | A small copy in `public/backup`               |
-| Painted portraits of about 500 heroes    | The same                                      |
-| Every other painted portrait             | The hero's ordinary picture, from ComicVine   |
-| Avatars and social cards                 | Nothing: whatever that screen has for neither |
+| What                                  | What is shown instead                             |
+| ------------------------------------- | ------------------------------------------------- |
+| Figures, stickers and stat icons      | A small copy in `public/backup`                   |
+| Heads for the family tree and the web | `public/backup/kin`, and nowhere else             |
+| Painted portraits of about 500 heroes | The same                                          |
+| Every other painted portrait          | The hero's ordinary picture, from ComicVine       |
+| Avatars and social cards              | Nothing: whatever that screen has for neither     |
+| Icons made with `yarn icons`          | They are on our own site ([`icons.md`](icons.md)) |
 
 - **On the web** one inline script in `app/+html.tsx` swaps every `<img>` that fails, so
   no component has to know. A picture drawn into a canvas or a 3D scene never joins the

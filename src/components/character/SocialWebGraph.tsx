@@ -13,7 +13,7 @@ import Animated, {
 import { COLORS, INK_TEXT } from '../../constants/colors';
 import { HeroImage } from '../HeroImage';
 import { HeroAvatar } from '../HeroAvatar';
-import { monogram } from '../RelatedHeroStrip';
+import { UnknownHead } from '../ui/Unknown';
 import { layoutNeighborhood } from '../../lib/graph/forceLayout';
 import {
   subjectKind,
@@ -223,7 +223,7 @@ export function SocialWebGraph({
         const ring = n.is_subject ? accent : kind ? KIND_COLOR[kind] : COLORS.grey;
         // With an avatar the cut-out head IS the node: no disc, no ring, no fill.
         // The edges already carry the kind colour, so the ring was redundant once
-        // the silhouette became legible. Portrait/monogram nodes keep the disc,
+        // the silhouette became legible. Portrait nodes keep the disc,
         // since a square crop needs the circle to read as a node at all.
         const headOnly = !!n.avatar_url;
         const lit = isNodeLit(n.id, focusId, connected);
@@ -349,11 +349,7 @@ export function SocialWebGraph({
                   recyclingKey={n.id}
                 />
               ) : (
-                <View style={styles.mono}>
-                  <Text style={[styles.monoText, { color: ring }] as object}>
-                    {monogram(n.name)}
-                  </Text>
-                </View>
+                <UnknownHead size={d} />
               )}
             </Pressable>
             {showChip ? <NameChip name={n.name} /> : null}

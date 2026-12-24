@@ -3,17 +3,13 @@
 // must not change size under your thumb when they do: only a new width, or a
 // change of height too big to be a toolbar, counts.
 import { useState } from 'react';
+import { stageStays, type StageArea } from './stageStays';
 import { useVisibleArea } from './useVisibleArea';
 
-const TOOLBARS = 160;
-
-export function useStageArea(): { width: number; height: number; ready: boolean } {
-  const { width, height, keyboard, ready } = useVisibleArea();
-  const [area, setArea] = useState({ width, height, ready });
-  const moved =
-    ready !== area.ready ||
-    width !== area.width ||
-    (!keyboard && Math.abs(height - area.height) > TOOLBARS);
-  if (moved) setArea({ width, height, ready });
+export function useStageArea(): StageArea {
+  const now = useVisibleArea();
+  const { width, height, ready } = now;
+  const [area, setArea] = useState<StageArea>({ width, height, ready });
+  if (!stageStays(area, now)) setArea({ width, height, ready });
   return area;
 }

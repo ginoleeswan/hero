@@ -9,6 +9,14 @@ import { GRAPH_TIER_LABELS, tierLabel } from './tierLabels';
 const NONFAMILY = /girlfriend|boyfriend|fianc|lover|paramour/i;
 const COLLAPSE_AFTER = 6;
 
+/**
+ * A clone, or anybody else who belongs to no generation, which is written down as the ninth. A
+ * dynasty can really go back nine, and an ancestor that far up is one: Aegon the Conqueror is
+ * not beside Aegon V's family but at the top of it.
+ */
+export const isAside = (x: Pick<FamilyMember, 'tier' | 'relation'>): boolean =>
+  x.relation === 'clone' || (x.tier === 9 && x.relation !== 'ancestor');
+
 export function buildFamilyGraph(members: FamilyMember[]): FamilyGraph {
   const present = new Set(members.map((x) => x.id));
   const asides: FamilyMember[] = [];
@@ -30,7 +38,7 @@ export function buildFamilyGraph(members: FamilyMember[]): FamilyGraph {
     !(x.treeParentId && present.has(x.treeParentId));
 
   for (const x of members) {
-    if (x.tier === 9 || x.relation === 'clone') asides.push(x);
+    if (isAside(x)) asides.push(x);
     else if (x.relation === 'other' && NONFAMILY.test(x.role)) footnotes.push(x);
     else if (unplacedGeneration(x)) unplaced.push(x);
     else {
@@ -63,8 +71,7 @@ export function buildFamilyGraph(members: FamilyMember[]): FamilyGraph {
 
   // Walk whatever generations the data actually holds, deepest ancestor first,
   // rather than a fixed +2..-2 window that silently dropped recorded lineage.
-  // Tier 9 is the clone/aside escape hatch and never becomes a row.
-  const orderedTiers = [...byTier.keys()].filter((t) => t !== 9).sort((a, b) => b - a);
+  const orderedTiers = [...byTier.keys()].sort((a, b) => b - a);
 
   const tiers: GraphTier[] = [];
   for (const t of orderedTiers) {

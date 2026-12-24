@@ -81,7 +81,7 @@ export function layoutFamily(graph: FamilyGraph): FamilyLayout {
 
   // Ancestors nest to whatever depth the data records, not a fixed two rows.
   // tier 9 is the clone/aside escape hatch, so it is excluded from the walk.
-  const ancestors = all.filter((mm) => mm.tier > 0 && mm.tier !== 9);
+  const ancestors = all.filter((mm) => mm.tier > 0);
   const atTier = (t: number) => ancestors.filter((mm) => mm.tier === t);
   const maxAncTier = ancestors.length ? Math.max(...ancestors.map((mm) => mm.tier)) : 0;
 
@@ -118,7 +118,7 @@ export function layoutFamily(graph: FamilyGraph): FamilyLayout {
 
   // Descendants mirror the ancestor walk: a recorded line runs as deep downward
   // as it does upward, and Aegon the Conqueror's reaches thirteen generations.
-  const descendants = all.filter((mm) => mm.tier < 0 && mm.tier !== 9);
+  const descendants = all.filter((mm) => mm.tier < 0);
   const atDepth = (d: number) => descendants.filter((mm) => mm.tier === -d);
   const maxDescDepth = descendants.length ? Math.max(...descendants.map((mm) => -mm.tier)) : 0;
 

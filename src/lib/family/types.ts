@@ -30,7 +30,7 @@ export interface ParsedRelative {
 /** Result of classifying a role string. */
 export interface Classification {
   relation: FamilyRelation;
-  tier: number; // +2..-2, or 9 for clone/aside
+  tier: number; // as many as there are each way, and 9 for whoever is in none: see isAside
   modifiers: string[]; // adoptive | step | foster | half
   status: RelativeStatus;
 }
@@ -48,15 +48,18 @@ export interface FamilyMember {
   position: number;
   heroId: string | null; // related_hero_id, if it resolved to a page
   heroImage: string | null; // portrait for linked nodes
+  /** That it is a painting of them, and not a panel out of a comic. */
+  painted?: boolean;
   heroAvatar: string | null; // flat icon avatar, preferred at node size (famous heroes only)
   heroPower: number | null; // power badge for linked nodes
   heroAlignment: string | null;
   treeParentId: string | null; // the member this node hangs from (null = hero spine)
   branchSide: BranchSide; // paternal | maternal | spouse | null
+  /** What the page about them is called: the Scarlet Witch has "Magnus" for a father, and he is Magneto. */
+  pageName?: string | null;
   /**
    * Compact date line for the node — a reign where the catalogue has one, a
-   * lifespan otherwise. Optional because only the house projection fills it;
-   * the character page's own family band has no dates to hand.
+   * lifespan otherwise. Only somebody with a page of their own has one.
    */
   dates?: string | null;
 }

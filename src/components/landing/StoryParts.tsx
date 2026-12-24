@@ -223,7 +223,7 @@ function Relative({
       <Move
         pointerEvents="none"
         keys={[
-          [begin, { x: way * width * 0.4, y: way === 0 ? 160 : 70, s: 1.12, o: 0 }, 'cubic-bezier(0.16, 1, 0.3, 1)'], // prettier-ignore
+          [begin, { x: way * width * 0.4, y: way === 0 ? 160 : 70, s: 1.12, o: 0 }],
           [begin + 0.34, { x: 0, y: 0, s: 1, o: 1 }, 'linear'],
           [leave, { x: way * -3, y: -6 }],
           [to, { x: way * width * 0.5, y: way === 0 ? 220 : 60, s: 1.2, o: 0 }],

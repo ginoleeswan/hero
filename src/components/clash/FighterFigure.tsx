@@ -10,7 +10,7 @@ import type { Fighter } from '../../lib/clash/clash';
 import type { Box } from '../../lib/game/packetLayout';
 import { figureUrl } from '../../lib/game/figures';
 import { paintingOf } from '../../lib/debate/painting';
-import { HeroMonogram } from '../HeroImage';
+import { Unknown } from '../ui/Unknown';
 
 const isWeb = Platform.OS === 'web';
 /** Close and dark: it is what separates a head from the one behind it. */
@@ -199,12 +199,7 @@ export const FighterFigure = memo(function FighterFigure({
               onError={() => setReady(true)}
             />
           ) : (
-            <HeroMonogram
-              seed={fighter.id}
-              name={fighter.name}
-              // Turned back, so whoever faces left can still be read.
-              style={[styles.framed, { transform: [{ scaleX: facing }] }]}
-            />
+            <Unknown style={styles.framed} />
           )}
         </Animated.View>
       </Animated.View>

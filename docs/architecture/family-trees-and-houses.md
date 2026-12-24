@@ -7,10 +7,11 @@ the relation console, reigns, and the whole discovery layer. (It's also inside
 `docs/superpowers/`, which `.ignore` hides from `rg`, so nothing will surface it
 to you by accident.)
 
-Two things use the same chart:
+Two things use the same chart, `FamilyCanvas`:
 
-- **A character page** shows one person's relatives as a band inside a longer
-  read. `app/character/[id].tsx` + `.web.tsx`.
+- **A native character page** shows one person's relatives as a band inside a
+  longer read. `app/character/[id].tsx`. The web one has a tree of its own: see
+  "The tree on a web character page".
 - **A house page** is the chart as the destination, plus the thing only a house
   can do: answer "how are these two related?" `app/house/[slug].tsx` + `.web.tsx`.
 
@@ -81,7 +82,7 @@ feeds it, so there is exactly one place on the page where things happen.
 
 `FamilyCanvas` takes an **optional** `onSelectMember`. Given, nodes report the
 press back to the host; absent, they navigate to the character page. That's how
-one component serves both pages — don't fork it.
+one component serves the house pages and the native character page.
 
 Consequences worth knowing:
 
@@ -94,6 +95,36 @@ Consequences worth knowing:
   screen and a half under the console it drives, which made every change a
   scroll down and a scroll back. `HousePicker` — a sheet over the page, opened
   by whichever seat asked, one verb per opening — replaced that round trip.
+
+## The tree on a web character page
+
+A drawn tree, and not the chart: `src/components/web/character/Family.tsx` has
+two generations each way, coming down the page as it is scrolled, and
+`FamilyWalk.tsx` has all of it over the page. Pressing anybody steps to them and
+draws the family from where they stand; the orange button goes to their page.
+
+| Where                                   | What it works out                                                                                                                                                       |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/family/tree.ts` (`treeOf`)     | who sits where, and which lines join them. Order comes from `layoutFamily`, so it agrees with the house pages; positions are its own, for a column as narrow as a phone |
+| `src/lib/family/vine.ts` (`vineOf`)     | those lines as branches, with leaves wherever there is room for one that covers no face or name, and an orange tie on whoever is family by choice                       |
+| `src/lib/family/seenFrom.ts`            | the family of somebody who has none written down, from the lists they are in. What is not certain is "Batman's cousin", as it was recorded, and never a guess           |
+| `src/lib/db/heroes/kin.ts` (`getKinOf`) | their own list, plus whoever has them on theirs                                                                                                                         |
+| `src/lib/family/line.ts` (`familyLine`) | the one line under the title                                                                                                                                            |
+| `src/hooks/useFamilyWalk.ts`            | whose family it is just now, and the way back                                                                                                                           |
+
+**An in-law of the same generation hangs from nobody.** The record says whose
+row they were written under and not whether they are a wife's sister or a
+brother's wife. Drawn from it, Crystal was Vision's.
+
+**`tier: 9` means "in no generation"**, for clones and the like, and a dynasty
+really goes back nine. `isAside` in `buildFamilyGraph.ts` tells the two apart:
+use it, and never compare with nine. Thirty-five ancestors used to be listed
+beside their families as if they were clones of them.
+
+**Heads.** Everybody with a front-on icon has that. Whoever has only been
+painted has their head cut out of the painting (`public/backup/kin/<id>.avif`,
+listed in `src/lib/family/heads.json`, made by `scripts/art/kin-heads.mjs`),
+and whoever has neither has a plain head.
 
 ## Layout constants must agree
 
@@ -209,7 +240,8 @@ on native. Don't remove these without a replacement:
   grid nothing. If you change the card width, change `HOUSE_CARD_W` in
   `app/category/[slug].web.tsx` with it or the cap and the wrap disagree.
 
-- **Character page** — `HouseLinks` in the family section. Both platform files.
+- **Character page** — `HouseLinks` in the family section: `Family.tsx` on the web, and
+  `app/character/[id].tsx`.
 
 ### The house card is cut from its surface
 
@@ -255,7 +287,7 @@ feature unreachable on a phone.
 
 - `app/house/[slug].tsx` / `.web.tsx`
 - `app/house/index.tsx` / `.web.tsx`
-- `app/character/[id].tsx` / `.web.tsx`
+- `app/character/[id].tsx` / `src/components/web/character/Family.tsx`
 - `app/category/[slug].tsx` / `.web.tsx` (also serves `/universe` and `/franchise`)
 - `app/(tabs)/search/index.tsx` / `.web.tsx`
 - `src/components/family/FamilyCanvas.tsx` / `.web.tsx`

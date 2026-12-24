@@ -107,10 +107,8 @@ code:
   expo-router requires. Native builds are untouched.
   `__tests__/metroTransformer.test.ts` pins which files count as twins.
 - **three.js reaches the web only through `src/components/three/scenes`.** The
-  social-web universe and the admin globe both draw with three.js, and each was
-  lazy-loaded on its own — so three.js was shared by two chunks and sat in
-  `__common` regardless. `scenes.web.ts` re-exports both so three.js lives in one
-  chunk (~255 KB gzipped) that only those screens fetch. **A new three.js consumer goes in that module**, imported
+  daily game and the admin globe use it there. The social web is drawn without it,
+  and on native it is in a WebView of its own. **A new three.js consumer goes in that module**, imported
   lazily; an `import 'three'` anywhere else puts it back on every page.
 - **Brand-logo SVGs load on demand, one chunk each.** svgr compiles every logo
   into JavaScript, and the registries (`publishers.ts`, `eventBrands.ts`,
@@ -187,8 +185,11 @@ container; the document behind it stays dark.
 | Nav                 | `src/components/web/TopBar.tsx`     | floating nav, locks to the declared `top` colour                                                                                                                                                             |
 | Page bottom         | `src/components/web/PageEndCap.tsx` | closes light pages back into the ink canvas                                                                                                                                                                  |
 
-Wired in `app/_layout.web.tsx`, which also owns **scroll reset per route**
-(`window.scrollTo` on `usePathname` change).
+Wired in `app/_layout.web.tsx`, which also owns **where each page opens**
+(`src/hooks/useKeepPlace.ts`): a new one at the top, and one somebody goes back to
+where they left it. Every page scrolls the one document, so nothing does either of
+these by itself. A page that wants to open anywhere else has to ask a frame later,
+as `/biography/[id]?chapter=` does.
 
 Two traps:
 
@@ -218,6 +219,15 @@ function, so it's safe to import anywhere:
 `src/components/web/Reveal.tsx` is the scroll-entrance wrapper: children rise
 ~14px and fade the first time they enter the viewport (`useInViewOnce`), and
 render settled immediately under reduced motion.
+
+### Under a finger, nothing is moved against the scroll
+
+Nothing on a touch screen is pinned for show, or placed by how far the page has scrolled. It
+cannot be made smooth there: the browser moves the page first and hears about it after, and its
+toolbars come and go. A scene that follows the scroll for a mouse plays by the clock for a finger,
+with the same poses: `Halted` and `Passing` in `src/components/landing/Scrub.tsx` see to that by
+themselves. The one exception is the landing page's story, which is the whole point of that page
+([landing-page.md](landing-page.md)). A scene somebody scrolls past hurries, so that nobody waits.
 
 ### View Transition morphs
 
@@ -745,6 +755,14 @@ to the size rather than an arbitrary number.
 
 Both are checkable mechanically, and **`yarn check:ui` now does** — see below.
 
+## Links and the keyboard (web)
+
+`role="link"` on a `Pressable` makes a `<div>`. React Native Web leaves Enter to
+the browser for anything with that role, and the browser does nothing with it, so
+links could be reached with Tab and not opened. `openOnEnter`
+(`src/lib/linkKeys.ts`, installed in `app/_layout.web.tsx`) presses them. Buttons
+never had this problem.
+
 ## Failure and offline states
 
 Three separate problems. Two are fixed; the third is measured but deliberately
@@ -857,8 +875,8 @@ Two of those fetches **already threw** — the screens simply never read
 `isError`, which is its own lesson: making the data layer honest is only half
 the job. `getHeroNeighborhood` is the reverse case, and shows why the
 page-critical/optional-rail split has to be made per _consumer_, not per
-function: the social-web explorer **is** that data, while the character page's
-portal preview is an optional rail reading the same call. Throwing serves both
+function: the social-web explorer **is** that data, while the native character
+page's portal preview is an optional rail reading the same call. Throwing serves both
 — the explorer can retry, and the portal already hides itself when data is
 missing.
 

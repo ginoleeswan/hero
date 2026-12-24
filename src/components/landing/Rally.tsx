@@ -93,7 +93,7 @@ export function Rally({ width, onGo }: { width: number; onGo: (path: string) => 
                     key={f.id}
                     pointerEvents="none"
                     keys={[
-                      [0.08, { x: way * far, s: 1.12 }, 'cubic-bezier(0.22, 0.8, 0.3, 1)'],
+                      [0.08, { x: way * far, s: 1.12 }],
                       [0.46, { x: 0, s: 1 }, 'linear'],
                       [1, { x: way * -z * 5 }],
                     ]}

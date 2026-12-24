@@ -17,6 +17,26 @@ function imdbUrl(id: string): string {
     : `https://www.imdb.com/find/?q=${encodeURIComponent(id)}`;
 }
 
+export interface Place {
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  url: string;
+}
+
+/** Everywhere else on the internet that has a page for them. */
+export function elsewhereOf(links: HeroLinks | null | undefined): Place[] {
+  const items: Place[] = [];
+  if (links?.site) items.push({ label: 'Official site', icon: 'globe-outline', url: links.site });
+  if (links?.imdb) items.push({ label: 'IMDb', icon: 'film-outline', url: imdbUrl(links.imdb) });
+  if (links?.wikidataQid)
+    items.push({
+      label: 'Wikidata',
+      icon: 'library-outline',
+      url: `https://www.wikidata.org/wiki/${links.wikidataQid}`,
+    });
+  return items;
+}
+
 export function heroLinksHasContent(links: HeroLinks | null | undefined): boolean {
   return (
     !!links &&
@@ -33,15 +53,7 @@ export function HeroLinksRow({
   links: HeroLinks;
   contentInset?: number;
 }) {
-  const items: { label: string; icon: keyof typeof Ionicons.glyphMap; url: string }[] = [];
-  if (links.site) items.push({ label: 'Official site', icon: 'globe-outline', url: links.site });
-  if (links.imdb) items.push({ label: 'IMDb', icon: 'film-outline', url: imdbUrl(links.imdb) });
-  if (links.wikidataQid)
-    items.push({
-      label: 'Wikidata',
-      icon: 'library-outline',
-      url: `https://www.wikidata.org/wiki/${links.wikidataQid}`,
-    });
+  const items = elsewhereOf(links);
   if (items.length === 0 && links.firstAppearanceYear == null) return null;
 
   return (
