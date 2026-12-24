@@ -172,10 +172,12 @@ team with one or two left in it goes in with the allies.
 **Nothing at the top is pinned on a phone.** iPhone Safari moves whatever is
 pinned when its toolbar comes back on the way up, and the big name shook.
 
-**The two that stop.** The family tree and the comics are held still while they
-play out by how far somebody has scrolled, and then let go (`Halted` in
-`src/components/landing/Scrub.tsx`). Nothing is waited for: scroll fast and it is
-over fast. `shotsOf` (`src/lib/family/camera.ts`) starts close up on the face,
+**The two that stop.** With a mouse, the family tree and the comics are held still
+while they play out by how far somebody has scrolled, and then let go (`Halted` in
+`src/components/landing/Scrub.tsx`). **Under a finger nothing is held and nothing
+follows the scroll**: the same scene plays by the clock, once, when they get to it,
+and the page is about three screens shorter for it. Nothing is waited for either way:
+whoever scrolls on past it has all of it in under a second. `shotsOf` (`src/lib/family/camera.ts`) starts close up on the face,
 which goes back to its place while the tree grows out of it up and down, and then
 goes in to the top of it at reading size. Only that one face is ever big: to come
 back from it with the whole tree would throw everybody across the screen at three

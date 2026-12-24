@@ -10,6 +10,7 @@ import { coverImageSource } from '../../../constants/heroImages';
 import {
   CLEAR,
   comesIn,
+  CUE,
   goesOver,
   OUT,
   rolls,
@@ -324,7 +325,12 @@ function FromTheFirst({
       </Move>
     </View>
   );
-  if (!still) return <Halted far={at.far}>{stage}</Halted>;
+  if (!still)
+    return (
+      <Halted far={at.far} cue={CUE}>
+        {stage}
+      </Halted>
+    );
   // Nothing goes by: the first of them, and then the rest.
   const small = COVER[c.wide ? 'wide' : 'narrow'];
   return (

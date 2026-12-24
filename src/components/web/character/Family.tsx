@@ -285,7 +285,7 @@ export function Family({
       style={[styles.grand, first ? { marginTop: c.wide ? -60 : -32 } : styles.after]}
     >
       {shots ? (
-        <Halted far={shots.far}>
+        <Halted far={shots.far} cue={shots.cue}>
           {headed}
           {gap}
           {shots.camera ? (

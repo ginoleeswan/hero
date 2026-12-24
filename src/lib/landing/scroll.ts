@@ -140,6 +140,12 @@ export function framesOf(keys: Key[], screens: number): { move: Frame[]; seen: S
   return { move, seen };
 }
 
+/** As much of it as there is by then, for something that does not go on any further. */
+export function upTo(keys: Key[], end: number): Key[] {
+  const before = keys.filter(([at]) => at < end);
+  return before.length === keys.length ? keys : [...before, [end, poseAt(keys, end)]];
+}
+
 /** A line that is one long, being drawn: how much of it is still to come. */
 export function drawnOf([from, to]: [number, number], screens: number) {
   return [

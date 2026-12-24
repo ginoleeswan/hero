@@ -74,6 +74,13 @@ arithmetic, tested. Nothing listens to the scroll and sets state.
   nothing should swing to and fro by how far somebody has scrolled: it shakes when a thumb does.
 - `Uncover` shows more and more of a drawing with two layers going opposite ways. Don't animate a
   `clip-path`: Safari can only do it on the main thread, and it falls behind what is beside it.
+- **Under a finger, only the stage follows the scroll.** Every `Passing` and `Halted` plays by the
+  clock instead (`src/lib/landing/clock.ts`), once, when somebody gets to it. iPhone Safari draws
+  the page under a finger ahead of whatever the page moves, so what is moved against the scroll
+  shakes ([304189](https://bugs.webkit.org/show_bug.cgi?id=304189)).
+- **What is pinned is never taller than what can be seen.** Safari 26 shifts a sticky box that is
+  ([301616](https://bugs.webkit.org/show_bug.cgi?id=301616)), and its toolbar makes what can be seen
+  shorter on the way up. So the box is `100svh`, with a `100lvh` stage hanging out of the bottom.
 - The browser runs them, as animations on a `ViewTimeline`, off the main thread. Where there is
   no `ViewTimeline` one passive scroll listener sets their time instead. It looks the same.
 - What cannot be seen is `visibility: hidden`, so it cannot be tapped or tabbed to.

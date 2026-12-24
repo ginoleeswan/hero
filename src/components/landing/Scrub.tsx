@@ -3,16 +3,22 @@
 // moving where it knows how (a view timeline, off the main thread where it can), and where it
 // does not the same animations are held still and wound on by hand. With Reduce Motion nothing
 // is pinned: each part of it is a picture, one under the other. Web only.
+//
+// Under a finger only `Pinned` is any of that. The rest is the same moves by the clock, once
+// somebody has got to them, and nothing stops (lib/landing/clock): a phone scrolls ahead of
+// whatever a page moves, and anything going against the scroll shakes.
 import {
   createContext,
   useContext,
   useEffect,
   useMemo,
   useRef,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { playerOf, type Cue, type Player } from '../../lib/landing/clock';
 import {
   drawnOf,
   framesOf,
@@ -20,6 +26,7 @@ import {
   poseAt,
   transformOf,
   uncovered,
+  upTo,
   type Key,
 } from '../../lib/landing/scroll';
 
@@ -29,6 +36,8 @@ interface Reel {
   screens: number;
   /** Not moving: a picture of it, this far in. */
   held: number | null;
+  /** By the clock, so there is an end to it. */
+  timed?: boolean;
   /** Hands an animation to the scroll, and gives back how to let it go. */
   play: (el: HTMLElement, frames: Keyframe[]) => () => void;
 }
@@ -136,6 +145,51 @@ function useReel(
   );
 }
 
+/** Whether there is a finger on it. Nobody knows until the page is on something. */
+const FINGER = '(pointer: coarse)';
+const useFinger = () =>
+  useSyncExternalStore(
+    (then) => {
+      const asked = window.matchMedia?.(FINGER);
+      asked?.addEventListener?.('change', then);
+      return () => asked?.removeEventListener?.('change', then);
+    },
+    () => window.matchMedia?.(FINGER).matches === true,
+    () => false,
+  );
+
+/** The same, by the clock. */
+function useClock(
+  subject: RefObject<View | null>,
+  screens: number,
+  held: number | null,
+  { long, at, back }: Cue,
+): Reel {
+  const made = useRef<{ player: Player; of: number } | null>(null);
+  return useMemo(
+    () => ({
+      screens,
+      held,
+      timed: true,
+      play: (el, frames) => {
+        const of = subject.current as unknown as Element | null;
+        if (!of || typeof el.animate !== 'function') return () => {};
+        made.current ??= { player: playerOf(of, { long, at, back }), of: 0 };
+        const mine = made.current;
+        mine.of++;
+        const drop = mine.player.add(el.animate(frames, { fill: 'both', duration: long }));
+        return () => {
+          drop();
+          if (--mine.of > 0) return;
+          mine.player.stop();
+          if (made.current === mine) made.current = null;
+        };
+      },
+    }),
+    [subject, screens, held, long, at, back],
+  );
+}
+
 /** What is in it stays on the screen for this many screens of scrolling. */
 export function Pinned({
   screens,
@@ -174,7 +228,9 @@ export function Pinned({
         ref={track}
         style={{ height: `calc(100lvh + ${Math.round(screens * height)}px)` } as object}
       >
-        <View style={[styles.stage, style]}>{children(null)}</View>
+        <View style={styles.stage}>
+          <View style={[styles.onStage, style]}>{children(null)}</View>
+        </View>
       </View>
     </ReelContext.Provider>
   );
@@ -183,12 +239,22 @@ export function Pinned({
 /**
  * The top of it stops at the top of the screen until there has been this much scrolling, which
  * is from 0 to 1 for whatever moves in it. Then it goes on up the page, however long it is.
+ * Under a finger it does not stop, and all of it happens on its cue.
  */
-export function Halted({ far, children }: { far: number; children: ReactNode }) {
+export function Halted({ far, cue, children }: { far: number; cue: Cue; children: ReactNode }) {
   const track = useRef<View>(null);
-  const reel = useReel(track, 'contain', 1, null, far);
+  const finger = useFinger();
+  const wound = useReel(track, 'contain', 1, null, far);
+  const timed = useClock(track, 1, null, cue);
+  if (finger) {
+    return (
+      <ReelContext.Provider value={timed}>
+        <View ref={track}>{children}</View>
+      </ReelContext.Provider>
+    );
+  }
   return (
-    <ReelContext.Provider value={reel}>
+    <ReelContext.Provider value={wound}>
       <View ref={track}>
         <View style={styles.halted}>{children}</View>
         {/* It comes up over what has stopped, so it must not be in the way of anybody's finger. */}
@@ -198,24 +264,39 @@ export function Halted({ far, children }: { far: number; children: ReactNode }) 
   );
 }
 
-/** Not pinned: what is in it moves as it goes by, from the bottom of the screen to the top. */
+/** How long it would take to go all the way by, by the clock. */
+const BY = 2300;
+/** It starts with this much of the screen under the top of it. */
+const COMES = 0.82;
+
+/**
+ * Not pinned: what is in it moves as it goes by, from the bottom of the screen to the top. Under
+ * a finger, or where the browser would need the page's help with that, it only comes in.
+ */
 export function Passing({
   still,
   rest = 0.66,
+  opens = false,
   style,
   children,
 }: {
   still: boolean;
-  /** How far by it is in the picture there is of it when nothing moves. */
+  /** How far by it is in the picture there is of it when nothing moves, and where it ends. */
   rest?: number;
+  /** It is what the page opens on, so there is nothing for it to come in from. */
+  opens?: boolean;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
   const track = useRef<View>(null);
   // From 0, when the top of it shows, to 1, when the last of it has gone.
-  const reel = useReel(track, 'cover', 1, still ? rest : null);
+  const finger = useFinger();
+  const byItself = typeof window !== 'undefined' && !('ViewTimeline' in window);
+  const clocked = finger || byItself;
+  const wound = useReel(track, 'cover', 1, still ? rest : null);
+  const timed = useClock(track, rest, still || opens ? rest : null, { long: BY * rest, at: COMES });
   return (
-    <ReelContext.Provider value={reel}>
+    <ReelContext.Provider value={clocked ? timed : wound}>
       <View ref={track} style={style}>
         {children}
       </View>
@@ -238,17 +319,18 @@ export function Move({
   const reel = useContext(ReelContext);
   if (!reel) throw new Error('Move is for something on a stage: put it in Pinned or Passing.');
   const el = useRef<View>(null);
-  const { screens, held, play } = reel;
+  const { screens, held, play, timed = false } = reel;
   // They are worked out again with every render, and are nearly always the same.
   const said = JSON.stringify(keys);
   useEffect(() => {
     const own = el.current as unknown as HTMLElement | null;
     if (!own || held !== null) return;
-    const { move, seen } = framesOf(JSON.parse(said) as Key[], screens);
+    const all = JSON.parse(said) as Key[];
+    const { move, seen } = framesOf(timed ? upTo(all, screens) : all, screens);
     const stop = [play(own, move as unknown as Keyframe[])];
     if (seen) stop.push(play(own, seen as unknown as Keyframe[]));
     return () => stop.forEach((s) => s());
-  }, [said, screens, held, play]);
+  }, [said, screens, held, play, timed]);
   // Before the first frame, and where it is held.
   const pose = poseAt(keys, held ?? 0);
   if (held !== null && isGone(pose)) return null;
@@ -338,7 +420,25 @@ export function Uncover({
 }
 
 const styles = StyleSheet.create({
-  stage: { position: 'sticky', top: 0, height: '100lvh', overflow: 'hidden' } as object,
+  /**
+   * Never any taller than what there is to see of the page. With its bars out there is less than
+   * 100lvh, and Safari moves whatever is pinned and too tall for it up and down as they come and
+   * go (webkit.org/b/301616). The stage in it is as tall as the page ever is.
+   */
+  stage: {
+    position: 'sticky',
+    top: 0,
+    height: '100svh',
+    marginBottom: 'calc(100lvh - 100svh)',
+  } as object,
+  onStage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '100lvh',
+    overflow: 'hidden',
+  } as object,
   halted: { position: 'sticky', top: 0 } as object,
   held: { overflow: 'hidden' },
   hidden: { visibility: 'hidden' } as object,

@@ -4,6 +4,7 @@
 // page. All of it is by how far somebody has scrolled, from 0 to 1, and none of it is waited
 // for. Only the one face is ever big: to come back from it with all of the tree would be to
 // throw everybody across the screen several times as fast as the finger that is doing it.
+import type { Cue } from '../landing/clock';
 import type { Key } from '../landing/scroll';
 import { INTO, type Seat, type Tree } from './tree';
 
@@ -14,6 +15,8 @@ export interface Shots {
   me: Key[];
   /** How many points of scrolling it is. */
   far: number;
+  /** Or how long it takes, and from when: once their face is well up on the screen. */
+  cue: Cue;
   /** When the branches grow. */
   grows: [from: number, to: number];
   /** When somebody comes, and when they are there. */
@@ -24,6 +27,8 @@ export interface Shots {
 
 /** Any further off than this and nobody knows who they are looking at. */
 const FURTHEST = 0.42;
+/** How far down the screen they are when it starts, by the clock. */
+const FACE = 0.7;
 /** As near as this to the size of the page is the size of the page. */
 const NEAR = 0.84;
 
@@ -88,6 +93,7 @@ export function shotsOf(
       [settles[1], { s: 1, x: 0, y: 0 }],
     ],
     far: Math.round(screen * (whole ? 1 : 1.5)),
+    cue: { long: whole ? 2100 : 3000, at: n(Math.max(0.05, FACE - middle / screen)) },
     grows,
     arrives: (s) => {
       const way = s.y < me.y ? me.y + INTO : height - me.y;

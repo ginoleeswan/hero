@@ -220,6 +220,15 @@ function, so it's safe to import anywhere:
 ~14px and fade the first time they enter the viewport (`useInViewOnce`), and
 render settled immediately under reduced motion.
 
+### Under a finger, nothing is moved against the scroll
+
+Nothing on a touch screen is pinned for show, or placed by how far the page has scrolled. It
+cannot be made smooth there: the browser moves the page first and hears about it after, and its
+toolbars come and go. A scene that follows the scroll for a mouse plays by the clock for a finger,
+with the same poses: `Halted` and `Passing` in `src/components/landing/Scrub.tsx` see to that by
+themselves. The one exception is the landing page's story, which is the whole point of that page
+([landing-page.md](landing-page.md)). A scene somebody scrolls past hurries, so that nobody waits.
+
 ### View Transition morphs
 
 `src/lib/viewTransition.ts` wraps the View Transitions API:

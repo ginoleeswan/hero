@@ -1,6 +1,7 @@
 // From the first comic somebody was in to the ones that are out this week. The year is behind
 // all of it: the first comic is in front of the year it came out, the years go by, and it goes
 // over to be the first in a row of the others. By how far somebody has scrolled, from 0 to 1.
+import type { Cue } from '../landing/clock';
 import type { Key } from '../landing/scroll';
 
 export interface Since {
@@ -66,6 +67,9 @@ export function sinceOf({
     row,
   };
 }
+
+/** By the clock: when all of the first one can be seen. Go back up to it, and so does this. */
+export const CUE: Cue = { long: 2600, at: 0.14, back: 0.6 };
 
 /** Any more than this many on the way, and they go by too fast for anybody to read. */
 const ON_THE_WAY = 4;

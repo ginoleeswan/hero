@@ -4,6 +4,7 @@ import {
   passing,
   poseAt,
   uncovered,
+  upTo,
   type Frame,
   type Key,
 } from '../../../src/lib/landing/scroll';
@@ -131,4 +132,19 @@ it('draws a line from one end to the other, and leaves it there', () => {
     { offset: 0.5, strokeDashoffset: 0 },
     { offset: 1, strokeDashoffset: 0 },
   ]);
+});
+
+it('can stop short of the end, exactly where it would have been by then', () => {
+  const keys: Key[] = [
+    [0, { x: 100, o: 0 }],
+    [1, { x: 0, o: 1 }],
+    [3, { x: 0, o: 0 }],
+  ];
+  const short = upTo(keys, 2);
+  expect(Math.max(...short.map(([at]) => at))).toBe(2);
+  for (const at of [0, 0.5, 1, 1.5, 2]) {
+    const [a, b] = [poseAt(short, at), poseAt(keys, at)];
+    expect(a.x).toBeCloseTo(b.x, 0);
+    expect(a.o).toBeCloseTo(b.o, 1);
+  }
 });
