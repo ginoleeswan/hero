@@ -48,7 +48,7 @@ export function LandingPacket({
   const [asked, setAsked] = useState<ClueKind | null>(null);
   const scene = useRef<View>(null);
   // The stickers go on in front of whoever scrolled down to it.
-  const near = useInViewOnce(scene, { rootMargin: '0px 0px -35% 0px', threshold: 0 });
+  const near = useInViewOnce(scene, { rootMargin: '0px 0px -15% 0px', threshold: 0 });
   const next = useNextPacket();
   const still = useReducedMotion();
   const [over, setOver] = useState(false);

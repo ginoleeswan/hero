@@ -23,7 +23,6 @@ describe('the story, by how far the page has been scrolled', () => {
       web.camera,
       web.star,
       web.named,
-      web.going,
       web.dark.over,
       web.dark.under,
       web.his.keys,

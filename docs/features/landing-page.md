@@ -35,12 +35,12 @@ when it is far out.
 | Screens    | What happens                                                                                        |
 | ---------- | --------------------------------------------------------------------------------------------------- |
 | 0 to 0.7   | Two sides face each other (`Crowd`). They part, and the lead comes forward out of his               |
-| 0.4 to 1.4 | His name goes by behind him and turns into his real one; his facts and numbers come up (`File`)     |
-| 1.4 to 3.8 | The light runs from him to whoever he is tied to, one at a time, then all of them at once (`Web`)   |
-| 3.8 to 4.9 | What he is in goes round him, behind and in front (`Films`)                                         |
-| 4.9 to 5.9 | His family comes to stand with him (`Family`)                                                       |
-| 5.8 to 7.8 | Into his eye, and back out until he is one of everybody (`Everyone`), who light up a kind at a time |
-| 7.8        | "48,000+", and a button                                                                             |
+| 0.3 to 1.3 | His name goes by behind him and turns into his real one; his facts and numbers come up (`File`)     |
+| 1.3 to 3.6 | The light runs from him to whoever he is tied to, one at a time, then all of them at once (`Web`)   |
+| 3.6 to 4.7 | What he is in goes round him, behind and in front (`Films`)                                         |
+| 4.7 to 5.6 | His family comes to stand with him (`Family`)                                                       |
+| 5.6 to 7.5 | "And that's just one of them": into his eye, and back out until he is one of everybody (`Everyone`) |
+| 7.5        | "48,000+", and a button                                                                             |
 
 ### Who it is about
 
@@ -72,6 +72,16 @@ arithmetic, tested. Nothing listens to the scroll and sets state.
   the first or last stretch of something that is already on its way.
 - **Nothing should cross the screen at more than about twice the speed of the finger**, and
   nothing should swing to and fro by how far somebody has scrolled: it shakes when a thumb does.
+- **Wherever somebody stops, there are words and there are people.** What a part says, its facts,
+  its films and its family are in a `While`, which comes and goes by the clock when they get to that
+  part (`STARTS` and `PART` in `story.ts`, `src/lib/landing/parts.ts`), and not by the scroll.
+  Tied to the scroll there were gaps between one part and the next, and a flick that ended in one
+  left a head on its own. Only what is going somewhere follows the scroll: the camera, the lead,
+  the light along the threads, the posters going round. `parts.test.ts` checks it for every lead.
+- **Further down, whoever is fast is met half way.** A scene that somebody flicked to skips to its
+  middle and hurries (`FLICK`, `SKIP` and `FAST` in `clock.ts`). The fighters and the two teams are
+  downloaded three screens ahead (`AHEAD` in `LandingFight.tsx`), since nobody is on that stage
+  until both of them are in.
 - `Uncover` shows more and more of a drawing with two layers going opposite ways. Don't animate a
   `clip-path`: Safari can only do it on the main thread, and it falls behind what is beside it.
 - **Under a finger, only the stage follows the scroll.** Every `Passing` and `Halted` plays by the

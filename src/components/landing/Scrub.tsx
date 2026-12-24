@@ -13,12 +13,14 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { playerOf, type Cue, type Player } from '../../lib/landing/clock';
+import { partAt, partsOf, type Parts } from '../../lib/landing/parts';
 import {
   drawnOf,
   framesOf,
@@ -28,6 +30,7 @@ import {
   uncovered,
   upTo,
   type Key,
+  type Pose,
 } from '../../lib/landing/scroll';
 
 type Animated = Animation & { currentTime: number | null };
@@ -41,6 +44,8 @@ interface Reel {
   /** Hands an animation to the scroll, and gives back how to let it go. */
   play: (el: HTMLElement, frames: Keyframe[]) => () => void;
 }
+/** Which part of the story it is, or the one it is a picture of. */
+const PartContext = createContext<Parts | number>(0);
 const ReelContext = createContext<Reel | null>(null);
 
 /** Stands for the whole length of it, wound by hand. */
@@ -195,6 +200,7 @@ export function Pinned({
   screens,
   height,
   stops,
+  starts,
   still,
   style,
   children,
@@ -204,6 +210,8 @@ export function Pinned({
   height: number;
   /** Where it is worth a picture, for when it cannot move. */
   stops: number[];
+  /** When each part of it starts, for whatever is only there for one of them (`While`). */
+  starts: number[];
   still: boolean;
   style?: StyleProp<ViewStyle>;
   /** Told how far in it is held, or null when it moves. */
@@ -211,12 +219,31 @@ export function Pinned({
 }) {
   const track = useRef<View>(null);
   const reel = useReel(track, 'contain', screens, null);
+  const [parts] = useState(partsOf);
+  const marks = useRef<(View | null)[]>([]);
+  useEffect(() => {
+    if (still || typeof IntersectionObserver === 'undefined') return;
+    const eye = new IntersectionObserver(
+      (seen) => {
+        for (const { target, isIntersecting } of seen) {
+          const part = marks.current.indexOf(target as unknown as View);
+          if (part >= 0) parts.see(part, isIntersecting);
+        }
+      },
+      // A line along the top of the screen.
+      { rootMargin: '0px 0px -99% 0px' },
+    );
+    marks.current.forEach((mark) => mark && eye.observe(mark as unknown as Element));
+    return () => eye.disconnect();
+  }, [still, parts, starts, height]);
   if (still) {
     return (
       <View>
         {stops.map((at) => (
           <ReelContext.Provider key={at} value={{ ...reel, held: at }}>
-            <View style={[styles.held, { height }, style]}>{children(at)}</View>
+            <PartContext.Provider value={partAt(starts, at)}>
+              <View style={[styles.held, { height }, style]}>{children(at)}</View>
+            </PartContext.Provider>
           </ReelContext.Provider>
         ))}
       </View>
@@ -228,9 +255,28 @@ export function Pinned({
         ref={track}
         style={{ height: `calc(100lvh + ${Math.round(screens * height)}px)` } as object}
       >
-        <View style={styles.stage}>
-          <View style={[styles.onStage, style]}>{children(null)}</View>
-        </View>
+        {starts.map((from, i) => (
+          <View
+            key={from}
+            ref={(mark) => {
+              marks.current[i] = mark;
+            }}
+            pointerEvents="none"
+            style={[
+              styles.mark,
+              {
+                top: Math.round(from * height),
+                // The last of them is all the rest of it.
+                height: Math.round(((starts[i + 1] ?? screens + 2) - from) * height),
+              },
+            ]}
+          />
+        ))}
+        <PartContext.Provider value={parts}>
+          <View style={styles.stage}>
+            <View style={[styles.onStage, style]}>{children(null)}</View>
+          </View>
+        </PartContext.Provider>
       </View>
     </ReelContext.Provider>
   );
@@ -349,6 +395,79 @@ export function Move({
   );
 }
 
+const never = () => () => {};
+function usePart(): number {
+  const parts = useContext(PartContext);
+  const held = typeof parts === 'number';
+  return useSyncExternalStore(held ? never : parts.watch, held ? () => parts : parts.now, () =>
+    held ? parts : 0,
+  );
+}
+
+type Off = Partial<Pick<Pose, 'x' | 'y' | 's'>>;
+const placed = ({ x = 0, y = 0, s = 1 }: Off) => `translate3d(${x}px, ${y}px, 0px) scale(${s})`;
+/** What was there is nearly gone before what is next comes: they are in the same place. */
+const GOES = 170;
+const COMES_AFTER = 110;
+const LANDS = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+/**
+ * On the stage for one part of the story and not for the rest of it. It comes and goes by the
+ * clock and not by the scroll, so that it is all there wherever somebody stops, however fast
+ * they got there, and it cannot shake under a thumb.
+ */
+export function While({
+  part,
+  until = part,
+  from = { y: 26 },
+  to = { y: -22 },
+  after = 0,
+  over = 420,
+  drawn = false,
+  style,
+  pointerEvents = 'box-none',
+  children,
+}: {
+  part: number;
+  until?: number;
+  /** Where it comes in from, and where it goes. The other way about if they turn round. */
+  from?: Off;
+  to?: Off;
+  /** Behind the first of them, in milliseconds, and how long it takes. */
+  after?: number;
+  over?: number;
+  /** A big picture and nothing to press: kept painted, so that it is there the moment it is wanted. */
+  drawn?: boolean;
+  style?: StyleProp<ViewStyle>;
+  pointerEvents?: 'none' | 'box-none';
+  children?: ReactNode;
+}) {
+  const now = usePart();
+  const held = typeof useContext(PartContext) === 'number';
+  const on = now >= part && now <= until;
+  if (held) return on ? <View style={style}>{children}</View> : null;
+  return (
+    <View
+      pointerEvents={on ? pointerEvents : 'none'}
+      style={[
+        style,
+        {
+          opacity: on ? 1 : 0,
+          visibility: on || drawn ? 'visible' : 'hidden',
+          transform: placed(on ? {} : now < part ? from : to),
+          transitionProperty: 'opacity, transform, visibility',
+          transitionDuration: `${on ? over : GOES}ms`,
+          transitionDelay: `${on ? COMES_AFTER + after : 0}ms`,
+          transitionTimingFunction: on ? LANDS : 'ease-out',
+          willChange: 'transform, opacity',
+        } as object,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
 /**
  * Lines in a drawing, drawn from one end to the other. Every path in it has to say that it is
  * one long (`pathLength`). Or not drawn at all, and only faded up.
@@ -439,6 +558,7 @@ const styles = StyleSheet.create({
     height: '100lvh',
     overflow: 'hidden',
   } as object,
+  mark: { position: 'absolute', left: 0, width: 1, visibility: 'hidden' } as object,
   halted: { position: 'sticky', top: 0 } as object,
   held: { overflow: 'hidden' },
   hidden: { visibility: 'hidden' } as object,

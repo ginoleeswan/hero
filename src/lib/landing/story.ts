@@ -19,20 +19,20 @@ const FACES = faces as unknown as Record<string, [number, number, number]>;
 /** When each part of it starts and stops, in screens of scrolling. */
 export const WHEN = {
   apart: [0.02, 0.66],
-  file: [0.4, 1.42],
-  ties: [1.38, 3.82],
-  films: [3.76, 4.94],
-  family: [4.9, 5.88],
-  dive: [5.8, 6.18],
-  back: [6.18, 6.92],
-  places: [6.86, 7.82],
-  all: 7.82,
+  file: [0.34, 1.42],
+  ties: [1.34, 3.68],
+  films: [3.56, 4.78],
+  family: [4.66, 5.68],
+  dive: [5.58, 5.9],
+  back: [5.9, 6.56],
+  places: [6.5, 7.46],
+  all: 7.46,
 } as const;
 /** He is as close as he gets, and exactly where he is in his painting. */
 export const ARRIVED = WHEN.dive[1] - 0.08;
-export const SCREENS = 8.27;
+export const SCREENS = 7.9;
 /** A picture of each, for when nothing moves. */
-export const STOPS = [0, 1.05, 3.5, 4.37, 5.47, SCREENS];
+export const STOPS = [0, 1.05, 3.36, 4.2, 5.3, SCREENS];
 
 export interface Words {
   title: string;
@@ -271,6 +271,34 @@ export function storyLayout({
 /** Everybody there is a picture of, and which universe they are from. */
 export const EVERYONE = everyone.who as [id: string, name: string, group: number][];
 export const PLACES = everyone.groups;
+/** Everything there is to say, one after another and never two at once: see lib/landing/parts. */
+export const PART = {
+  open: 0,
+  file: 1,
+  /** What is known, which has to wait until the others have gone from in front of it. */
+  known: 2,
+  ties: 3,
+  films: 4,
+  family: 5,
+  one: 6,
+  places: 7,
+  all: 7 + PLACES.length,
+} as const;
+/** When each of those starts. There is no gap: one of them is up wherever anybody stops. */
+export const STARTS: number[] = [
+  0,
+  WHEN.file[0],
+  WHEN.file[0] + 0.2,
+  WHEN.ties[0],
+  WHEN.films[0],
+  WHEN.family[0],
+  WHEN.dive[0] + 0.02,
+  ...PLACES.map((_, i) => {
+    const [from, to] = WHEN.places;
+    return from + ((to - from) / PLACES.length) * (i + 0.12);
+  }),
+  WHEN.all,
+];
 export const SHEET = {
   across: everyone.across,
   down: Math.ceil(EVERYONE.length / everyone.across),
@@ -392,8 +420,8 @@ export function orbit(
   const steps = 36;
   return Array.from({ length: steps + 1 }, (_, k) => {
     const t = k / steps;
-    // They come out from behind him, and go once round and a bit.
-    const out = Math.min(1, t / 0.2);
+    // They come out from behind him, and go once round and a bit. Never all of them behind him.
+    const out = Math.min(1, 0.4 + t / 0.2);
     const wide = 1 - (1 - out) ** 3;
     const turn = ((i / of) * 2 + 0.35 - t * 1.9) * Math.PI;
     const near = Math.cos(turn);
