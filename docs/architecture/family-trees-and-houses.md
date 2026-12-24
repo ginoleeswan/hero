@@ -12,8 +12,9 @@ Two things use the same chart, `FamilyCanvas`:
 - **A native character page** shows one person's relatives as a band inside a
   longer read. `app/character/[id].tsx`. The web one has a tree of its own: see
   "The tree on a web character page".
-- **A house page** is the chart as the destination, plus the thing only a house
-  can do: answer "how are these two related?" `app/house/[slug].tsx` + `.web.tsx`.
+- **A native house page** is the chart as the destination, plus the thing only a
+  house can do: answer "how are these two related?" `app/house/[slug].tsx`. The
+  web one has everybody on one tree: see "A house on the web".
 
 ## The trap: two id spaces
 
@@ -56,7 +57,55 @@ from jon j1 order by (j1.x->>'tier')::int desc;
 Every ancestor row should be `chain_ok`. Only tier-1 rows (parents, aunts,
 uncles) legitimately have a null pointer.
 
-## One verb per surface
+## A house on the web
+
+`src/components/web/house/HousePage.tsx`, in the order anybody would ask: who
+they are, all of them on one tree, how any two are related, who was on the
+throne, and which family to go to next. The two big moments are on ink and what
+there is to look through is on beige.
+
+| Part of the page        | Where                      | What works it out                                                                                                  |
+| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| The family together     | `Opening`, `Portrait`      | `src/lib/family/portrait.ts`: eyes level, faces the same size, nobody cropped, best known in front                 |
+| The tree                | `Tree`, on `FamilyTree`    | `src/lib/family/houseTree.ts` (`tiesOf`, `familiesOf`, `houseTreeOf`), put together by `src/hooks/useHouseTree.ts` |
+| What is under each name | `Tree`                     | `src/lib/family/houseWords.ts`: when they ruled, or else whose child, wife or brother they are                     |
+| Whoever was pressed     | `Card`                     | the same ties, in a sentence                                                                                       |
+| How are they related?   | `Related`                  | `src/lib/family/kin.ts`, over `kinshipPath.ts`                                                                     |
+| On the throne           | `Throne`                   | `src/lib/family/reigns.ts`. Only the house's own: nearly every reign on Baratheon's tree is a Targaryen's          |
+| More families, `/house` | `Families`, `FamiliesPage` | `src/lib/family/houses.ts`, with who is in each picture in `houseFaces.json`                                       |
+
+**The tree is nobody's in particular.** It is laid out once, for the width of the
+page, and is the same whoever has been pressed or linked to. A version drawn from
+one person's point of view was twice as long and moved everybody each time.
+
+**Couples are side by side with their children under the two of them.** Parents
+somebody was born to and parents who took them in are two couples, never four in
+a row. A grandparent is put over whichever parent the record says; where it does
+not say which, two of them go over both, and no guess is drawn.
+
+**"Married to" is only said when it is recorded** (`ties.wed`). `ties.partners`
+is wider: it has whoever somebody had a child with, for where they stand.
+
+**Pressing somebody** lights their parents, partners and children, and says who
+they are in a card at the foot of the screen. The page moves only if the card
+would be over them. Escape, the cross or anywhere empty lets go of them.
+
+**Faces, everywhere small:** the front-on icon, then the head cut out of their
+painting, then a plain head. The tree, the card, the finder and the people in
+between all use `Face` for that. On ink they are in `Lit`, because a black mask
+on ink is only a pair of eyes. Paintings are for the big windows.
+
+**Links.** `?focus=<id>` is whoever was pressed, and `?with=<id>` whoever they
+were asked about. The address is kept with `replaceState`, so the page never
+starts again. `HouseLinks` on a character page uses `?focus=`, and the top of the
+page then has a button that goes to them.
+
+**After adding a house, or painting somebody in one:** run
+`scripts/art/kin-heads.mjs`, `scripts/art/kin-faces.mjs` (where the face is on
+each cut-out head) and `scripts/art/house-faces.mjs` (who is in each picture). A
+house nobody in has been painted is listed by name.
+
+## One verb per surface (native)
 
 The chart has three plausible meanings for a click — _who is this_, _centre on
 them_, _how do they relate to the root_ — so guessing one silently was wrong
@@ -245,6 +294,9 @@ on native. Don't remove these without a replacement:
 
 ### The house card is cut from its surface
 
+This is the card on universe pages, and on the native index. The web index has
+the families themselves: `src/components/web/house/Families.tsx`.
+
 `HouseCard` (`src/components/family/HouseIndex.tsx`) is a **hanging banner**: a
 field washed with the house's `sigil_tint` carrying the crest, a hairline
 division, then a plinth with the name, the motto — or the **seat**, for a house
@@ -306,11 +358,12 @@ roster, console, and result rows all render on both platforms.
 | Name shortening in-chart          | `src/lib/family/displayName.ts`                                       |
 | Generational ladder (whole house) | `src/lib/family/generations.ts`                                       |
 | House payload + re-projection     | `src/hooks/useHouse.ts`                                               |
+| A whole house on the web          | `src/lib/family/houseTree.ts`, `src/components/web/house/`            |
 | House lists (index, universe row) | `src/hooks/useHouseList.ts`, `src/lib/db/houses.ts`                   |
 | Crest, banner, console, picker    | `src/components/family/`                                              |
 | RPC                               | `get_house(p_slug)` — see `20260726172000_*.sql` for the current body |
 
-## Two views of one house
+## Two views of one house (native)
 
 `?view=line` (default) draws one person's relatives. `?view=house` draws every
 member on a generational ladder, oldest rung first.

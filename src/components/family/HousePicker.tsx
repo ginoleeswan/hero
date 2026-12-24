@@ -5,7 +5,7 @@
 // below the console it drives, so every change was scroll down, tap, scroll
 // back. One verb per opening — root the tree, or trace to — because the sheet
 // is opened by the seat that asked.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text, TextInput } from '../ui/Text';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -22,6 +22,8 @@ export function HousePicker({
   mode,
   members,
   excludeId,
+  title = mode === 'root' ? 'Root the tree on' : 'Trace the line to',
+  face,
   onPick,
   onClose,
 }: {
@@ -29,6 +31,9 @@ export function HousePicker({
   members: RosterMember[];
   /** Whoever already holds the other seat — picking them would say nothing. */
   excludeId?: string | null;
+  title?: string;
+  /** Somebody's face, where it is to be the same one as on the rest of the page. */
+  face?: (id: string) => ReactNode;
   onPick: (id: string) => void;
   onClose: () => void;
 }) {
@@ -45,13 +50,11 @@ export function HousePicker({
       visible={mode !== null}
       onClose={onClose}
       footPad={12}
-      label={mode === 'root' ? 'Root the tree on' : 'Trace the line to'}
+      label={title}
       style={styles.sheet}
     >
       <View style={styles.head}>
-        <Text style={styles.title}>
-          {mode === 'root' ? 'Root the tree on' : 'Trace the line to'}
-        </Text>
+        <Text style={styles.title}>{title}</Text>
         <Pressable
           onPress={onClose}
           hitSlop={10}
@@ -107,15 +110,17 @@ export function HousePicker({
                 ] as object
               }
             >
-              <HeroAvatar
-                id={m.id}
-                name={m.name}
-                avatarUrl={m.avatar_url}
-                fallbackUrl={m.portrait_url ?? m.image_md_url ?? m.image_url}
-                size={32}
-                radius={16}
-                bare
-              />
+              {face?.(m.id) ?? (
+                <HeroAvatar
+                  id={m.id}
+                  name={m.name}
+                  avatarUrl={m.avatar_url}
+                  fallbackUrl={m.portrait_url ?? m.image_md_url ?? m.image_url}
+                  size={32}
+                  radius={16}
+                  bare
+                />
+              )}
               <Text style={styles.name} numberOfLines={1}>
                 {m.name}
               </Text>
