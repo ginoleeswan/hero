@@ -43,7 +43,7 @@ export interface HouseMember {
   via: string;
 }
 
-interface HouseEdge {
+export interface HouseEdge {
   hero_id: string;
   related_hero_id: string;
   relation: string;
@@ -66,6 +66,14 @@ interface HousePayload {
   members: HouseMember[];
   edges: HouseEdge[];
 }
+
+const faceOf = (m: HouseMember) => ({
+  heroImage: m.portrait_url ?? m.image_md_url ?? m.image_url,
+  painted: !!m.portrait_url,
+  heroAvatar: m.avatar_url,
+  heroPower: null,
+  heroAlignment: m.alignment,
+});
 
 /**
  * The relatives of one member, in the shape FamilyCanvas already speaks.
@@ -93,10 +101,7 @@ export function relativesOf(payload: HousePayload, focusId: string): FamilyMembe
       status: (e.status ?? null) as RelativeStatus,
       position: e.position,
       heroId: other.id,
-      heroImage: other.portrait_url ?? other.image_md_url ?? other.image_url,
-      heroAvatar: other.avatar_url,
-      heroPower: null,
-      heroAlignment: other.alignment,
+      ...faceOf(other),
       // Remapped into this list's edge-scoped id space, so deep forebears
       // hang off the right ancestor instead of falling out of the chart into
       // the "generation unrecorded" list.
@@ -162,6 +167,10 @@ export interface UseHouseResult {
   generations: Generations<HouseMember>;
   /** Relatives of the focused member, ready for FamilyCanvas. */
   relatives: FamilyMember[];
+  /** The same for anybody else of the house, from what is here already. */
+  relativesFrom: (id: string) => FamilyMember[];
+  /** Everything there is written down about who is what to whom. */
+  links: HouseEdge[];
   focusId: string | null;
   /** The kinship answer, when a second person is named. */
   kinship: KinshipDescription | null;
@@ -229,6 +238,8 @@ export function useHouse(
       dynasty: { crowned: 0, span: null },
       generations: { bands: [], unplaced: [] },
       relatives: [],
+      relativesFrom: () => [],
+      links: [],
       focusId: null,
       kinship: null,
       pathIds: new Set(),
@@ -280,6 +291,8 @@ export function useHouse(
       dynasty,
       generations,
       relatives: relativesOf(data, focusId),
+      relativesFrom: (id) => relativesOf(data, id),
+      links: data.edges,
       focusId,
       kinship,
       pathIds,

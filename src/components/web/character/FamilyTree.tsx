@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, PAPER_TEXT } from '../../../constants/colors';
 import { heroNodeTextureSource } from '../../../constants/heroImages';
 import type { Walker } from '../../../hooks/useFamilyWalk';
@@ -22,7 +23,7 @@ import {
 } from '../../../lib/family/tree';
 import type { FamilyMember } from '../../../lib/family/types';
 import { vineOf } from '../../../lib/family/vine';
-import { fitLine } from '../../../lib/game/fit';
+import { cardNameSize, fitLine } from '../../../lib/game/fit';
 import { looksOf } from '../../../lib/debate/stand';
 import { stands } from '../../../lib/debate/stands';
 import { headOf } from '../../../lib/family/heads';
@@ -30,10 +31,15 @@ import { PlaceholderHead } from '../../family/PlaceholderHead';
 import { cutout } from '../../landing/cutout';
 import { Text } from '../../ui/Text';
 
+/** The names are in Nunito, which is this much wider than the Flame they are measured in. */
+const NUNITO = 0.92;
+
 const INKED = COLORS.navy;
 /** The tree is behind them all, and is not to be looked at before they are. */
 const WOOD = { lit: '#abb4ab', dark: '#929e97' };
 const BARK = '#4a6069';
+/** A crown, on the beige. */
+export const GILT = '#b07a1c';
 /** How big a head is, for how much room it has. */
 const BIG = 1.14;
 
@@ -45,7 +51,7 @@ export const walkerOf = (m: FamilyMember): Walker | null =>
         name: m.pageName ?? m.name,
         avatar_url: m.heroAvatar,
         portrait_url: m.painted ? m.heroImage : null,
-        shape: headShapeForRole(m.role),
+        shape: m.shape ?? headShapeForRole(m.role),
       }
     : null;
 
@@ -69,7 +75,7 @@ export function Face({
   const [gone, setGone] = useState(false);
   const them = 'relation' in who ? walkerOf(who) : who;
   const drawn = gone ? null : heroNodeTextureSource(them?.avatar_url, null, 256);
-  const shape = 'relation' in who ? headShapeForRole(who.role) : who.shape;
+  const shape = who.shape ?? headShapeForRole((who as FamilyMember).role);
   const size = w * BIG;
   // A head on its own looks right. The rest of them, for when the drawings cannot be had, look
   // whichever way they were painted.
@@ -119,10 +125,19 @@ export function Face({
 }
 
 /** What has to be said about how it is drawn, and only if any of them is. */
-export function Key({ members, strands }: { members: FamilyMember[]; strands: Tree['strands'] }) {
+export function Key({
+  members,
+  strands,
+  crowned = false,
+}: {
+  members: FamilyMember[];
+  strands: Tree['strands'];
+  /** Some of them have a crown by them. */
+  crowned?: boolean;
+}) {
   const tied = strands.some((s) => s.kind === 'chosen');
   const gone = members.some((m) => m.status === 'deceased');
-  return tied || gone ? (
+  return tied || gone || crowned ? (
     <div style={{ display: 'flex', justifyContent: 'center', gap: 20 }}>
       {tied ? (
         <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -134,6 +149,11 @@ export function Key({ members, strands }: { members: FamilyMember[]; strands: Tr
         </span>
       ) : null}
       {gone ? <Text style={styles.key}>† Has died</Text> : null}
+      {crowned ? (
+        <Text style={styles.key}>
+          <MaterialCommunityIcons name="crown" size={13} color={GILT} /> Years on the throne
+        </Text>
+      ) : null}
     </div>
   ) : null;
 }
@@ -204,6 +224,8 @@ export function Person({
   looks = 'right',
   bare = false,
   role = 'button',
+  crowned = false,
+  lines = 2,
   onNear,
   onPress,
 }: {
@@ -215,6 +237,10 @@ export function Person({
   /** Too far off to read what they are called. */
   bare?: boolean;
   role?: 'button' | 'link';
+  /** What is under their name is when they were on the throne. */
+  crowned?: boolean;
+  /** The most there are of what they are. */
+  lines?: number;
   /** Somebody is about to press them. */
   onNear?: (id: string) => void;
   /** Not there for whoever it is about, on their own page. */
@@ -224,7 +250,8 @@ export function Person({
   const name = member ? shownName(member.name, who.name) : who.name;
   const gone = member?.status === 'deceased';
   // On the line, the row says what they are to them already, and when they lived says more.
-  const relation = member ? relationOf(member) : null;
+  const relation =
+    member && (member.role || member.relation !== 'other') ? relationOf(member) : null;
   const said = member?.dates && Math.abs(member.tier) > 1 && isLineal(member.relation) ? member.dates : relation; // prettier-ignore
   const wide = Math.max(room, w);
   const plate = Math.max(11, fitLine(name, wide - 30, plateOf(w)));
@@ -238,7 +265,11 @@ export function Person({
         <Text
           style={
             member
-              ? [styles.name, !to && styles.quiet]
+              ? [
+                  styles.name,
+                  { fontSize: cardNameSize(name, wide * NUNITO, 13.5) },
+                  !to && styles.quiet,
+                ]
               : [styles.mine, { fontSize: plate, lineHeight: Math.ceil(plate * 1.34) }]
           }
           numberOfLines={member ? 2 : 1}
@@ -247,14 +278,19 @@ export function Person({
           {gone ? '\u00a0†' : ''}
         </Text>
         {said ? (
-          <Text style={styles.relation} numberOfLines={2}>
+          <Text style={styles.relation} numberOfLines={lines}>
+            {crowned ? (
+              <>
+                <MaterialCommunityIcons name="crown" size={12} color={GILT} />{' '}
+              </>
+            ) : null}
             {said}
           </Text>
         ) : null}
       </span>
     </>
   );
-  const label = member ? `${member.name}, ${relation}${gone ? ', deceased' : ''}` : who.name;
+  const label = member ? [member.name, relation && (crowned ? `on the throne ${relation}` : relation), gone && 'deceased'].filter(Boolean).join(', ') : who.name; // prettier-ignore
   const box: React.CSSProperties = { position: 'relative', display: 'block', width: w, height: w, padding: 0, border: 0, background: 'none' }; // prettier-ignore
   return to && onPress ? (
     <button
@@ -307,6 +343,7 @@ export function Vine({
   wide,
   thick = 0,
   near,
+  lit,
   part,
   calm = false,
 }: {
@@ -317,6 +354,8 @@ export function Vine({
   thick?: number;
   /** Whoever somebody has just touched: the leaves by them move. */
   near?: Seat | null;
+  /** The lines that are what somebody asked about, by their keys. */
+  lit?: ReadonlySet<string>;
   /** Only from here down to there, on a drawing no bigger than that. */
   part?: [from: number, to: number];
   /** The leaves are there already, and only move when they are touched. */
@@ -342,7 +381,9 @@ export function Vine({
       }}
     >
       {limbs.map(({ key, kind, d, shade, to }) => {
-        const on = !!near?.member && to?.member?.id === near.member.id;
+        const on =
+          (!!near?.member && to?.member?.id === near.member.id) ||
+          !!lit?.has(key.slice(0, key.lastIndexOf('-')));
         return (
           <g
             key={key}

@@ -247,7 +247,8 @@ export function Sheet({
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             pointerEvents="box-none"
-            style={s.lift}
+            // At the foot of the room it has, when it does not take all of it.
+            style={[s.lift, !dialog && s.foot]}
           >
             {panel}
           </KeyboardAvoidingView>
@@ -287,6 +288,7 @@ const s = StyleSheet.create({
   middle: { justifyContent: 'center' },
   // As wide as the screen, or the panel is as wide as whatever is in it.
   lift: { width: '100%', maxHeight: '94%', flexShrink: 1, alignItems: 'center' },
+  foot: { justifyContent: 'flex-end' },
   sheet: {
     width: '100%',
     maxWidth: 520,

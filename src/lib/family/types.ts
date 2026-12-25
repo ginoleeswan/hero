@@ -1,6 +1,9 @@
 // src/lib/family/types.ts
 import type { BranchSide } from './resolveKinship';
 
+/** Enriched row returned by getHeroFamily (after the heroes join). */
+import type { HeadShape } from './kinshipGender';
+
 export type FamilyRelation =
   | 'parent'
   | 'child'
@@ -35,7 +38,6 @@ export interface Classification {
   status: RelativeStatus;
 }
 
-/** Enriched row returned by getHeroFamily (after the heroes join). */
 export interface FamilyMember {
   id: string;
   name: string;
@@ -62,6 +64,8 @@ export interface FamilyMember {
    * lifespan otherwise. Only somebody with a page of their own has one.
    */
   dates?: string | null;
+  /** Which of the plain heads they have, where that is known and not only to be read off `role`. */
+  shape?: HeadShape;
 }
 
 /** Where a node's connector attaches: the hero spine, or a specific parent node. */
