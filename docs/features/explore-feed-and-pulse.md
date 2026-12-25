@@ -204,6 +204,35 @@ calls `live` **unless it was explicitly rejected**
 `/event/[slug]/[edition]` (`get_event_edition`), and an index at `/event`
 (`get_event_index`) — all platform-paired.
 
+### The web pages
+
+The three web routes are thin and draw `src/components/web/event/`. The phone app
+still has the older `src/components/event/` screens over the same hooks.
+
+- **`/event`** (`EventsPage`) opens on what is **coming**, on a globe
+  (`World`, painted to a canvas by `paintGlobe` from the coastlines in
+  `src/lib/events/land.ts`): a chip for each, which turns the globe to it, and it
+  can be turned by hand. Then what was missed, the newest first, and every event
+  by the time of year it is held.
+- **`/event/[slug]/[edition]`** (`EditionPage`) answers in this order: what
+  happened, what was announced, who everybody looked up, who would win between
+  them, the trailers, how big it was and where, and the other years.
+- **`/event/[slug]`** (`SeriesPage`) is when the next one is, and every year.
+
+Rules that are easy to break:
+
+- **What people read is never said to be because of the event.** "That week",
+  "during", never "thanks to" (`src/lib/events/words.ts`).
+- **The things announced are not in order of how many clips there were**
+  (`leading` in `src/lib/events/leads.ts`). Ten clips of a film nobody in the
+  catalogue is in came before the Doomsday one. Characters we have, somebody who
+  moved, and an actual trailer come first.
+- **Only those whose painting is whole at the back are stood up in the light**
+  (`stood` in `Lit.tsx`). With nobody, the light has the logo in it, and the year.
+- **A clip can be taken down after we have it.** YouTube answers with a small grey
+  picture rather than an error, which is how `useClipsGone` knows; there is then
+  no play button.
+
 ### Dates: detected, and where we know them, published
 
 The detector can only ever be approximately right about DATES, in a way no
@@ -218,17 +247,23 @@ threshold fixes:
   window was Aug 23-24 — press days and pre-show coverage — for a show that ran
   Aug 26-30.
 
-Two changes, and neither of them is a new threshold:
+Three changes, and none of them is a new threshold:
 
 1. `src/lib/events/schedule.ts` holds **published windows** for the handful of
    events where someone has read the organiser's own dates, keyed by slug and
-   edition. It is not a calendar and nothing in it is inferred — an event with no
-   entry behaves exactly as before. `statedWindow()` resolves published-else-
+   edition, and since 26 December 2026 what is **coming** as well, each with its
+   place, which is what the globe on `/event` turns to (`comingUp`). Nothing in it
+   is inferred: an event nobody has given dates for is not in it, and has to be
+   added by hand when they do. `statedWindow()` resolves published-else-
    detected, and is what every piece of COPY uses: the Pulse card's status word
    and day counter, the masthead window on `/event/[slug]/[edition]`, the hub
    rows, the index. `EventCurve` keeps shading the **detected** window, because
    it is a figure about detection.
-2. Where the window is only inferred, the day counter **says nothing** rather
+2. Where the window is only inferred, the web pages give the **month** and no days
+   (`whenItWas`). Reading starts before an event and goes on after it, and the
+   inferred window had San Diego Comic-Con down for thirteen days in 2018. The
+   chart says that its lit part is "roughly" when it was on.
+3. Where the window is only inferred, the day counter **says nothing** rather
    than guessing (`eventDayLabel`). D23 2026 ran Aug 14-16 with an inferred
    window of Aug 11-13: "DAY 5" and "FINAL DAY" were both false and there is no
    third number that isn't. `eventPhase` gains `upcoming`, so a published event
@@ -281,9 +316,7 @@ Two readers exist for the durable side — `get_event_hub(slug)` and
 `get_event_edition(slug, edition)` (`20260815180000_…`). The edition reader takes
 perishable things from the frozen snapshot and **recomputes everything durable
 from the frozen window**, so an edition page keeps improving as enrichment fills
-in rather than being permanently as bad as the catalogue was on the day. The
-routes that consume them are not built yet — see the note at the end of this
-section.
+in rather than being permanently as bad as the catalogue was on the day.
 
 ### Editions: why `/event/d23` is not "D23 2026"
 
@@ -314,9 +347,10 @@ Celebration changes country by design, and PAX is several shows under one name
 **NULL is a real answer, not missing data.** A Nintendo Direct and DC FanDome are
 broadcasts, and gamescom 2020/21 ran with no show floor — a pin on Cologne would
 say a crowd was there. 15 of 132 rows are deliberately NULL and the page renders
-no map for them. `VenueMap` draws ~40 hand-authored coastline rings in
-equirectangular projection: no tiles, because tiles need the network, would not
-survive the crawler surface's CSP, and arrive in somebody else's palette.
+no map for them. The web page draws a globe from hand-authored coastlines
+(`Where`, over `src/lib/events/globe.ts`), and the phone app its own
+(`VenueGlobe`): no tiles, because tiles need the network, would not survive the
+crawler surface's CSP, and arrive in somebody else's palette.
 
 Two rules that are load-bearing:
 
@@ -361,7 +395,8 @@ exists and is refrozen every 30 minutes while the show runs), listed the live
 edition in an archive underneath its own content, and changed what the URL meant
 without the URL changing. The tap is paid for on the stage instead: while an
 event is live the hub opens on a filled, accent-coloured route straight into the
-running edition, and that edition is marked "Happening now" in the timeline. The
+running edition, and that edition is marked in the timeline ("On now" on the web,
+"Happening now" in the phone app). The
 crawler surface already assumed this shape — `buildEventHubBotPage` has always
 described `/event/[slug]` as the series, so the app was the half that disagreed.
 
@@ -370,14 +405,11 @@ caller. Kept deliberately: an edition page reads the frozen snapshot, so while a
 event runs it can be up to 30 minutes stale, and the live reader is what a
 "refresh the running edition from `watched_events`" path would use.
 
-Worth knowing before building it: **`/event` has no inbound links anywhere.**
-Nothing in `app/` or `src/` routes to it, so the index is reachable only by
-typing the URL, and `scripts/generate-sitemap.mjs` has no events entry — core,
-categories, universes, houses, heroes, titles, teams, and no `/event`. Events
-also get a **share-meta** rewrite in `vercel.json` but no **bot-page** one, so
-crawlers receive the SPA shell. The archive is the precondition for that SEO work
-paying off, because a URL whose content silently becomes next year's event cannot
-hold a ranking for this year's.
+`/event` is linked from the Explore feed on both platforms and from the moments on
+a character's page, has its own sitemap (`scripts/generate-sitemap.mjs`), and has
+a page for crawlers and one for link previews (`vercel.json`). Hardly anybody has
+found it all the same: eight views of one event page in the 30 days to
+25 December 2026.
 
 **Three functions read `approval` and must move together** — `get_live_events`
 (the rail), `get_event_dossier` (`/event/[slug]`) and `get_event_index`
