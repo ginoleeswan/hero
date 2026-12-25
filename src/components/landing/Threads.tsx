@@ -7,13 +7,13 @@ import { Image } from 'expo-image';
 import { COLORS } from '../../constants/colors';
 import { flameWidth } from '../../lib/game/fit';
 import type { Box } from '../../lib/game/packetLayout';
-import type { StoryLayout } from '../../lib/landing/story';
+import { PART, type StoryLayout } from '../../lib/landing/story';
 import type { Knot, Thread } from '../../lib/landing/thread';
 import { Text } from '../ui/Text';
 import { runOut } from './Bust';
 import { cutout, sized } from './cutout';
 import { bloom, ink } from './light';
-import { Draw, Move } from './Scrub';
+import { Draw, Move, While } from './Scrub';
 
 /** A thread is a bright thing in the middle of a glow. How wide each part is, and how strong. */
 export const STRANDS = [
@@ -35,8 +35,11 @@ export function Web({
   const { web, lead } = at;
   const { heart, box } = web;
   return (
-    <Move
-      keys={web.going}
+    // All of it goes at once.
+    <While
+      part={PART.ties}
+      from={{}}
+      to={{}}
       pointerEvents={over ? 'box-none' : 'none'}
       style={StyleSheet.absoluteFill}
     >
@@ -107,7 +110,7 @@ export function Web({
           )}
         </View>
       </Move>
-    </Move>
+    </While>
   );
 }
 

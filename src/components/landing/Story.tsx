@@ -10,7 +10,7 @@ import { EMBER, lightOf, type Light } from '../../lib/debate/light';
 import type { BackAgain } from '../../hooks/useBackAgain';
 import type { Key } from '../../lib/landing/scroll';
 import type { Lead, Somebody } from '../../lib/landing/leads';
-import { SCREENS, STOPS, storyLayout, WHEN } from '../../lib/landing/story';
+import { SCREENS, STARTS, STOPS, storyLayout, WHEN } from '../../lib/landing/story';
 import { Crowd, CrowdWaiting } from './Crowd';
 import { Everyone } from './Everyone';
 import { GRAIN, lamp } from './light';
@@ -74,7 +74,14 @@ export function Story({
   const meet = (id: string) => onOpen(`/character/${id}`);
   const reach = Math.max(width * 0.8, face.size * 4.2);
   return (
-    <Pinned screens={SCREENS} height={height} stops={STOPS} still={still} style={styles.stage}>
+    <Pinned
+      screens={SCREENS}
+      height={height}
+      stops={STOPS}
+      starts={STARTS}
+      still={still}
+      style={styles.stage}
+    >
       {(held) => (
         <>
           <Layer z={0}>

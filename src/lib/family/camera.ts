@@ -27,8 +27,9 @@ export interface Shots {
 
 /** Any further off than this and nobody knows who they are looking at. */
 const FURTHEST = 0.42;
-/** How far down the screen they are when it starts, by the clock. */
-const FACE = 0.7;
+/** How far down the screen they are when it starts, by the clock: as soon as they can be seen,
+ *  or whoever stops there has a page with what it is called and one head on it. */
+const FACE = 0.92;
 /** As near as this to the size of the page is the size of the page. */
 const NEAR = 0.84;
 
@@ -93,7 +94,7 @@ export function shotsOf(
       [settles[1], { s: 1, x: 0, y: 0 }],
     ],
     far: Math.round(screen * (whole ? 1 : 1.5)),
-    cue: { long: whole ? 2100 : 3000, at: n(Math.max(0.05, FACE - middle / screen)) },
+    cue: { long: whole ? 1700 : 2300, at: n(Math.max(0.05, FACE - middle / screen)) },
     grows,
     arrives: (s) => {
       const way = s.y < me.y ? me.y + INTO : height - me.y;

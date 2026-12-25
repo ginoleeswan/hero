@@ -6,16 +6,16 @@ import { Image } from 'expo-image';
 import { COLORS, INK_TEXT } from '../../constants/colors';
 import { TESTS } from '../../lib/clash/clash';
 import { flameWidth } from '../../lib/game/fit';
-import { passing, type Key } from '../../lib/landing/scroll';
+import type { Key } from '../../lib/landing/scroll';
 import type { Poster } from '../../lib/landing/leads';
-import { orbit, SAYS, WHEN, type Kin, type StoryLayout } from '../../lib/landing/story';
+import { orbit, PART, SAYS, WHEN, type Kin, type StoryLayout } from '../../lib/landing/story';
 import { boxStyle } from '../game/packet/GuessField';
 import { TEST_ART, testIcon } from '../clash/clashArt';
 import { Text } from '../ui/Text';
 import { runOut } from './Bust';
 import { CallButton } from './CallButton';
 import { cutout, sized } from './cutout';
-import { Move } from './Scrub';
+import { Move, While } from './Scrub';
 
 /** What this part of it is, over him, and where it goes, under him. */
 export function Words({
@@ -28,12 +28,12 @@ export function Words({
   onGo: () => void;
 }) {
   const { head, go, wide, lead } = at;
-  const [from, to] = WHEN[part];
   const { title, line, go: label } = SAYS[part];
+  const on = { part: PART[part], until: part === 'file' ? PART.known : PART[part] };
   return (
     <>
       <View pointerEvents="none" style={[styles.words, boxStyle(head)]}>
-        <Move keys={passing(from, to - 0.02, { by: 30, out: 0.14 })}>
+        <While {...on}>
           <Text
             role="heading"
             aria-level={2}
@@ -45,21 +45,18 @@ export function Words({
           >
             {title}
           </Text>
-        </Move>
-        <Move keys={passing(from + 0.05, to - 0.04, { by: 30, out: 0.14 })}>
+        </While>
+        <While {...on} after={60}>
           <Text style={[styles.line, wide && styles.lineWide]}>{line}</Text>
-        </Move>
+        </While>
       </View>
-      <Move
-        keys={passing(from + 0.12, to - 0.04, { by: 20, out: 0.12 })}
-        style={[styles.go, boxStyle(go)]}
-      >
+      <While {...on} after={120} style={[styles.go, boxStyle(go)]}>
         <CallButton
           label={typeof label === 'string' ? label : label(lead.name)}
           quiet
           onPress={onGo}
         />
-      </Move>
+      </While>
     </>
   );
 }
@@ -70,7 +67,9 @@ export function Named({ at }: { at: StoryLayout }) {
   const { size, y } = named;
   const gap = size * 0.9;
   const [first, second] = lead.names.map((name) => flameWidth(name) * size * 1.03);
-  const [from, to] = WHEN.file;
+  const from = WHEN.file[0];
+  // Out of the way before anybody else comes.
+  const to = WHEN.ties[0] - 0.02;
   const enter = wide ? width * 0.86 : width * 0.9;
   const keys: Key[] = [
     [from - 0.14, { x: enter, o: 0 }, 'linear'],
@@ -92,23 +91,26 @@ export function Named({ at }: { at: StoryLayout }) {
 /** What is known about him: three facts and six numbers. */
 export function File({ at }: { at: StoryLayout }) {
   const { facts, wide, width, lead } = at;
-  const [from, to] = WHEN.file;
-  const each = (i: number, by = 24) => passing(from + 0.2 + i * 0.04, to - 0.04, { by, out: 0.14 });
   return (
     <>
       <View style={[styles.facts, wide && styles.factsWide, boxStyle(facts.left)]}>
         {lead.facts.map(([what, is], i) => (
-          <Move key={what} keys={each(i)}>
+          <While key={what} part={PART.known} after={i * 50}>
             <Text style={[styles.what, wide && styles.whatWide]}>{what}</Text>
             <Text style={[styles.is, wide && styles.isWide, width < 360 && styles.isTight]}>
               {is}
             </Text>
-          </Move>
+          </While>
         ))}
       </View>
       <View style={[styles.stats, wide && styles.statsWide, boxStyle(facts.right)]}>
         {TESTS.map((test, i) => (
-          <Move key={test} keys={each(i * 0.7 + 1.4)} style={wide ? styles.statWide : styles.stat}>
+          <While
+            key={test}
+            part={PART.known}
+            after={90 + i * 40}
+            style={wide ? styles.statWide : styles.stat}
+          >
             <Image
               source={{ uri: testIcon(test, wide ? 52 : 40) }}
               style={wide ? styles.iconWide : styles.icon}
@@ -119,7 +121,7 @@ export function File({ at }: { at: StoryLayout }) {
               {wide ? <Text style={styles.whatWide}>{TEST_ART[test].label}</Text> : null}
               <Text style={[styles.number, wide && styles.isWide]}>{lead.stats[i]}</Text>
             </View>
-          </Move>
+          </While>
         ))}
       </View>
     </>
@@ -137,16 +139,13 @@ export function Films({
   onOpen: (path: string) => void;
 }) {
   const { ring, lead } = at;
-  const [from, to] = WHEN.films;
-  return lead.films.map((film, i) => {
+  const posters = lead.films.map((film, i) => {
     const way = orbit(i, lead.films.length, ring);
     const keys = way.map((k): Key => {
-      const come = Math.min(1, Math.max(0, (k.at - from - 0.02) / 0.14));
-      const go = Math.min(1, Math.max(0, (to - 0.02 - k.at) / 0.12));
       const here = k.front === front ? 1 : 0;
       return [
         k.at,
-        { x: k.x, y: k.y, s: k.s, r: (k.x / ring.reach) * 7, o: here * come * go * (front ? 1 : 0.5) }, // prettier-ignore
+        { x: k.x, y: k.y, s: k.s, r: (k.x / ring.reach) * 7, o: here * (front ? 1 : 0.5) }, // prettier-ignore
         'linear',
       ];
     });
@@ -164,6 +163,18 @@ export function Films({
       </Move>
     );
   });
+  // Round him by the scroll, but there and gone by the clock, and never over his family.
+  return (
+    <While
+      part={PART.films}
+      from={{ s: 0.8 }}
+      to={{ s: 0.94 }}
+      pointerEvents={front ? 'box-none' : 'none'}
+      style={StyleSheet.absoluteFill}
+    >
+      {posters}
+    </While>
+  );
 }
 
 function PosterCard({
@@ -198,36 +209,30 @@ function PosterCard({
 
 /** Everybody at home, as they would be on a poster. */
 export function Family({ at }: { at: StoryLayout }) {
-  const [from, to] = WHEN.family;
-  return at.kin.map((kin, i) => (
-    <Relative key={kin.id} at={at} kin={kin} i={i} span={[from, to]} />
-  ));
+  return at.kin.map((kin, i) => <Relative key={kin.id} at={at} kin={kin} i={i} />);
 }
 
 function Relative({
   at,
   kin: { id, name, word, spot, tag, z, way, gone },
   i,
-  span: [from, to],
 }: {
   at: StoryLayout;
   kin: Kin;
   i: number;
-  span: readonly [number, number];
 }) {
   const { width, wide } = at;
-  const begin = from + 0.04 + i * 0.06;
-  const leave = to - 0.22;
+  const out = Math.min(width * 0.3, 260);
   return (
     <>
-      <Move
+      <While
+        drawn
+        part={PART.family}
         pointerEvents="none"
-        keys={[
-          [begin, { x: way * width * 0.4, y: way === 0 ? 160 : 70, s: 1.12, o: 0 }],
-          [begin + 0.34, { x: 0, y: 0, s: 1, o: 1 }, 'linear'],
-          [leave, { x: way * -3, y: -6 }],
-          [to, { x: way * width * 0.5, y: way === 0 ? 220 : 60, s: 1.2, o: 0 }],
-        ]}
+        from={{ x: way * out, y: way === 0 ? 90 : 40, s: 1.08 }}
+        to={{ x: way * out, y: way === 0 ? 110 : 30, s: 1.1 }}
+        after={i * 70}
+        over={640}
         style={[styles.at, boxStyle(spot), { zIndex: 30 + z }]}
       >
         <View style={[StyleSheet.absoluteFill, styles.shaded]}>
@@ -244,10 +249,12 @@ function Relative({
             accessible={false}
           />
         </View>
-      </Move>
-      <Move
+      </While>
+      <While
+        part={PART.family}
         pointerEvents="none"
-        keys={passing(begin + 0.24, leave + 0.1, { by: 16, out: 0.1 })}
+        from={{ y: 14 }}
+        after={220 + i * 70}
         style={[styles.tag, { left: tag.x - tag.w / 2, top: tag.y, width: tag.w }]}
       >
         <Text
@@ -256,7 +263,7 @@ function Relative({
           {name}
         </Text>
         <Text style={[styles.word, wide && styles.wordWide, styles.kinWord]}>{word}</Text>
-      </Move>
+      </While>
     </>
   );
 }

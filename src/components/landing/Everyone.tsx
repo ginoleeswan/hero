@@ -1,15 +1,15 @@
 // The end of the story: his painting is all there is, and then it pulls back, and he is one of
 // everybody. Then one universe after another lights up, and then how many there are. They are
 // all on one sheet (scripts/landing/build-everyone.mjs), so it is one picture to download.
-import { Fragment } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { COLORS, INK_TEXT } from '../../constants/colors';
 import { fitLine } from '../../lib/game/fit';
-import { passing, type Key } from '../../lib/landing/scroll';
+import { type Key } from '../../lib/landing/scroll';
 import { CHARACTERS } from '../../lib/landing/show';
 import {
   ARRIVED,
   EVERYONE,
+  PART,
   PLACES,
   pullBack,
   SHEET,
@@ -22,9 +22,11 @@ import { Text } from '../ui/Text';
 import { CallButton } from './CallButton';
 import { Framed } from './Framed';
 import { INK, ink } from './light';
-import { Move } from './Scrub';
+import { Move, While } from './Scrub';
 
 const DIM = 0.2;
+/** While he is all there is. */
+const ONE = 'And that’s just one of them.';
 const SHEET_URL = '/landing/everyone.avif';
 
 export function Everyone({
@@ -43,9 +45,8 @@ export function Everyone({
   const about = { transformOrigin: `${origin.x}px ${origin.y}px` } as object;
   const panel = wide ? Math.min(420, height * 0.46) : height * 0.44;
   const big = Math.floor(fitLine(`${CHARACTERS}+`, width - 40, wide ? 132 : 84));
+  const one = Math.floor(fitLine(ONE, width - 40, wide ? 64 : 34));
   const word = Math.floor(fitLine('Star Wars', width - 40, wide ? 124 : 76));
-  const [a, b] = WHEN.places;
-  const each = (b - a) / PLACES.length;
   const shut: Key[] = [
     [start - 0.001, { o: 0 }],
     [start, { o: 1 }],
@@ -123,12 +124,11 @@ export function Everyone({
         </Move>
       </Move>
 
-      <Move
+      <While
+        part={PART.one}
+        until={PART.all}
+        from={{}}
         pointerEvents="none"
-        keys={[
-          [end - 0.24, { o: 0 }],
-          [end, { o: 1 }],
-        ]}
         style={[
           styles.at,
           styles.panel,
@@ -147,26 +147,15 @@ export function Everyone({
           { bottom: undefined, top: go.y - (wide ? 210 : 172), height: wide ? 190 : 156 },
         ]}
       >
+        <While part={PART.one} style={styles.word}>
+          <Text style={[styles.big, { fontSize: one, lineHeight: one * 1.22 }]}>{ONE}</Text>
+        </While>
         {PLACES.map((place, g) => (
-          <Fragment key={place}>
-            <Move
-              keys={passing(a + each * (g + 0.12), a + each * (g + 1), {
-                by: 26,
-                over: each * 0.3,
-              })}
-              style={styles.word}
-            >
-              <Text style={[styles.big, { fontSize: word, lineHeight: word * 1.22 }]}>{place}</Text>
-            </Move>
-          </Fragment>
+          <While key={place} part={PART.places + g} over={320} style={styles.word}>
+            <Text style={[styles.big, { fontSize: word, lineHeight: word * 1.22 }]}>{place}</Text>
+          </While>
         ))}
-        <Move
-          keys={[
-            [WHEN.all, { y: 34, o: 0 }],
-            [WHEN.all + 0.2, { y: 0, o: 1 }],
-          ]}
-          style={styles.word}
-        >
+        <While part={PART.all} style={styles.word}>
           <Text
             role="heading"
             aria-level={2}
@@ -178,17 +167,11 @@ export function Everyone({
           <Text style={[styles.of, wide && styles.ofWide, width < 360 && styles.ofTight]}>
             characters, from more than 250 universes
           </Text>
-        </Move>
+        </While>
       </View>
-      <Move
-        keys={[
-          [WHEN.all + 0.06, { y: 20, o: 0 }],
-          [WHEN.all + 0.22, { y: 0, o: 1 }],
-        ]}
-        style={[styles.at, styles.go, boxStyle(go)]}
-      >
+      <While part={PART.all} after={90} style={[styles.at, styles.go, boxStyle(go)]}>
         <CallButton label="Find yours" role="button" onPress={onFind} />
-      </Move>
+      </While>
     </>
   );
 }

@@ -43,10 +43,11 @@ const ROUND = { side: 1.02, up: 1.2, down: 1.08 };
 /** In screens: from one of them to the next, and how much of that is on the way. */
 export const LINK = 0.38;
 const GOING = 0.25;
-export const LEAD = 0.12;
+export const LEAD = 0.04;
 const PULL = 0.3;
-/** What is not being talked about. */
+/** What is not being talked about, and whoever is about to be. */
 const DIM = 0.16;
+const NEXT = 0.34;
 
 export interface Knot {
   id: string;
@@ -77,8 +78,6 @@ export interface Web {
   /** One head of his. */
   unit: number;
   his: { hue: string; spot: Standing; keys: Key[] };
-  /** All of it goes at once, and before what is next has come. */
-  going: Key[];
   knots: Knot[];
   threads: Thread[];
   /** The part of it that has threads on it. */
@@ -193,7 +192,8 @@ export function webOf({
   const far = begin(chain.length);
   const leave = to - 0.2;
   const track: [at: number, shot: Shot, ease?: 'linear'][] = [
-    [from - 0.04, shotOf(before)],
+    // Already on its way to the first of them when it starts, or he is there on his own.
+    [from - 0.16, shotOf(before)],
     ...shots.flatMap((shot, i): [number, Shot, 'linear'?][] => [
       [begin(i) + GOING, shot, 'linear'],
       [begin(i + 1), nearer(shot, 1.03)],
@@ -227,13 +227,19 @@ export function webOf({
     // With room for them at the side of it, whoever is next along is there already, in the dark.
     const seen = wide && i < 0 ? begin(x < 0 ? 1 : 2) + 0.06 : null;
     const keys: Key[] = [
-      ...(seen === null
-        ? ([[lit, { o: 0, s: 0.9 }]] as Key[])
-        : ([
-            [seen, { o: 0, s: 0.96 }],
-            [seen + 0.18, { o: DIM }],
-            [lit, { o: DIM, s: 1 }],
-          ] as Key[])),
+      ...(i === 0
+        ? // Whoever is first is there before the light is, or he would be on his own.
+          ([
+            [lit - 0.12, { o: NEXT, s: 0.96 }],
+            [lit, { o: NEXT }],
+          ] as Key[])
+        : seen === null
+          ? ([[lit, { o: 0, s: 0.9 }]] as Key[])
+          : ([
+              [seen, { o: 0, s: 0.96 }],
+              [seen + 0.18, { o: DIM }],
+              [lit, { o: DIM, s: 1 }],
+            ] as Key[])),
       [lit + 0.13, { o: 1, s: 1 }],
       // Theirs, and the one after, where they are who it is about. Then it is about somebody else.
       ...(i < 0 || i === 2
@@ -274,12 +280,6 @@ export function webOf({
         [begin(3) + GOING, { o: 1 }],
       ],
     },
-    going: [
-      [from - 0.02, { o: 0 }],
-      [from + 0.1, { o: 1 }],
-      [leave + 0.02, { o: 1 }],
-      [leave + 0.2, { o: 0 }],
-    ],
     knots,
     threads,
     box: { x: x0, y: y0, w: Math.max(0, ...xs) + edge - x0, h: Math.max(0, ...ys) + edge - y0 },
@@ -289,7 +289,8 @@ export function webOf({
       name,
       did,
       from: begin(i) + GOING - 0.09,
-      to: begin(i + 1) + 0.05,
+      // Until there is somebody else to say something about.
+      to: begin(i + 1) + (i < chain.length - 1 ? GOING - 0.07 : 0.05),
     })),
     named: [
       [far + PULL - 0.12, { o: 0 }],

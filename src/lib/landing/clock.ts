@@ -20,6 +20,15 @@ export const isUpTo = (at: number, { top }: { top: number }, screen: number): bo
 /** Gone this far past the top of the screen, they are not here for the show, and it hurries. */
 const PAST = -0.15;
 const HURRY = 3.5;
+/** Once the top of it has come this much further up, in screens, this much of it should have
+ *  happened. If it has not, they are going fast, and it is not going to be what they wait for. */
+const FURTHER = 0.3;
+const BY_THEN = 0.3;
+const FAST = 3;
+/** Got there in less than this, in milliseconds, it was a flick. Nobody saw the start of it, so
+ *  it is this far on, and there is something there when they stop. */
+const FLICK = 220;
+const SKIP = 0.5;
 
 export interface Player {
   add: (one: Animation) => () => void;
@@ -46,9 +55,22 @@ export function playerOf(subject: Element, { long, at, back }: Cue): Player {
     all.forEach((one) => (one.currentTime = long));
   };
   const hurry = (past: boolean) => {
+    if (!past && pace !== HURRY) return;
     pace = past ? HURRY : 1;
     if (way === 1)
       all.forEach((one) => one.playState === 'running' && one.updatePlaybackRate(pace));
+  };
+  /** Only ever quicker, until it is done: changing back would be seen. */
+  const keepUp = (up: boolean) => {
+    if (!up || way !== 1 || pace !== 1) return;
+    const [one] = all;
+    const gone = Number(one?.currentTime ?? long);
+    if (gone >= long * BY_THEN) return;
+    pace = FAST;
+    all.forEach((a) => {
+      if (gone < FLICK) a.currentTime = long * SKIP;
+      if (a.playState === 'running') a.updatePlaybackRate(pace);
+    });
   };
   const watch = (line: number, then: (up: boolean, rect: DOMRectReadOnly) => void) => {
     if (typeof IntersectionObserver === 'undefined') return null;
@@ -68,6 +90,7 @@ export function playerOf(subject: Element, { long, at, back }: Cue): Player {
       if (up) (rect.bottom <= 0 ? over : () => wind(1))();
     }),
     back === undefined ? null : watch(back, (up) => up || wind(-1)),
+    watch(at - FURTHER, keepUp),
     watch(PAST, hurry),
   ];
   if (!eyes[0]) over();

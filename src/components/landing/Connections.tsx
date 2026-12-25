@@ -334,6 +334,7 @@ function Web({
           <Around
             key={`${who.id} ${seat.tie.who.id}`}
             seat={seat}
+            edge={Math.min(seat.x, width - seat.x)}
             head={head}
             up={rises && seat.row === 0}
             wide={wide}
@@ -444,6 +445,7 @@ function Thread({
 
 function Around({
   seat,
+  edge,
   head,
   up,
   wide,
@@ -452,6 +454,8 @@ function Around({
   onStep,
 }: {
   seat: Seat;
+  /** From the middle of them to the side of the window. */
+  edge: number;
   head: number;
   up: boolean;
   wide: boolean;
@@ -466,6 +470,12 @@ function Around({
   const room = Math.round(head * (wide ? 2.5 : 2.1));
   const tall = head * (OVER + UNDER);
   const biggest = wide ? 18 : 15;
+  // "Destroyed her world" is longer than there is room for at the side of a phone: a little
+  // smaller, and then a little nearer the middle, and never cut off.
+  const most = wide ? 13 : 12;
+  const long = (word?.length ?? 0) * 0.55;
+  const small = Math.max(11, Math.min(most, (edge * 2 - 10) / long));
+  const inward = Math.max(0, long * small - edge * 2 + 10) / 2;
   return (
     <Animated.View
       style={[
@@ -517,10 +527,19 @@ function Around({
             </Text>
             {word ? (
               // It can go a little further than the name does, on both sides alike.
-              <View style={styles.wordRoom}>
+              <View
+                style={[
+                  styles.wordRoom,
+                  { transform: [{ translateX: looks === 'right' ? inward : -inward }] },
+                ]}
+              >
                 <Text
                   numberOfLines={1}
-                  style={[styles.word, wide && styles.wordWide, { color: HUE[side] }]}
+                  style={[
+                    styles.word,
+                    wide && styles.wordWide,
+                    { color: HUE[side], fontSize: small },
+                  ]}
                 >
                   {word}
                 </Text>

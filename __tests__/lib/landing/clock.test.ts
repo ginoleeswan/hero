@@ -72,6 +72,32 @@ describe('a scene that plays by the clock', () => {
     expect(a.playbackRate).toBe(1);
   });
 
+  it('keeps up with whoever is going fast, and lets everybody else watch it', () => {
+    const player = playerOf(on, cue);
+    const a = made();
+    player.add(a);
+    at(190);
+    a.currentTime = 400;
+    at(-110);
+    expect([a.currentTime, a.playbackRate]).toEqual([400, 3]);
+
+    eyes = [];
+    const flicked = made();
+    playerOf(on, cue).add(flicked);
+    at(190);
+    flicked.currentTime = 60;
+    at(-110);
+    expect([flicked.currentTime, flicked.playbackRate]).toEqual([1000, 3]);
+
+    eyes = [];
+    const slow = made();
+    playerOf(on, cue).add(slow);
+    at(190);
+    slow.currentTime = 900;
+    at(-110);
+    expect(slow.playbackRate).toBe(1);
+  });
+
   it('winds back when they leave the way they came, if it is meant to', () => {
     const player = playerOf(on, cue);
     const a = made();

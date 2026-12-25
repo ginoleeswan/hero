@@ -1,11 +1,12 @@
 // Two teams of five running at each other, from as far apart as the screen is wide until they
 // are nose to nose. Whoever is nearest you comes the furthest. On a phone there is not the room
 // for ten in a row, so one team is over the other.
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useReducedMotion } from 'react-native-reanimated';
 import { COLORS, INK_TEXT } from '../../constants/colors';
+import { useInViewOnce } from '../../hooks/useInViewOnce';
 import { groupShot } from '../../lib/clash/clashLayout';
 import { lightOf } from '../../lib/debate/light';
 import { fitLine, FLAME_LINE } from '../../lib/game/fit';
@@ -13,6 +14,7 @@ import { TEAMS } from '../../lib/landing/show';
 import { Text } from '../ui/Text';
 import { CallButton } from './CallButton';
 import { cutout, sized } from './cutout';
+import { AHEAD } from './LandingFight';
 import { lamp } from './light';
 import { Move, Passing } from './Scrub';
 
@@ -22,6 +24,8 @@ const BLUE = lightOf('#1d6f9e');
 
 export function Rally({ width, onGo }: { width: number; onGo: (path: string) => void }) {
   const still = useReducedMotion();
+  const field = useRef<View>(null);
+  const soon = useInViewOnce(field, AHEAD);
   const wide = width >= 768;
   const across = Math.min(width, 1500);
   const tall = wide ? Math.min(430, across * 0.31) : Math.min(210, width * 0.5);
@@ -79,6 +83,7 @@ export function Rally({ width, onGo }: { width: number; onGo: (path: string) => 
         role="link"
         accessibilityLabel={`${a.name} against ${b.name}`}
         onPress={() => onGo(`/versus/team/${a.id}-vs-${b.id}`)}
+        ref={field}
         style={[styles.field, { height }]}
       >
         {sides.map(({ squad, who, right, shot, at }) => {
@@ -107,6 +112,8 @@ export function Rally({ width, onGo }: { width: number; onGo: (path: string) => 
                         style={[StyleSheet.absoluteFill, styles.figure, right && styles.turned]}
                         contentFit="contain"
                         accessible={false}
+                        // Before they are on the screen, or half of them come late.
+                        loading={soon ? 'eager' : 'lazy'}
                       />
                     </View>
                   </Move>
