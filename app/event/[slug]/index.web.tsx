@@ -1,108 +1,55 @@
-// app/event/[slug]/index.web.tsx
-// The series hub on web — /event/d23. Same hook and body as the native route;
-// the difference is the scroll container, because web screens must scroll the
-// DOCUMENT rather than a vertical RN ScrollView.
-//
-// ONE URL, ONE MEANING. This route used to be two pages: the live dossier while
-// the detector called the event on, and the hub once it was over. That put the
-// current edition's content at two addresses at the same time — here and at
-// /event/d23/2026, which exists and is refrozen every 30 minutes while the show
-// runs — and then silently changed what the URL meant when the event ended.
-// A reader landing here mid-event was reading 2026 with a link to 2026 in the
-// archive below it, and a search engine was ranking a page whose subject
-// changed without the URL doing so.
-//
-// The hub is now permanent: what this event is, and every edition of it. The
-// live one is the first entry and says so, and the stage carries a route
-// straight into it.
-import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import { Text } from '../../../src/components/ui/Text';
+// An event, and every year of it: /event/d23. It is always this, whether or not it is on: the
+// year that is on has an address of its own, and this has a way to it. What is on it is
+// src/components/web/event/SeriesPage.
+import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { COLORS, INK_TEXT } from '../../../src/constants/colors';
-import { EventHub } from '../../../src/components/event/EventHub';
-import { useEventHub } from '../../../src/hooks/useEventEditions';
-import { EventHubSkeleton } from '../../../src/components/skeletons/EventSkeleton';
-import { PageEndCap } from '../../../src/components/web/PageEndCap';
+import { SURFACE } from '../../../src/constants/colors';
+import { SeriesPage } from '../../../src/components/web/event/SeriesPage';
+import { Nothing, Waiting } from '../../../src/components/web/event/Shell';
 import { SeoHead } from '../../../src/components/web/SeoHead';
+import { useEventHub } from '../../../src/hooks/useEventEditions';
+import { useScreenChrome } from '../../../src/hooks/useScreenChrome';
+import { useStageArea } from '../../../src/hooks/useStageArea';
+import { dayHere } from '../../../src/lib/events/schedule';
 
 export default function EventPageWeb() {
+  useScreenChrome({ top: SURFACE.ink, canvas: SURFACE.ink });
   const router = useRouter();
-  const { width, height } = useWindowDimensions();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { hub, loading, notFound, failed, retry } = useEventHub(slug);
-  const wide = width >= 900;
-
-  const goEdition = (edition: string) =>
-    router.push(`/event/${encodeURIComponent(slug)}/${encodeURIComponent(edition)}`);
-
+  const { hub, notFound, failed, retry } = useEventHub(slug);
+  const area = useStageArea();
+  const [today] = useState(() => dayHere(new Date()));
   return (
-    <View style={s.screen as object}>
+    <>
       <SeoHead
-        title={`${hub?.headline ?? 'Event'} | Mythique`}
+        title={`${hub ? `${hub.headline}: when it’s on, and every year of it` : 'Event'} | Mythique`}
         description={
           hub
-            ? `Every year of ${hub.headline}, and what was announced there.`
+            ? `When ${hub.headline} is on next, and what was announced there, year by year.`
             : 'Events on Mythique.'
         }
         path={`/event/${slug}`}
       />
-
-      <View style={s.column as object}>
-        {loading && !hub && <EventHubSkeleton />}
-        {notFound && <Text style={s.muted as object}>No page for this event yet.</Text>}
-        {/* A failed fetch is not a dead link — the native twin offers a retry,
-            so this does too rather than leaving an empty column. */}
-        {failed && !hub && (
-          <View style={s.failed as object}>
-            <Text style={s.muted as object}>Couldn’t load this event.</Text>
-            <Pressable onPress={retry} accessibilityRole="button" style={s.retry as object}>
-              <Text style={s.retryText as object}>Try again</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {hub && (
-          <EventHub
-            hub={hub}
-            wide={wide}
-            contentWidth={width}
-            maxContentWidth={1180}
-            topPad={14}
-            viewportHeight={height}
-            onEditionPress={goEdition}
-            onIndexPress={() => router.push('/event')}
-          />
-        )}
-      </View>
-      {/* Closes the beige sheet onto the app's ink floor. Without it the page
-          ended on raw beige, which in an iOS Safari tab puts a hard beige→navy
-          cut right under the toolbar — the exact case PageEndCap documents. */}
-      {!!hub && <PageEndCap />}
-    </View>
+      {hub ? (
+        <SeriesPage key={slug} hub={hub} today={today} area={area} />
+      ) : notFound ? (
+        <Nothing
+          title="Not an event we follow"
+          said="There are plenty that we do."
+          label="See every event"
+          onPress={() => router.push('/event')}
+        />
+      ) : failed ? (
+        <Nothing
+          title="That didn’t load"
+          said="It is still there. It is probably the connection."
+          label="Try again"
+          role="button"
+          onPress={retry}
+        />
+      ) : (
+        <Waiting height={area.height} />
+      )}
+    </>
   );
 }
-
-const s = StyleSheet.create({
-  screen: { backgroundColor: COLORS.deepNavy, minHeight: '100%' } as object,
-  // Exactly the fixed masthead's height (TOPBAR_HEIGHT). The stage supplies the
-  // breathing gap via `topPad`; 84 here plus the stage's own 28-44 left ~120pt
-  // of dead ink above every event page's first word.
-  column: { width: '100%', alignSelf: 'center', paddingTop: 64 } as object,
-  failed: { alignItems: 'flex-start' },
-  retry: {
-    marginLeft: 32,
-    marginBottom: 32,
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 999,
-    backgroundColor: COLORS.orange,
-    cursor: 'pointer',
-  } as object,
-  retryText: { fontFamily: 'Nunito_700Bold', fontSize: 13, color: '#fff' },
-  muted: {
-    fontFamily: 'FlameSans-Regular',
-    fontSize: 15,
-    color: INK_TEXT.faint,
-    padding: 32,
-  } as object,
-});

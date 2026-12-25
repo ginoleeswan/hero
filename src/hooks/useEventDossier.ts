@@ -34,7 +34,30 @@ export function formatWindow(from: string | null, to: string | null): string | n
   if (bMonth === month && b.getUTCFullYear() === year) {
     return `${a.getUTCDate()}–${b.getUTCDate()} ${month} ${year}`;
   }
-  return `${a.getUTCDate()} ${month} – ${b.getUTCDate()} ${bMonth} ${year}`;
+  // Over New Year it is two years, as every winter Comiket is.
+  const [starts, ends] =
+    b.getUTCFullYear() === year ? ['', year] : [` ${year}`, b.getUTCFullYear()];
+  return `${a.getUTCDate()} ${month}${starts} – ${b.getUTCDate()} ${bMonth} ${ends}`;
+}
+
+/**
+ * When one of them was, as far as anybody knows. Where the organiser has not said, all there is
+ * to go on is when it was read about, and that starts before it does and goes on after: it had
+ * San Diego Comic-Con down for thirteen days in 2018. The month is the most that is true.
+ */
+export function whenItWas({
+  statedFrom,
+  statedTo,
+  statedPublished,
+}: {
+  statedFrom: string | null;
+  statedTo: string | null;
+  statedPublished: boolean;
+}): string | null {
+  if (statedPublished || !statedFrom) return formatWindow(statedFrom, statedTo);
+  const [a, b] = [statedFrom, statedTo ?? statedFrom].map((d) => Date.parse(`${d}T00:00:00Z`));
+  if (Number.isNaN(a) || Number.isNaN(b)) return null;
+  return new Date((a + b) / 2).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }); // prettier-ignore
 }
 
 export interface UseEventDossier {
