@@ -20,6 +20,8 @@ export interface Sitter {
 export interface Sat extends Placed {
   /** The picture of only their head, for whoever there is no more of. */
   head: string | null;
+  /** Where their head is, for pressing: the picture of them goes on a good way past it. */
+  hit: { x: number; y: number; w: number; h: number };
 }
 
 /** Down to the shoulders, and all of the top of them. */
@@ -53,7 +55,10 @@ const put = (
   at: { x: number; y: number; size: number; looks: 'left' | 'right' },
 ): Sat | null => {
   const spot = full(id) ? stand(id, at) : headAt(id, at);
-  return spot ? { id, spot, eyes: at.y, head: full(id) ? null : headOf(id) } : null;
+  const { x, y, size, looks } = at;
+  const up = Math.min(crownOver(id), 1.5) * size;
+  const hit = { x: looks === 'right' ? x - size * 1.85 : x, y: y - up, w: size * 1.85, h: up + size * 1.05 }; // prettier-ignore
+  return spot ? { id, spot, eyes: at.y, head: full(id) ? null : headOf(id), hit } : null;
 };
 
 /** How far over their eyes the top of them is, in heads. */

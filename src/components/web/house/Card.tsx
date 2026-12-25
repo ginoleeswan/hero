@@ -192,10 +192,16 @@ export function Card({
           <CallButton tight label={`Meet ${first}`} onPress={onMeet} />
         </View>
         <View style={!wide && styles.half}>
-          <CallButton tight quiet role="button" label="Their tree" onPress={onInside} />
+          <CallButton
+            tight
+            quiet
+            role="button"
+            label={`${who.gender === 'm' ? 'His' : who.gender === 'f' ? 'Her' : 'Their'} own tree`}
+            onPress={onInside}
+          />
         </View>
         <View style={!wide && styles.half}>
-          <CallButton tight quiet role="button" label="Related to?" onPress={onAsk} />
+          <CallButton tight quiet role="button" label="Related to…" onPress={onAsk} />
         </View>
       </View>
     </Foot>
@@ -214,7 +220,8 @@ const styles = StyleSheet.create({
     gap: 14,
     borderRadius: 24,
     backgroundColor: SURFACE.ink,
-    boxShadow: '0 18px 50px rgba(11,24,30,0.4)',
+    // With an edge to it, for when what is behind it is as dark as it is.
+    boxShadow: '0 0 0 1px rgba(245,235,220,0.14), 0 18px 50px rgba(11,24,30,0.4)',
     pointerEvents: 'auto',
   } as object,
   cardWide: { maxWidth: 520, padding: 20 },
@@ -239,5 +246,5 @@ const styles = StyleSheet.create({
   },
   go: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   whole: { width: '100%' },
-  half: { flex: 1 },
+  half: { flexGrow: 1 },
 });

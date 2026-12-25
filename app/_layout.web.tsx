@@ -37,6 +37,7 @@ import { postAuthTarget } from '../src/lib/loginRedirect';
 import AnalyticsProvider from '../src/components/Analytics';
 import { recordClientError, installGlobalErrorCapture } from '../src/lib/db/clientErrors';
 import { installLinkKeys } from '../src/lib/linkKeys';
+import { installBackListener } from '../src/lib/overPage';
 import { initSentry } from '../src/lib/sentry';
 import {
   canReloadForRelease,
@@ -272,6 +273,7 @@ export default function WebRootLayout() {
     // ErrorBoundary, into the self-hosted error feed.
     const removeErrorCapture = installGlobalErrorCapture();
     const removeLinkKeys = installLinkKeys();
+    installBackListener();
 
     return () => {
       noZoomStyle.remove();

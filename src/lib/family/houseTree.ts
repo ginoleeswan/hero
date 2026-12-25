@@ -30,6 +30,8 @@ export interface HouseStrand {
   path: Point[];
   /** Whoever it is between: one or both of their parents and them, or a couple. */
   of: string[];
+  /** Whoever it comes down to, where it is one of them and not the other. */
+  to?: string;
 }
 export interface HouseTree {
   height: number;
@@ -40,6 +42,8 @@ export interface HouseTree {
 }
 
 const CHOSEN = /adopt|foster|step|guardian|\bward\b|raised/i;
+/** A brother who does not have to have the same mother and father. */
+const HALF = /half|in.law|honou?rary|clone/i;
 const add = <K, V>(to: Map<K, V[]>, key: K, value: V) => {
   const all = to.get(key);
   if (!all) to.set(key, [value]);
@@ -55,8 +59,10 @@ export interface Ties {
   /** Whose husband or wife somebody is said to be, and not only who they had children with. */
   wed: Map<string, string[]>;
   siblings: Map<string, string[]>;
-  /** Taken in, and not born to them: "child|parent". */
+  /** Taken in, and not born to them: "child|parent", and "one|other" of a brother or a sister. */
   chosen: Set<string>;
+  /** Whose parents are only known from who their brother or their sister is. */
+  shared: Set<string>;
   /** For whole branches that nobody says how they are joined on: who to, and what they are. */
   loose: Map<string, { to: string; role: string; up: number }>;
 }
@@ -68,6 +74,8 @@ export function tiesOf(ids: string[], links: HouseLink[]): Ties {
   const known = new Set(ids);
   const [parents, children, partners, siblings, wed] = [1, 2, 3, 4, 5].map(() => new Map<string, string[]>()); // prettier-ignore
   const chosen = new Set<string>();
+  /** Brothers and sisters who have the same mother and father. */
+  const full = new Map<string, string[]>();
   /** "Father" or "mother", for whichever of them it says so about. */
   const said = new Map<string, string>();
   const real = links.filter((l) => l.hero_id !== l.related_hero_id && known.has(l.hero_id) && known.has(l.related_hero_id)); // prettier-ignore
@@ -96,9 +104,26 @@ export function tiesOf(ids: string[], links: HouseLink[]): Ties {
     } else if (l.relation === 'sibling') {
       add(siblings, a, b);
       add(siblings, b, a);
+      const how = `${l.role ?? ''} ${(l.modifiers ?? []).join(' ')}`;
+      if (CHOSEN.test(how)) for (const k of [`${a}|${b}`, `${b}|${a}`]) chosen.add(k);
+      else if (!HALF.test(how)) for (const [x, y] of [[a, b], [b, a]]) add(full, x, y); // prettier-ignore
     }
   }
   const realOf = (id: string) => (parents.get(id) ?? []).filter((p) => !chosen.has(`${id}|${p}`));
+  // Somebody's brother is born to whoever they were, if it is not written down who that is and
+  // nobody says otherwise. Without it he is drawn beside them, as if the two had married.
+  const shared = new Set<string>();
+  for (const id of ids) {
+    if (parents.has(id)) continue;
+    const all = (full.get(id) ?? []).filter((s) => !shared.has(s)).map(realOf).filter((p) => p.length > 0); // prettier-ignore
+    const [first, ...rest] = all.map((p) => [...p].sort().join('|'));
+    if (!first || rest.some((p) => p !== first) || all[0].includes(id)) continue;
+    for (const p of all[0]) {
+      add(parents, id, p);
+      add(children, p, id);
+    }
+    shared.add(id);
+  }
   // "His father's father", where there is only the one of them it can be. Where it could be
   // either, the two of them are put together over both.
   const either = new Map<string, string[]>();
@@ -120,7 +145,7 @@ export function tiesOf(ids: string[], links: HouseLink[]): Ties {
   // Whoever that leaves on their own, or with others who are on their own with them, is joined
   // on by whatever else there is: he is somebody's uncle, and nobody says by which of them.
   const loose: Ties['loose'] = new Map();
-  const ties = { parents, children, partners, wed, siblings, chosen, loose };
+  const ties = { parents, children, partners, wed, siblings, chosen, shared, loose };
   const rank = (l: HouseLink) => SAYS.indexOf(l.relation) + (CHOSEN.test(`${l.role ?? ''} ${(l.modifiers ?? []).join(' ')}`) ? 20 : 0); // prettier-ignore
   const rest = real
     .filter((l) => SAYS.includes(l.relation))
@@ -413,13 +438,16 @@ export function houseTreeOf(ids: string[], ties: Ties, sizes: HouseSizes): House
     key: string;
     kind: HouseStrand['kind'];
     of: string[];
-    from: Point | null;
-    root: { row: number; x: number; ids: string[] };
+    /** Whoever it comes down from, if that is anybody: brothers can be all that there is. */
+    root: { x: number; ids: string[] };
+    /** What it goes along with, in whichever space it is in. */
+    whose: string;
     to: string;
     legs: { space: number; x: number; lane: number }[];
   }
   const runs: Run[] = [];
-  const spaces: { from: number; to: number; whose: string }[][] = rows.map(() => []);
+  /** Under each of the rows, after the one that is over the first of them. */
+  const spaces: { from: number; to: number; whose: string }[][] = [[], ...rows.map(() => [])];
   const taken: number[][] = rows.map(() => []);
   const free = (x: number, r: number) =>
     x > 2 && x < width - 2 && rows[r].every((u) => u.who.every((id) => Math.abs(xOf(id) - x) >= cell / 2 - 3)); // prettier-ignore
@@ -442,7 +470,7 @@ export function houseTreeOf(ids: string[], ties: Ties, sizes: HouseSizes): House
       families.set(key, f);
     }
   const along = (space: number, whose: string, from: number, to: number) => {
-    spaces[space].push({ whose, from: Math.min(from, to), to: Math.max(from, to) });
+    spaces[space + 1].push({ whose, from: Math.min(from, to), to: Math.max(from, to) });
     return { space, x: to, lane: 0 };
   };
   for (const [key, f] of families) {
@@ -459,10 +487,43 @@ export function houseTreeOf(ids: string[], ties: Ties, sizes: HouseSizes): House
           key: `b:${kid}:${key}`,
           kind: f.ids.every((p) => ties.chosen.has(`${kid}|${p}`)) ? 'chosen' : 'born',
           of: [...f.ids, kid],
-          from: null,
-          root: { row: f.row, x: f.x, ids: f.ids },
+          root: { x: f.x, ids: f.ids },
+          whose: key,
           to: kid,
           legs,
+        });
+      }
+    }
+  }
+  // Brothers and sisters of whom nobody knows the parents are all on the one bough, over them.
+  const boughs = new Set<string>();
+  for (const id of ids) {
+    if (boughs.has(id) || of(ties.parents, id).length > 0) continue;
+    const all = [id];
+    for (const a of all)
+      for (const b of of(ties.siblings, a))
+        if (!all.includes(b) && of(ties.parents, b).length === 0 && level.get(b) === level.get(id)) all.push(b); // prettier-ignore
+    if (all.length < 2) continue;
+    const key = `s:${[...all].sort().join('+')}`;
+    const byRow = new Map<number, string[]>();
+    for (const a of all) {
+      boughs.add(a);
+      add(byRow, unitOf.get(a)!.row, a);
+    }
+    const first = Math.min(...byRow.keys());
+    const x = mean(byRow.get(first)!.map(xOf));
+    for (const [row, some] of byRow) {
+      const way = row > first ? passage(first, row, x, mean(some.map(xOf))) : null;
+      for (const to of some) {
+        const own = of(ties.siblings, to).filter((s) => all.includes(s));
+        runs.push({
+          key: `s:${to}`,
+          kind: own.every((s) => ties.chosen.has(`${to}|${s}`)) ? 'chosen' : 'born',
+          of: [to, ...all.filter((a) => a !== to)],
+          root: { x, ids: [] },
+          whose: key,
+          to,
+          legs: way === null ? [along(first - 1, key, x, xOf(to))] : [along(first - 1, key, x, way), along(row - 1, key, way, xOf(to))], // prettier-ignore
         });
       }
     }
@@ -483,7 +544,8 @@ export function houseTreeOf(ids: string[], ties: Ties, sizes: HouseSizes): House
     }
     return { at, n: ends.length };
   });
-  for (const run of runs) for (const leg of run.legs) leg.lane = lanes[leg.space].at.get([...run.root.ids].sort().join('+')) ?? 0; // prettier-ignore
+  for (const run of runs)
+    for (const leg of run.legs) leg.lane = lanes[leg.space + 1].at.get(run.whose) ?? 0;
 
   // How far down it all is.
   const seats: HouseSeat[] = [];
@@ -491,7 +553,7 @@ export function houseTreeOf(ids: string[], ties: Ties, sizes: HouseSizes): House
   const feet: number[] = [];
   const heads: number[] = [];
   const out: HouseTree['rows'] = [];
-  let y = 0;
+  let y = lanes[0].n > 0 ? 4 + lane * (lanes[0].n + 1) : 0;
   rows.forEach((row, r) => {
     const who = row.flatMap((u) => u.who);
     const l = firstOf.indexOf(r);
@@ -509,11 +571,11 @@ export function houseTreeOf(ids: string[], ties: Ties, sizes: HouseSizes): House
     }
     y += Math.max(...who.map((id) => sizeOf(id) / 2 + 8 + under(id, room)));
     feet[r] = y;
-    y += r === rows.length - 1 ? 0 : 12 + lane * (lanes[r].n + 1);
+    y += r === rows.length - 1 ? 0 : 12 + lane * (lanes[r + 1].n + 1);
   });
 
   const strands: HouseStrand[] = [];
-  const railOf = (space: number, k: number) => feet[space] + 10 + lane * (lanes[space].n - k - 0.5); // prettier-ignore
+  const railOf = (space: number, k: number) => (space < 0 ? 0 : feet[space] + 10) + lane * (lanes[space + 1].n - k - 0.5); // prettier-ignore
   const wed = new Set<string>();
   for (const id of ids)
     for (const to of of(ties.partners, id)) {
@@ -524,21 +586,22 @@ export function houseTreeOf(ids: string[], ties: Ties, sizes: HouseSizes): House
       for (const by of [-2.5, 2.5]) strands.push({ key: `w:${key}:${by}`, kind: 'wed', of: [id, to], path: [[a.x, a.y + by], [b.x, b.y + by]] }); // prettier-ignore
     }
   for (const { key, kind, root, to, legs, of: whose } of runs) {
-    const [from, end] = [seatOf.get(root.ids[0])!, seatOf.get(to)!];
-    const path: Point[] = [[root.x, from.y]];
+    const end = seatOf.get(to)!;
+    const path: Point[] = root.ids.length > 0 ? [[root.x, seatOf.get(root.ids[0])!.y]] : [];
     let x = root.x;
     for (const leg of legs) {
       const rail = railOf(leg.space, leg.lane);
       path.push([x, rail], [leg.x, rail]);
       x = leg.x;
     }
-    strands.push({ key, kind, of: whose, path: [...path, [end.x, end.y]] });
+    strands.push({ key, kind, of: whose, to, path: [...path, [end.x, end.y]] });
   }
-  // Brothers and sisters of whom nobody knows the parents are on a bough of their own.
+  // Somebody's half-brother, where it is only the parents of the one of them that are known.
   const said = new Set<string>();
   for (const id of ids) {
     if (of(ties.parents, id).length > 0) continue;
     for (const s of of(ties.siblings, id)) {
+      if (boughs.has(id) && boughs.has(s)) continue;
       const key = [id, s].sort().join('+');
       if (said.has(key)) continue;
       said.add(key);
@@ -546,7 +609,7 @@ export function houseTreeOf(ids: string[], ties: Ties, sizes: HouseSizes): House
       const near = seats.some((o) => o.y === a.y && o !== a && o !== b && (o.x - a.x) * (o.x - b.x) < 0); // prettier-ignore
       if (a.y !== b.y) continue;
       const top = Math.min(a.y - a.w * 0.62, b.y - b.w * 0.62) - 10;
-      strands.push({ key: `s:${key}`, kind: 'born', of: [id, s], path: near ? [[a.x, a.y], [a.x, top], [b.x, top], [b.x, b.y]] : [[a.x, a.y], [b.x, b.y]] }); // prettier-ignore
+      strands.push({ key: `h:${key}`, kind: ties.chosen.has(`${id}|${s}`) ? 'chosen' : 'born', of: [id, s], path: near ? [[a.x, a.y], [a.x, top], [b.x, top], [b.x, b.y]] : [[a.x, a.y], [b.x, b.y]] }); // prettier-ignore
     }
   }
   for (const [id, { to, up }] of ties.loose) {

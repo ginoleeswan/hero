@@ -107,6 +107,30 @@ describe('where they all go', () => {
     expect(to('jor').map((s) => s.kind)).toContain('born');
   });
 
+  it('has one branch over brothers and sisters whose parents nobody has said', () => {
+    const boys = ['balon', 'aeron', 'euron', 'victarion'];
+    const all = boys.flatMap((a) => boys.filter((b) => b !== a).map((b) => link(a, b, 'sibling', 'Brother'))); // prettier-ignore
+    const row = houseTreeOf(boys, tiesOf(boys, all), sizes);
+    expect(new Set(row.seats.map((s) => s.y)).size).toBe(1);
+    expect(row.strands).toHaveLength(4);
+    expect(new Set(row.strands.map((s) => s.to))).toEqual(new Set(boys));
+    // From over all of them.
+    for (const s of row.seats) expect(s.y).toBeGreaterThan(0);
+  });
+
+  it('puts somebody under the parents of their full brother, and says that they are a brother', () => {
+    const ids = ['terry', 'matt', 'mary', 'warren'];
+    const half = (role: string) => tiesOf(ids, [
+      link('terry', 'mary', 'parent', 'Mother'),
+      link('terry', 'warren', 'parent', 'Father'),
+      link('terry', 'matt', 'sibling', role),
+    ]); // prettier-ignore
+    const full = half('Brother');
+    expect(full.parents.get('matt')?.slice().sort()).toEqual(['mary', 'warren']);
+    expect(placeOf({ id: 'matt', gender: 'm' } as never, full, (id) => id)).toBe('terry’s brother');
+    expect(half('Half-brother').parents.has('matt')).toBe(false);
+  });
+
   it('is the same whichever way round they are given', () => {
     const again = houseTreeOf(EL, tiesOf(EL, LINKS), sizes);
     expect(again).toEqual(tree);

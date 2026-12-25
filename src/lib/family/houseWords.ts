@@ -31,7 +31,8 @@ export function placeOf(
 ): string {
   const near = (m: Map<string, string[]>) => (m.get(id) ?? []).find((to) => nameOf(to));
   const parent = (ties.parents.get(id) ?? []).find((p) => nameOf(p) && !ties.chosen.has(`${id}|${p}`)) ?? near(ties.parents); // prettier-ignore
-  if (parent) {
+  // Whoever's brother they are is what is written down, and not who that makes their mother.
+  if (parent && !ties.shared.has(id)) {
     const other = both && (ties.parents.get(id) ?? []).find((p) => p !== parent && nameOf(p) && ties.chosen.has(`${id}|${p}`) === ties.chosen.has(`${id}|${parent}`)); // prettier-ignore
     const taken = ties.chosen.has(`${id}|${parent}`) ? 'adopted ' : '';
     const from = other ? `${nameOf(parent)} and ${nameOf(other)}` : nameOf(parent)!;

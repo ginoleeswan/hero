@@ -83,24 +83,43 @@ somebody was born to and parents who took them in are two couples, never four in
 a row. A grandparent is put over whichever parent the record says; where it does
 not say which, two of them go over both, and no guess is drawn.
 
+**Brothers and sisters are on one branch.** Where nobody has said who their
+parents were, it is over all of their heads. A full brother of somebody whose
+parents are known goes under the same two (`ties.shared`), and is still described
+as their brother, because that is the part that is written down. Half-brothers,
+in-laws and clones are only joined to each other.
+
+**What is under a name is never cut short.** It ends in the word that says what
+they are ("Batman Beyond's mother"), so it has up to four lines and the rows are
+spaced for that (`linesOf` in `Tree`).
+
 **"Married to" is only said when it is recorded** (`ties.wed`). `ties.partners`
 is wider: it has whoever somebody had a child with, for where they stand.
 
 **Pressing somebody** lights their parents, partners and children, and says who
 they are in a card at the foot of the screen. The page moves only if the card
-would be over them. Escape, the cross or anywhere empty lets go of them.
+would be over them. Escape, the cross or anywhere empty lets go of them. The faces
+at the top can be pressed as well, and go to that person on the tree. On a tree
+of more than a couple of screens "Find a name" stays at the foot of the screen.
 
-**Asking on the tree.** "Related to?" on the card leaves half of a question open,
+**Asking on the tree.** "Related to…" on the card leaves half of a question open,
 and whoever is pressed next is the other half: the way between the two is lit,
 with the answer in the card. From then on anybody pressed is asked about against
 the first of them, until everybody is shown again. The tree only moves when the
 way would not be on the screen, and never away from whoever was just pressed.
 
-**From where somebody stands.** "Their tree" and "Walk through it" open
-`FamilyWalk`, the same one as on a character page: full screen, near or far off,
+**From where somebody stands.** "His own tree" on the card and "Batman's own tree"
+over the tree open `FamilyWalk`, the same one as on a character page: full screen, near or far off,
 taken hold of, and from one person to the next with the way back. It has everybody
 in their family and not only who is of the house. Closed, the page goes to
 whoever it had got to.
+
+**Back is one step out of it.** The browser's Back goes to the person before, then
+closes it, and only then leaves the page (`src/hooks/useBackSteps.ts`, here and on
+a character page). The router hears the same event and would start the page again,
+so `src/lib/overPage.ts` has to be listening before the router is:
+`app/_layout.web.tsx` installs it, and it keeps the event to itself while something
+is open. Use the hook for anything else that covers the screen.
 
 **Faces, everywhere small:** the front-on icon, then the head cut out of their
 painting, then a plain head. The tree, the card, the finder and the people in
@@ -108,8 +127,9 @@ between all use `Face` for that. On ink they are in `Lit`, because a black mask
 on ink is only a pair of eyes. Paintings are for the big windows.
 
 **Links.** `?focus=<id>` is whoever was pressed, and `?with=<id>` whoever they
-were asked about. The address is kept with `replaceState`, so the page never
-starts again. `HouseLinks` on a character page uses `?focus=`, and the top of the
+were asked about. The address is changed with `router.setParams`: with
+`history.replaceState` the router does not know it, and coming back to the page
+from somebody's own page started it again from the top. `HouseLinks` on a character page uses `?focus=`, and the top of the
 page then has a button that goes to them. A link about two of them has the
 answer there, and its button lights the way between them on the tree.
 

@@ -27,6 +27,8 @@ export function Opening({
   asked = null,
   told,
   onFind,
+  nameOf,
+  onPick,
 }: {
   house: Omit<House, 'slug' | 'universe'>;
   /** The best known first. */
@@ -41,6 +43,9 @@ export function Opening({
   /** How two of them are related, where the link was about the two. */
   told?: string;
   onFind?: () => void;
+  nameOf?: (id: string) => string;
+  /** Not until there is a tree to find them on. */
+  onPick?: (id: string) => void;
 }) {
   const { wide } = c;
   const across = Math.min(MOST, width);
@@ -89,7 +94,33 @@ export function Opening({
         />
         <View style={styles.grain} />
         <View style={[styles.them, { width: room, left: (width - room) / 2 }]}>
-          <Portrait who={placed} floor={tall} eager />
+          <style>{SITTERS}</style>
+          <Portrait
+            who={placed}
+            floor={tall}
+            eager
+            wrap={(i, face) => {
+              const { id, hit } = placed[i];
+              const name = nameOf?.(id);
+              return (
+                <div key={id} className="sitter" style={{ display: 'contents' }}>
+                  {onPick && name ? (
+                    <button
+                      type="button"
+                      aria-label={`${name}. Find them on the tree`}
+                      onClick={() => onPick(id)}
+                      style={{ left: hit.x, top: hit.y, width: hit.w, height: hit.h }}
+                    >
+                      <span aria-hidden>
+                        <Text style={styles.sitter}>{name}</Text>
+                      </span>
+                    </button>
+                  ) : null}
+                  {face}
+                </div>
+              );
+            }}
+          />
         </View>
         <View style={styles.melt} />
       </View>
@@ -137,7 +168,18 @@ export function Opening({
   );
 }
 
+/** Over all of the pictures, and in the same order: whoever is in front is who is pressed. */
+const SITTERS =
+  '.sitter>button{position:absolute;z-index:2;padding:0;border:0;background:none;border-radius:24px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+  '.sitter>button:focus-visible{outline:2px solid #f5ebdc;outline-offset:2px}' +
+  '.sitter>button>span{position:absolute;left:50%;bottom:0;padding:5px 12px;border-radius:999px;background:rgba(11,24,30,.86);white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,6px);transition:opacity 160ms ease,transform 200ms ease}' +
+  '.sitter>button:focus-visible>span{opacity:1;transform:translate(-50%,0)}' +
+  '@media (hover:hover){.sitter>button:hover{z-index:3}.sitter>button:hover>span{opacity:1;transform:translate(-50%,0)}}' +
+  '@media (prefers-reduced-motion:no-preference){.sitter>button+*{transition:transform 320ms cubic-bezier(.2,.8,.2,1)}' +
+  '.sitter>button:active+*{transform:scale(.985)}@media (hover:hover){.sitter>button:hover+*{transform:translateY(-6px)}}}';
+
 const styles = StyleSheet.create({
+  sitter: { fontFamily: 'Nunito_700Bold', fontSize: 13.5, lineHeight: 18, color: COLORS.beige },
   stage: { backgroundColor: INK },
   grain: {
     ...StyleSheet.absoluteFill,

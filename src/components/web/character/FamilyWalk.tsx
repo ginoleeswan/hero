@@ -8,6 +8,7 @@ import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-n
 import { Ionicons } from '@expo/vector-icons';
 import { useReducedMotion } from 'react-native-reanimated';
 import { COLORS, PAPER_TEXT, SURFACE } from '../../../constants/colors';
+import { useBackSteps } from '../../../hooks/useBackSteps';
 import { useFamilyWalk, type Walker } from '../../../hooks/useFamilyWalk';
 import { treeOf, type Seat } from '../../../lib/family/tree';
 import type { FamilyMember } from '../../../lib/family/types';
@@ -59,6 +60,17 @@ export function FamilyWalk({
   const { width, height } = useWindowDimensions();
   const wide = width >= 900;
   const { who, members, trail, back, coming, near, walk } = useFamilyWalk(start, family);
+  /** Everybody there has been, for going back to them, and on again. */
+  const been = useRef<Walker[]>([]);
+  useEffect(() => {
+    been.current[trail.length] = who;
+  }, [who, trail.length]);
+  const leave = useBackSteps(
+    trail.length + 1,
+    (to) => been.current[to - 1] && walk(been.current[to - 1]),
+    () => onClose(who),
+  );
+  const meet = useCallback((to: Walker) => leave(() => onMeet(to)), [leave, onMeet]);
   const column = Math.min(width - (wide ? 64 : 24), 1240);
   const tree = useMemo(() => treeOf(members, { width: column, wide }), [members, column, wide]);
   const { height: tall, seats, rows, listed } = tree;
@@ -231,7 +243,7 @@ export function FamilyWalk({
   const [pressed, setPressed] = useState<string | null>(null);
   const press = useCallback(
     (to: Walker) => {
-      if (to.id === who.id) return onMeet(who);
+      if (to.id === who.id) return meet(who);
       setPressed(to.id);
       near(to.id);
       clearTimeout(timer.current);
@@ -243,7 +255,7 @@ export function FamilyWalk({
         still ? 0 : PRESSED,
       );
     },
-    [who, onMeet, near, walk, still],
+    [who, meet, near, walk, still],
   );
   // It has to be seen whose it was, or going to them is not going anywhere.
   const opened = useRef(false);
@@ -278,7 +290,7 @@ export function FamilyWalk({
           .map((tool) => <Button key={tool.icon} tool={tool} onUse={act} />)
       : null;
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => onClose(who)}>
+    <Modal visible transparent animationType="fade" onRequestClose={() => leave()}>
       <View style={styles.paper} aria-label={title}>
         <style>{MOVES}</style>
         <div
@@ -378,7 +390,7 @@ export function FamilyWalk({
           <Pressable
             role="button"
             accessibilityLabel="Close the family tree"
-            onPress={() => onClose(who)}
+            onPress={() => leave()}
             style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.tool, hovered && styles.over]} // prettier-ignore
           >
             <Ionicons name="close" size={22} color={COLORS.deepNavy} />
@@ -408,7 +420,7 @@ export function FamilyWalk({
 
         <View pointerEvents="box-none" style={[styles.foot, { minHeight: foot }]}>
           {who.id !== start.id ? (
-            <CallButton label={`Meet ${who.name}`} onPress={() => onMeet(who)} />
+            <CallButton label={`Meet ${who.name}`} onPress={() => meet(who)} />
           ) : null}
           {coming?.lost || seats.length === 0 || trail.length === 0 ? (
             <Text style={styles.hint} aria-live="polite">

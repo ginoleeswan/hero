@@ -79,10 +79,13 @@ export function HousePage({
     null,
   );
   const [near, setNear] = useState(false);
+  /** Down past what is over the tree, where there is still a good deal of it to go. */
+  const [deep, setDeep] = useState(false);
   /** Whoever was pressed last, to go back to. */
   const last = useRef<string | null>(asked);
   const tree = useRef<HTMLDivElement>(null);
   const related = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLDivElement>(null);
 
   const kin = useMemo(() => kinIn(family.people, links, family.ties.chosen), [family, links]);
   const drawn = useMemo(() => {
@@ -110,7 +113,12 @@ export function HousePage({
     if (!el) return;
     const seen = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: '-40% 0px -25% 0px' }); // prettier-ignore
     seen.observe(el);
-    return () => seen.disconnect();
+    const over = new IntersectionObserver(([e]) => setDeep(!e.isIntersecting && e.boundingClientRect.top < 0)); // prettier-ignore
+    if (tools.current) over.observe(tools.current);
+    return () => {
+      seen.disconnect();
+      over.disconnect();
+    };
   }, []);
 
   /** Clear of the card, which is at the foot of the screen. */
@@ -193,6 +201,7 @@ export function HousePage({
   const others = useMemo(() => familiesNear(house, houses, pictured).slice(0, wide ? 4 : 8), [house, houses, wide]); // prettier-ignore
   const cardW = wide ? (c.column - 3 * 28) / 4 : 168;
   const open = (slug: string) => router.push(`/house/${slug}`);
+  const many = members.length > MANY;
   const card = picked && near && !way && !asking ? picked : null;
   const own = inside ? (kinOf.family ?? (kinOf.lost ? data.relativesFrom(inside) : null)) : null;
   const walker = (id: string): Walker => {
@@ -212,10 +221,15 @@ export function HousePage({
         asked={asked && ids.has(asked) ? family.people.get(asked)!.name : null}
         told={told?.said}
         onFind={() => (told ? show(told) : asked && find(asked))}
+        nameOf={(id) => family.people.get(id)?.name ?? ''}
+        onPick={find}
       />
       <PaperSheet foot style={[styles.sheet, wide && styles.sheetWide]}>
         <Section title="The family tree" c={c} first>
-          <View style={[styles.lead, wide && styles.leadWide, { paddingHorizontal: c.edge }]}>
+          <View
+            ref={tools as never}
+            style={[styles.lead, wide && styles.leadWide, { paddingHorizontal: c.edge }]}
+          >
             <Text style={styles.say}>
               {way
                 ? 'Everybody from the one to the other.'
@@ -225,11 +239,11 @@ export function HousePage({
               <More role="button" label="Show all of them" onPress={() => setWay(null)} />
             ) : (
               <View style={styles.tools}>
-                {members.length > MANY ? (
+                {many ? (
                   <CallButton quiet paper tight role="button" icon="search" label="Find a name" onPress={() => setFinding('anybody')} /> /* prettier-ignore */
                 ) : null}
                 {focusId && family.people.has(focusId) ? (
-                  <CallButton quiet paper tight role="button" icon="expand-outline" label={inside && !own ? 'Opening' : 'Walk through it'} onPress={() => setInside(focusId)} /> /* prettier-ignore */
+                  <CallButton quiet paper tight role="button" icon="expand-outline" label={inside === focusId && !own ? 'Opening' : `${family.people.get(focusId)!.name}’s own tree`} onPress={() => setInside(focusId)} /> /* prettier-ignore */
                 ) : null}
               </View>
             )}
@@ -325,6 +339,31 @@ export function HousePage({
           }
         />
       ) : null}
+      {many && near && deep && !card && !asking && !way && !finding && !inside ? (
+        <div
+          className="find-again"
+          style={{
+            position: 'fixed',
+            zIndex: 29,
+            left: 0,
+            right: 0,
+            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)',
+            display: 'flex',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+          }}
+        >
+          <style>{AGAIN}</style>
+          <CallButton
+            solid
+            tight
+            role="button"
+            icon="search"
+            label="Find a name"
+            onPress={() => setFinding('anybody')}
+          />
+        </div>
+      ) : null}
       <HousePicker
         face={(id) => {
           const who = family.people.get(id);
@@ -358,6 +397,12 @@ export function HousePage({
             }}
             onMeet={(who) => {
               setInside(null);
+              // So that coming back from there is to them, on the tree.
+              if (family.people.has(who.id)) {
+                last.current = who.id;
+                setPicked(who.id);
+                onAsk(who.id, null);
+              }
               router.push(`/character/${who.id}`);
             }}
           />
@@ -366,6 +411,11 @@ export function HousePage({
     </View>
   );
 }
+
+const AGAIN =
+  '.find-again>*{pointer-events:auto;box-shadow:0 10px 30px rgba(11,24,30,.28)}' +
+  '@media (prefers-reduced-motion:no-preference){.find-again{animation:find-again 260ms cubic-bezier(.2,.8,.2,1)}}' +
+  '@keyframes find-again{from{transform:translateY(16px);opacity:0}}';
 
 const styles = StyleSheet.create({
   page: { width: '100%', minHeight: '100lvh', backgroundColor: INK, overflowX: 'clip' } as object,

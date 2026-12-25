@@ -23,13 +23,16 @@ import {
 } from '../../../lib/family/tree';
 import type { FamilyMember } from '../../../lib/family/types';
 import { vineOf } from '../../../lib/family/vine';
-import { fitLine } from '../../../lib/game/fit';
+import { cardNameSize, fitLine } from '../../../lib/game/fit';
 import { looksOf } from '../../../lib/debate/stand';
 import { stands } from '../../../lib/debate/stands';
 import { headOf } from '../../../lib/family/heads';
 import { PlaceholderHead } from '../../family/PlaceholderHead';
 import { cutout } from '../../landing/cutout';
 import { Text } from '../../ui/Text';
+
+/** The names are in Nunito, which is this much wider than the Flame they are measured in. */
+const NUNITO = 0.92;
 
 const INKED = COLORS.navy;
 /** The tree is behind them all, and is not to be looked at before they are. */
@@ -222,6 +225,7 @@ export function Person({
   bare = false,
   role = 'button',
   crowned = false,
+  lines = 2,
   onNear,
   onPress,
 }: {
@@ -235,6 +239,8 @@ export function Person({
   role?: 'button' | 'link';
   /** What is under their name is when they were on the throne. */
   crowned?: boolean;
+  /** The most there are of what they are. */
+  lines?: number;
   /** Somebody is about to press them. */
   onNear?: (id: string) => void;
   /** Not there for whoever it is about, on their own page. */
@@ -259,7 +265,11 @@ export function Person({
         <Text
           style={
             member
-              ? [styles.name, !to && styles.quiet]
+              ? [
+                  styles.name,
+                  { fontSize: cardNameSize(name, wide * NUNITO, 13.5) },
+                  !to && styles.quiet,
+                ]
               : [styles.mine, { fontSize: plate, lineHeight: Math.ceil(plate * 1.34) }]
           }
           numberOfLines={member ? 2 : 1}
@@ -268,7 +278,7 @@ export function Person({
           {gone ? '\u00a0†' : ''}
         </Text>
         {said ? (
-          <Text style={styles.relation} numberOfLines={2}>
+          <Text style={styles.relation} numberOfLines={lines}>
             {crowned ? (
               <>
                 <MaterialCommunityIcons name="crown" size={12} color={GILT} />{' '}

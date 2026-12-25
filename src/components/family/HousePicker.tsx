@@ -18,6 +18,8 @@ import type { RosterMember } from './HouseRoster';
 
 export type PickerMode = 'root' | 'with';
 
+const ROW = 51;
+
 export function HousePicker({
   mode,
   members,
@@ -48,6 +50,7 @@ export function HousePicker({
   return (
     <Sheet
       visible={mode !== null}
+      avoidKeyboard
       onClose={onClose}
       footPad={12}
       label={title}
@@ -89,7 +92,12 @@ export function HousePicker({
         ) : null}
       </View>
 
-      <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        // As high as all of them, whoever is left: what is being typed in is not to go down
+        // behind the keyboard because there are fewer of them than there were.
+        style={[styles.list, { flexBasis: members.length * ROW }]}
+        keyboardShouldPersistTaps="handled"
+      >
         {shown.map((m) => {
           const reign = m.reign_start
             ? nodeDates({ reign_start: m.reign_start, reign_end: m.reign_end })

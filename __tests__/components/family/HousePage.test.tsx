@@ -149,6 +149,14 @@ describe('a family’s page', () => {
     expect(screen.getAllByText(/103–129/).length).toBeGreaterThan(0);
   });
 
+  it('finds anybody on the tree by their face at the top', async () => {
+    await page();
+    await act(async () =>
+      fireEvent(screen.getByLabelText('Rhaenyra. Find them on the tree'), 'click'),
+    );
+    expect(onAsk).toHaveBeenLastCalledWith(RHAENYRA, null);
+  });
+
   it('has an answer to how two of them are related before anybody asks', async () => {
     await page();
     expect(answer()).toBeTruthy();
@@ -187,7 +195,7 @@ describe('a family’s page', () => {
 
   it('can be walked through from where one of them stands', async () => {
     await page();
-    await act(async () => fireEvent.press(screen.getByText('Walk through it')));
+    await act(async () => fireEvent.press(screen.getByText('Rhaenyra’s own tree')));
     expect(await screen.findByLabelText('Rhaenyra Targaryen, 2 relatives')).toBeTruthy();
     // Back on this tree at whoever they had got to.
     await act(async () => fireEvent.press(screen.getByText('Close at Aegon')));
@@ -198,7 +206,7 @@ describe('a family’s page', () => {
   it('is walked through all the same when the rest of a family does not come', async () => {
     mockKin.mockReturnValue({ family: null, lost: true });
     await page();
-    await act(async () => fireEvent.press(screen.getByText('Walk through it')));
+    await act(async () => fireEvent.press(screen.getByText('Rhaenyra’s own tree')));
     expect(await screen.findByLabelText('Rhaenyra Targaryen, 3 relatives')).toBeTruthy();
     await act(async () => fireEvent.press(screen.getByText('Meet Aegon')));
     expect(mockPush).toHaveBeenLastCalledWith('/character/aegon2');

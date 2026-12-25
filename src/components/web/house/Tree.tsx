@@ -19,8 +19,20 @@ const NOBODY = {
   shape: 'neutral' as const,
 };
 
-const linesOf = (words: string, letter: number, room: number) =>
-  words ? Math.min(2, Math.ceil((words.length * letter) / room)) : 0;
+/** The most lines there are of what somebody is to somebody. It ends in the word that says. */
+const SAID = 4;
+/** How many lines these words are, at so much a letter, broken only between them. */
+const linesOf = (words: string, letter: number, room: number, most: number) => {
+  if (!words) return 0;
+  const fits = Math.max(1, Math.floor(room / letter));
+  let lines = 1;
+  let on = 0;
+  for (const { length } of words.split(' ')) {
+    if (on && on + 1 + length > fits) [lines, on] = [lines + 1, length];
+    else on += (on ? 1 : 0) + length;
+  }
+  return Math.min(most, lines);
+};
 
 export function Tree({
   family: { people, ties, families, alone, many },
@@ -48,7 +60,7 @@ export function Tree({
     const sizeOf = (id: string) => (people.get(id)!.drawn ? big : small);
     const under = (id: string, room: number) => {
       const { name, role, crowned, status } = brief(people.get(id)!);
-      return linesOf(status ? `${name} †` : name, 7.6, room) * 18 + linesOf(crowned ? `${role}cr` : role, 6.5, room) * 16; // prettier-ignore
+      return linesOf(status ? `${name} †` : name, 7.6, room, 2) * 18 + linesOf(crowned ? `${role}cr` : role, 6.5, room, SAID) * 16; // prettier-ignore
     };
     return families.map((family) => {
       const tree = houseTreeOf(family, ties, { width: column, across, sizeOf, under, lane: wide ? 13 : 9, heading: 0 }); // prettier-ignore
@@ -71,6 +83,7 @@ export function Tree({
       who={NOBODY}
       looks={looks}
       crowned={people.get(s.member!.id)!.crowned}
+      lines={SAID}
       onPress={(to) => onPick(to.id === picked ? null : to.id)}
     />
   );
@@ -81,7 +94,9 @@ export function Tree({
   const strong = new Set(
     joins
       .filter((s) =>
-        lit ? s.of.filter((id) => lit.has(id)).length > 1 : picked && s.of.includes(picked),
+        lit
+          ? s.of.filter((id) => lit.has(id)).length > 1 && (!s.to || lit.has(s.to))
+          : picked && s.of.includes(picked),
       ) // prettier-ignore
       .map((s) => s.key),
   );
