@@ -220,6 +220,11 @@ interface WatchedRow {
   first_detected_at: string | null;
 }
 
+/** Whether a mail could go out: both settings present. The reply carries this, so
+ *  a missing address is visible without anybody printing one. */
+const alertsReady = () =>
+  Boolean(Deno.env.get('BREVO_API_KEY')) && Boolean(Deno.env.get('REPORT_ALERT_TO'));
+
 /**
  * Tell a person when an event starts publishing itself.
  *
@@ -229,14 +234,15 @@ interface WatchedRow {
  * someone who happens to be looking at the admin screen, and D23 went live at
  * 00:07 UTC. This is the channel that reaches someone who is not looking.
  *
- * Fail-soft in every direction. No BREVO_API_KEY (it is set manually and may not
- * be) means the sweep still succeeds; a send failure is swallowed. Detection is
- * the job, and it must never fail because a mail server did.
+ * Fail-soft in every direction. No BREVO_API_KEY or no REPORT_ALERT_TO (both are
+ * set by hand and may not be) means no mail and a sweep that still succeeds; a
+ * send failure is swallowed. Detection is the job, and it must never fail because
+ * a mail server did.
  */
 async function alertNewlyLive(events: { slug: string; spike: number }[]): Promise<void> {
   const apiKey = Deno.env.get('BREVO_API_KEY') ?? '';
-  if (!apiKey) return;
-  const to = Deno.env.get('REPORT_ALERT_TO') ?? 'ginoswanepoel@gmail.com';
+  const to = Deno.env.get('REPORT_ALERT_TO') ?? '';
+  if (!apiKey || !to) return;
   const senderEmail = Deno.env.get('REPORT_ALERT_FROM') ?? 'reports@mythique.app';
   const senderName = Deno.env.get('REPORT_ALERT_FROM_NAME') ?? 'Mythique';
 
@@ -385,6 +391,7 @@ serve(async (req: Request) => {
     processed,
     live,
     editions: freezeErr ? { error: freezeErr.message } : frozen,
+    alerts: alertsReady(),
     triggeredBy,
   });
 });
