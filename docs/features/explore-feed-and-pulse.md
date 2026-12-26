@@ -204,6 +204,10 @@ calls `live` **unless it was explicitly rejected**
 `/event/[slug]/[edition]` (`get_event_edition`), and an index at `/event`
 (`get_event_index`) — all platform-paired.
 
+When an event turns `live` the function emails whoever `REPORT_ALERT_TO` names (a
+function secret, set by hand, as is `BREVO_API_KEY`). With either missing it sends
+nothing and carries on. Its reply says `alerts: true` when both are present.
+
 ### Dates: detected, and where we know them, published
 
 The detector can only ever be approximately right about DATES, in a way no
