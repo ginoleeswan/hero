@@ -211,13 +211,24 @@ still has the older `src/components/event/` screens over the same hooks.
 
 - **`/event`** (`EventsPage`) opens on what is **coming**, on a globe
   (`World`, painted to a canvas by `paintGlobe` from the coastlines in
-  `src/lib/events/land.ts`): a chip for each, which turns the globe to it, and it
-  can be turned by hand. Then what was missed, the newest first, and every event
-  by the time of year it is held.
+  `src/lib/events/land.ts`): a chip for each with its logo on it, which turns the
+  globe to it, and it can be turned by hand. Then what was missed, as posters, the
+  newest first, and a wall of every event's logo in the order of the year.
 - **`/event/[slug]/[edition]`** (`EditionPage`) answers in this order: what
   happened, what was announced, who everybody looked up, who would win between
   them, the trailers, how big it was and where, and the other years.
-- **`/event/[slug]`** (`SeriesPage`) is when the next one is, and every year.
+- **`/event/[slug]`** (`SeriesPage`) is when the next one is, and every year as a
+  poster.
+
+**The event's own logo leads.** It is how anybody recognises Comic-Con or D23, and
+the faces are only whoever was looked up that week, who often have nothing to do
+with it. All of it is made of four pieces: `Hall` (a stage with one light, in the
+event's own colour, and a crowd of our characters in outline, `public/events/crowd.webp`),
+`Sign` (the logo, sized by `evenMark` so that a wide wordmark and a square badge look
+as big as each other), `Poster` (the two of them with whoever was looked up along the
+bottom), and `Opening` (the same, as the top of a page). Pressing a poster carries its
+sign to the top of the page it opens (`turn.ts`, the View Transition API; elsewhere,
+and under Reduce Motion, the page just opens).
 
 Rules that are easy to break:
 
@@ -228,7 +239,11 @@ Rules that are easy to break:
   catalogue is in came before the Doomsday one. Characters we have, somebody who
   moved, and an actual trailer come first.
 - **Only those whose painting is whole at the back are stood up in the light**
-  (`stood` in `Lit.tsx`). With nobody, the light has the logo in it, and the year.
+  (`stood` in `standing.ts`). With nobody, it is the crowd that is there.
+- **A mark's colour, and how solid it is, are in `eventBrands.ts`** (`light`, `even`),
+  because `watched_events.accent` has six colours between twenty events. Five marks
+  (`typeset`) are our own lettering and not the event's logo. MCM and Fan Expo only
+  allow theirs to be used with their approval.
 - **A clip can be taken down after we have it.** YouTube answers with a small grey
   picture rather than an error, which is how `useClipsGone` knows; there is then
   no play button.

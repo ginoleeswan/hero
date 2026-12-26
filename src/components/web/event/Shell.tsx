@@ -6,7 +6,6 @@ import { INK_TEXT, COLORS } from '../../../constants/colors';
 import { CallButton } from '../../landing/CallButton';
 import { INK } from '../../landing/light';
 import { Text } from '../../ui/Text';
-import { PaperSheet } from '../../ui/PaperSheet';
 import { PageEndCap } from '../PageEndCap';
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -14,15 +13,6 @@ export function Shell({ children }: { children: ReactNode }) {
     <View style={styles.page}>
       {children}
       <PageEndCap sheetFoot={false} />
-    </View>
-  );
-}
-
-export function Waiting({ height }: { height: number }) {
-  return (
-    <View style={styles.page} aria-busy>
-      <View style={{ height: Math.max(560, height * 0.8) }} />
-      <PaperSheet style={styles.rest}>{null}</PaperSheet>
     </View>
   );
 }
@@ -55,7 +45,6 @@ export function Nothing({
 
 const styles = StyleSheet.create({
   page: { width: '100%', minHeight: '100lvh', backgroundColor: INK, overflowX: 'clip' } as object,
-  rest: { minHeight: '70lvh' } as object,
   nothing: {
     minHeight: '78vh',
     alignItems: 'center',

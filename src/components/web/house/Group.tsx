@@ -26,6 +26,7 @@ export function Group({
   nameOf,
   onPick,
   pickWords,
+  bare = false,
 }: {
   /** The best known first. */
   ids: readonly string[];
@@ -37,6 +38,8 @@ export function Group({
   onPick?: (id: string) => void;
   /** What pressing one of them does. */
   pickWords?: string;
+  /** On a stage that has a light on it already, and with nothing over their heads. */
+  bare?: boolean;
 }) {
   const across = Math.min(MOST, width);
   const sitters = useMemo(() => ids.filter(sits).map((id) => ({ id, name: '' })), [ids]);
@@ -44,7 +47,7 @@ export function Group({
     if (sitters.length === 0) return [];
     if (wide && sitters.length > 2) {
       const row = sitters.slice(0, Math.min(6, Math.floor(across / 170)));
-      const top = TOPBAR_HEIGHT;
+      const top = bare ? 14 : TOPBAR_HEIGHT;
       return inRow(row, {
         w: across,
         h: tall - top,
@@ -53,24 +56,28 @@ export function Group({
         clear: top + 6,
       }).reverse();
     }
-    return inRows(sitters.slice(0, 5), { w: Math.min(across, 620), h: tall, top: TOPBAR_HEIGHT + 2, most: wide ? 150 : 94 }); // prettier-ignore
-  }, [sitters, wide, across, tall]);
+    return inRows(sitters.slice(0, 5), { w: Math.min(across, 620), h: tall, top: bare ? 6 : TOPBAR_HEIGHT + 2, most: wide ? 150 : 94 }); // prettier-ignore
+  }, [sitters, wide, across, tall, bare]);
   const room = wide && sitters.length > 2 ? across : Math.min(across, 620);
   return (
     <View style={{ height: tall }}>
-      <View
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            backgroundImage: lamp(
-              `50% ${tall * 0.56}px`,
-              `${wide ? Math.min(width * 0.52, 820) : width * 0.95}px ${tall * 0.86}px`,
-              lightOf(tint),
-            ),
-          } as object,
-        ]}
-      />
-      <View style={styles.grain} />
+      {bare ? null : (
+        <>
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                backgroundImage: lamp(
+                  `50% ${tall * 0.56}px`,
+                  `${wide ? Math.min(width * 0.52, 820) : width * 0.95}px ${tall * 0.86}px`,
+                  lightOf(tint),
+                ),
+              } as object,
+            ]}
+          />
+          <View style={styles.grain} />
+        </>
+      )}
       <View style={[styles.them, { width: room, left: (width - room) / 2 }]}>
         <style>{SITTERS}</style>
         <Portrait
@@ -100,7 +107,7 @@ export function Group({
           }}
         />
       </View>
-      <View style={styles.melt} />
+      {bare ? null : <View style={styles.melt} />}
     </View>
   );
 }

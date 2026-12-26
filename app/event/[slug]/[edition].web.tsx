@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SURFACE } from '../../../src/constants/colors';
 import { EditionPage } from '../../../src/components/web/event/EditionPage';
-import { Nothing, Waiting } from '../../../src/components/web/event/Shell';
+import { Nothing } from '../../../src/components/web/event/Shell';
 import { SeoHead } from '../../../src/components/web/SeoHead';
 import { useEventEdition, useEventHub } from '../../../src/hooks/useEventEditions';
 import { useScreenChrome } from '../../../src/hooks/useScreenChrome';
@@ -32,23 +32,14 @@ export default function EventEditionPageWeb() {
         }
         path={`/event/${slug}/${edition}`}
       />
-      {dossier ? (
-        <EditionPage
-          key={`${slug}/${edition}`}
-          dossier={dossier}
-          hub={hub}
-          edition={edition}
-          today={today}
-          area={area}
-        />
-      ) : notFound ? (
+      {notFound ? (
         <Nothing
           title="Not a year we have"
           said="It may not have been held, or it was before we started keeping track."
           label="See the years we do have"
           onPress={() => router.push(`/event/${encodeURIComponent(slug)}`)}
         />
-      ) : failed ? (
+      ) : failed && !dossier ? (
         <Nothing
           title="That didn’t load"
           said="It is still there. It is probably the connection."
@@ -57,7 +48,15 @@ export default function EventEditionPageWeb() {
           onPress={retry}
         />
       ) : (
-        <Waiting height={area.height} />
+        <EditionPage
+          key={`${slug}/${edition}`}
+          slug={slug}
+          dossier={dossier}
+          hub={hub}
+          edition={edition}
+          today={today}
+          area={area}
+        />
       )}
     </>
   );

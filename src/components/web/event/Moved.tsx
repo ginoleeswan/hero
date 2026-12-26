@@ -13,7 +13,7 @@ import { Text } from '../../ui/Text';
 import { FightCard } from '../../versus/FightCard';
 import { Rail, Section, type Column } from '../character/parts';
 import { Window } from '../house/Window';
-import { stood } from './Lit';
+import { stood } from './standing';
 
 /** For the tops of their heads. */
 const OVER = 30;

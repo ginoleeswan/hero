@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { COLORS, INK_TEXT } from '../../../constants/colors';
-import { brandForEvent, fitMark } from '../../../constants/eventBrands';
 import { formatWindow } from '../../../hooks/useEventDossier';
 import { lightOf, type Light } from '../../../lib/debate/light';
 import { apart, between, heavy, under, type Place } from '../../../lib/events/globe';
@@ -16,6 +15,7 @@ import { Text } from '../../ui/Text';
 import type { Column } from '../character/parts';
 import { TOPBAR_HEIGHT } from '../TopBar';
 import { paintGlobe, type Globe } from './paintGlobe';
+import { Sign } from './Sign';
 
 export interface Next extends Coming {
   headline: string;
@@ -204,20 +204,29 @@ function Dates({
           key={`${e.slug}-${e.edition}`}
           role="tab"
           aria-selected={i === at}
+          aria-label={`${e.called ?? e.headline}, ${short(e.from)}`}
           onPress={() => onPick(i)}
           onLayout={({ nativeEvent: { layout } }) => {
             cells.current[i] = { x: layout.x, w: layout.width };
           }}
           style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
             styles.date,
+            c.wide && styles.dateWide,
             hovered && i !== at && styles.dateOver,
             i === at && styles.dateOn,
           ]}
         >
+          <View style={styles.which} aria-hidden>
+            <Sign
+              slug={e.slug}
+              name={e.called ?? e.headline}
+              area={c.wide ? 4300 : 3300}
+              maxW={c.wide ? 116 : 98}
+              maxH={c.wide ? 50 : 42}
+              color={i === at ? COLORS.deepNavy : COLORS.beige}
+            />
+          </View>
           <Text style={[styles.day, i === at && styles.dayOn]}>{short(e.from)}</Text>
-          <Text style={[styles.which, i === at && styles.whichOn]} numberOfLines={1}>
-            {e.called ?? e.headline}
-          </Text>
         </Pressable>
       ))}
     </ScrollView>
@@ -240,15 +249,14 @@ export function World({
   const { wide } = c;
   const [at, setAt] = useState(0);
   const it = coming[at];
-  const tall = Math.round(wide ? Math.min(900, Math.max(700, height - 36)) : Math.min(780, Math.max(620, height - 30))); // prettier-ignore
+  const tall = Math.round(wide ? Math.min(900, Math.max(750, height - 36)) : Math.min(780, Math.max(630, height - 30))); // prettier-ignore
   const { globe, up } = useMemo(() => {
     const r = wide ? Math.min(660, width * 0.46) : Math.max(300, width * 0.88);
-    const crown = wide ? Math.max(446, tall * 0.56) : Math.max(342, tall * 0.48);
-    const deep = wide ? 118 : 84;
+    // The top of it is under the last of the words, and where it is on it is over the strip.
+    const crown = wide ? Math.max(482, tall * 0.57) : Math.max(384, tall * 0.5);
+    const deep = Math.min(wide ? 118 : 84, tall - crown - (wide ? 190 : 184));
     return { globe: { x: width / 2, y: crown + r, r }, up: (r - deep) / r };
   }, [wide, width, tall]);
-  const Mark = brandForEvent(it.slug);
-  const mark = Mark ? fitMark(Mark, wide ? 340 : 230, wide ? 92 : 68) : null;
   const name = it.called ?? it.headline;
   return (
     <View style={[styles.stage, { height: tall }]}>
@@ -259,12 +267,14 @@ export function World({
           What’s coming up
         </Text>
         <View key={at} aria-live="polite" style={styles.one}>
-          <View style={[styles.mark, { height: wide ? 92 : 68 }]}>
-            {Mark && mark ? (
-              <Mark.mark width={mark.width} height={mark.height} color={COLORS.beige} />
-            ) : (
-              <Text style={styles.plain}>{name}</Text>
-            )}
+          <View style={[styles.mark, { height: wide ? 136 : 98 }]}>
+            <Sign
+              slug={it.slug}
+              name={name}
+              area={wide ? 46000 : 18500}
+              maxW={wide ? 520 : 290}
+              maxH={wide ? 136 : 98}
+            />
           </View>
           <Text style={[styles.until, wide && styles.untilWide]}>
             {untilWords(it.from, it.to, today)}
@@ -308,17 +318,16 @@ const styles = StyleSheet.create({
   words: { alignItems: 'center', pointerEvents: 'box-none' },
   title: { fontFamily: 'Flame-Regular', fontSize: 18, lineHeight: 24, color: INK_TEXT.muted },
   titleWide: { fontSize: 23, lineHeight: 30 },
-  one: { alignItems: 'center', marginTop: 16, ...IN },
-  mark: { justifyContent: 'center' },
-  plain: { fontFamily: 'Flame-Regular', fontSize: 38, lineHeight: 47, color: COLORS.beige },
+  one: { alignItems: 'center', marginTop: 14, ...IN },
+  mark: { alignItems: 'center', justifyContent: 'center' },
   until: {
-    marginTop: 14,
+    marginTop: 10,
     fontFamily: 'Flame-Regular',
     fontSize: 38,
     lineHeight: 47,
     color: COLORS.beige,
   },
-  untilWide: { marginTop: 20, fontSize: 68, lineHeight: 83 },
+  untilWide: { marginTop: 12, fontSize: 68, lineHeight: 83 },
   when: {
     marginTop: 2,
     marginBottom: 16,
@@ -344,19 +353,25 @@ const styles = StyleSheet.create({
   rail: { flexGrow: 0 },
   railIn: { gap: 8, marginHorizontal: 'auto' } as object,
   date: {
-    minWidth: 104,
-    height: 62,
-    paddingHorizontal: 16,
+    width: 122,
+    height: 82,
     borderRadius: 16,
+    alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(38,56,64,0.94)',
     transitionProperty: 'background-color',
     transitionDuration: '180ms',
   } as object,
+  dateWide: { width: 142, height: 96 },
   dateOver: { backgroundColor: 'rgba(58,78,87,0.96)' },
   dateOn: { backgroundColor: COLORS.beige },
-  day: { fontFamily: 'Nunito_800ExtraBold', fontSize: 12, lineHeight: 17, color: INK_TEXT.muted },
+  day: {
+    marginBottom: 8,
+    fontFamily: 'Nunito_800ExtraBold',
+    fontSize: 12,
+    lineHeight: 17,
+    color: INK_TEXT.muted,
+  },
   dayOn: { color: 'rgba(29,45,51,0.78)' },
-  which: { fontFamily: 'Flame-Regular', fontSize: 15, lineHeight: 21, color: COLORS.beige },
-  whichOn: { color: COLORS.deepNavy },
+  which: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
 });

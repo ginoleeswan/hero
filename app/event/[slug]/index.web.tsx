@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SURFACE } from '../../../src/constants/colors';
 import { SeriesPage } from '../../../src/components/web/event/SeriesPage';
-import { Nothing, Waiting } from '../../../src/components/web/event/Shell';
+import { Nothing } from '../../../src/components/web/event/Shell';
 import { SeoHead } from '../../../src/components/web/SeoHead';
 import { useEventHub } from '../../../src/hooks/useEventEditions';
 import { useScreenChrome } from '../../../src/hooks/useScreenChrome';
@@ -30,16 +30,14 @@ export default function EventPageWeb() {
         }
         path={`/event/${slug}`}
       />
-      {hub ? (
-        <SeriesPage key={slug} hub={hub} today={today} area={area} />
-      ) : notFound ? (
+      {notFound ? (
         <Nothing
           title="Not an event we follow"
           said="There are plenty that we do."
           label="See every event"
           onPress={() => router.push('/event')}
         />
-      ) : failed ? (
+      ) : failed && !hub ? (
         <Nothing
           title="That didn’t load"
           said="It is still there. It is probably the connection."
@@ -48,7 +46,7 @@ export default function EventPageWeb() {
           onPress={retry}
         />
       ) : (
-        <Waiting height={area.height} />
+        <SeriesPage key={slug} slug={slug} hub={hub} today={today} area={area} />
       )}
     </>
   );

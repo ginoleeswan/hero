@@ -3,63 +3,60 @@
 import { useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { COLORS, PAPER_TEXT } from '../../../constants/colors';
+import { PAPER_TEXT } from '../../../constants/colors';
 import { formatWindow, whenItWas } from '../../../hooks/useEventDossier';
 import { useInViewOnce } from '../../../hooks/useInViewOnce';
 import { useRecentEvents, type RecentEvent } from '../../../hooks/useRecentEvents';
 import type { EventIndex, EventIndexEntry } from '../../../lib/db/events.dossier';
 import { comingUp } from '../../../lib/events/schedule';
 import { saidOf } from '../../../lib/events/words';
-import { brandForEvent, fitMark } from '../../../constants/eventBrands';
+import { lightOfEvent } from '../../../constants/eventBrands';
 import { INK } from '../../landing/light';
 import { PaperSheet } from '../../ui/PaperSheet';
 import { Text } from '../../ui/Text';
-import { columnOf, Section, type Column } from '../character/parts';
+import { columnOf, Rail, Section, type Column } from '../character/parts';
 import { PageEndCap } from '../PageEndCap';
-import { Lit, standing } from './Lit';
+import { Hall } from './Hall';
+import { Poster, POSTERS } from './Poster';
+import { Sign } from './Sign';
+import { SIGN, turnTo } from './turn';
 import { World, type Next } from './World';
+import { TALL, wallOf, yearOf } from './Years';
 
-const SEASONS = [
-  ['January to March', [1, 2, 3]],
-  ['April to June', [4, 5, 6]],
-  ['July to September', [7, 8, 9]],
-  ['October to December', [10, 11, 12]],
-] as const;
-
-const lift = ({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-  styles.card,
-  hovered && styles.over,
-  pressed && styles.pressed,
-];
+/** How many of the last few there are. Under a pointer they are in a row, and under a thumb a rail. */
+const LAST = 4;
 
 function Happened({
   it: { slug, headline, accent, edition },
+  nth,
   w,
-  h,
-  big = false,
   onOpen,
 }: {
   it: RecentEvent;
+  nth: number;
   w: number;
-  h: number;
-  big?: boolean;
   onOpen: () => void;
 }) {
   const said = saidOf(edition);
+  const year = yearOf(edition.editionSlug);
   return (
-    <Pressable role="link" onPress={onOpen} style={(s) => [{ width: w }, ...lift(s)]}>
-      <Lit
+    <Pressable
+      role="link"
+      aria-label={`${headline} ${year}`}
+      onPress={(p) => turnTo(`${slug}/${year}`, p.currentTarget as unknown as EventTarget, onOpen)}
+      style={({ pressed }) => [{ width: w }, styles.card, pressed && styles.pressed]}
+    >
+      <Poster
         slug={slug}
-        tint={accent ?? COLORS.orange}
+        name={headline}
+        tint={lightOfEvent(slug, accent)}
         who={edition.faces}
+        nth={nth}
         w={w}
-        h={h}
-        over={big ? 30 : 22}
+        h={Math.round(w * TALL)}
       />
-      <Text style={[styles.name, big && styles.nameBig]}>
-        {`${headline} ${edition.editionSlug.slice(0, 4)}`}
-      </Text>
-      {said ? <Text style={[styles.said, big && styles.saidBig]}>{said}</Text> : null}
+      <Text style={styles.name}>{`${headline} ${year}`}</Text>
+      {said ? <Text style={styles.said}>{said}</Text> : null}
       <Text style={styles.small}>{whenItWas(edition)}</Text>
     </Pressable>
   );
@@ -79,88 +76,91 @@ function WhatYouMissed({
   const ref = useRef(null);
   const on = useInViewOnce(ref, { rootMargin: '0px 0px 600px 0px', threshold: 0 });
   const { recent, loading } = useRecentEvents(events, today, { most: 9, on });
-  const { wide, column } = c;
-  const gap = wide ? 28 : 16;
-  // The ones with something to say, and somebody to show for it, before the ones without.
-  const best = useMemo(() => {
-    const worth = (r: RecentEvent) => (standing(r.edition.faces).length > 0 ? 2 : 0) + (r.edition.recap ? 1 : 0); // prettier-ignore
-    return recent.map((r, i) => ({ r, i })).sort((a, b) => worth(b.r) - worth(a.r) || a.i - b.i).map(({ r }) => r); // prettier-ignore
-  }, [recent]);
-  const [lead, ...rest] = best;
-  const small = wide ? (column - gap * 2) / 3 : column;
-  if (!loading && !lead) return null;
+  const { n, gap, w } = wallOf(c);
+  const row = n === LAST;
+  if (!loading && recent.length === 0) return null;
+  const them = recent
+    .slice(0, row ? LAST : 6)
+    .map((it, i) => (
+      <Happened
+        key={it.slug}
+        it={it}
+        nth={i}
+        w={row ? w : 248}
+        onOpen={() => onOpen(it.slug, it.edition.editionSlug)}
+      />
+    ));
   return (
     <View ref={ref}>
       <Section title="What you missed" c={c} first>
-        {lead ? (
-          <View
-            style={[
-              styles.grid,
-              { paddingHorizontal: c.edge, columnGap: gap, rowGap: wide ? 40 : 30 },
-            ]}
-          >
-            {[lead, ...rest].slice(0, 5).map((it, i) => {
-              const big = i < (wide ? 2 : 1);
-              const w = big ? (wide ? (column - gap) / 2 : column) : small;
-              return (
-                <Happened
-                  key={it.slug}
-                  it={it}
-                  w={w}
-                  h={Math.round(w * (big ? 0.6 : wide ? 0.62 : 0.52))}
-                  big={big}
-                  onOpen={() => onOpen(it.slug, it.edition.editionSlug)}
-                />
-              );
-            })}
-          </View>
+        {them.length === 0 ? (
+          <View style={{ height: row ? 560 : 520 }} />
+        ) : row ? (
+          <View style={[styles.row, { paddingHorizontal: c.edge, gap }]}>{them}</View>
         ) : (
-          <View style={{ height: wide ? 900 : 1000 }} />
+          <Rail c={c} gap={16}>
+            {them}
+          </Rail>
         )}
       </Section>
     </View>
   );
 }
 
-/** Its own mark, in its own colour, but with enough ink in it to be read on the beige. */
-const inked = (hex: string) =>
-  `#${[1, 3, 5].map((i, k) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.66 + [41, 60, 67][k] * 0.34).toString(16).padStart(2, '0')).join('')}`; // prettier-ignore
-
-function Row({ e, next, onOpen }: { e: EventIndexEntry; next?: Next; onOpen: () => void }) {
-  const brand = brandForEvent(e.slug);
-  const mark = brand ? fitMark(brand, 84, 46) : null;
+/** Every one of them: its own mark, lit in its own colour, and when there is another one. */
+function Tile({
+  e,
+  next,
+  w,
+  h,
+  onOpen,
+}: {
+  e: EventIndexEntry;
+  next?: Next;
+  w: number;
+  h: number;
+  onOpen: () => void;
+}) {
   return (
     <Pressable
       role="link"
-      onPress={onOpen}
-      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-        styles.row,
-        hovered && styles.rowOver,
-        pressed && styles.pressed,
-      ]}
+      onPress={(p) => turnTo(e.slug, p.currentTarget as unknown as EventTarget, onOpen)}
+      style={({ pressed }) => [{ width: w }, styles.card, pressed && styles.pressed]}
     >
-      <View style={styles.mark} aria-hidden>
-        {brand && mark ? (
-          <brand.mark
-            width={mark.width}
-            height={mark.height}
-            color={inked(e.accent ?? COLORS.orange)}
+      <View style={[styles.tile, { height: h }]} aria-hidden>
+        <Hall
+          w={w}
+          h={h}
+          tint={lightOfEvent(e.slug, e.accent)}
+          reach={[0.8, 1.05]}
+          round={16}
+          dim={0.62}
+        />
+        <div className="tile-sign" style={{ position: 'relative' }} {...{ [SIGN]: '' }}>
+          <Sign
+            slug={e.slug}
+            name={e.headline}
+            area={w * h * 0.2}
+            maxW={w * 0.76}
+            maxH={h * 0.62}
           />
-        ) : null}
+        </div>
       </View>
-      <View style={styles.what}>
-        <Text style={styles.title}>{e.headline}</Text>
-        <Text style={styles.small}>
-          {next
-            ? `Next: ${formatWindow(next.from, next.to)}`
-            : e.firstYear === e.lastYear
-              ? `In ${e.lastYear}`
-              : `${e.editions} times, ${e.firstYear} to ${e.lastYear}`}
-        </Text>
-      </View>
+      <Text style={styles.title}>{e.headline}</Text>
+      <Text style={styles.small}>
+        {next
+          ? `Next: ${formatWindow(next.from, next.to)}`
+          : e.firstYear === e.lastYear
+            ? `In ${e.lastYear}`
+            : `${e.editions} times, ${e.firstYear} to ${e.lastYear}`}
+      </Text>
     </Pressable>
   );
 }
+const TILES =
+  '@media (hover:hover) and (prefers-reduced-motion:no-preference){' +
+  '.tile-sign{transition:transform 360ms cubic-bezier(.2,.8,.2,1)}' +
+  '[role=link]:hover .tile-sign{transform:scale(1.05)}}';
 
 export function EventsPage({
   index,
@@ -179,9 +179,13 @@ export function EventsPage({
     const by = new Map(events.map((e) => [e.slug, e]));
     return comingUp(today).flatMap((e) => {
       const it = by.get(e.slug);
-      return it ? [{ ...e, headline: it.headline, accent: it.accent ?? COLORS.orange }] : [];
+      return it ? [{ ...e, headline: it.headline, accent: lightOfEvent(e.slug, it.accent) }] : [];
     });
   }, [events, today]);
+  // Twenty of them are four whole rows of five, or ten of two.
+  const [across, between] = area.width >= 1000 ? [5, 20] : area.width >= 700 ? [4, 18] : [2, 14];
+  const w = Math.floor((c.column - between * (across - 1)) / across);
+  const tile = { w, h: Math.round(w * 0.64), gap: between };
   const next = (slug: string) => coming.find((e) => e.slug === slug);
   // By when it is on next, where that is known. Comiket is twice a year, and is not always in August.
   const year = events
@@ -194,6 +198,7 @@ export function EventsPage({
   const open = (slug: string, edition?: string) => router.push(edition ? `/event/${slug}/${edition}` : `/event/${slug}`); // prettier-ignore
   return (
     <View style={styles.page}>
+      <style>{POSTERS + TILES}</style>
       {coming.length > 0 ? (
         <World coming={coming} today={today} area={area} c={c} onOpen={open} />
       ) : (
@@ -202,19 +207,22 @@ export function EventsPage({
       {events.length > 0 ? (
         <PaperSheet foot style={[styles.sheet, wide && styles.sheetWide]}>
           <WhatYouMissed events={events} today={today} c={c} onOpen={open} />
-          <Section title="Every event, by time of year" c={c}>
-            <View style={[styles.year, wide && styles.yearWide, { paddingHorizontal: c.edge }]}>
-              {SEASONS.map(([label, months]) => (
-                <View key={label} style={wide && styles.season}>
-                  <Text role="heading" aria-level={3} style={styles.months}>
-                    {label}
-                  </Text>
-                  {year
-                    .filter(({ month }) => (months as readonly number[]).includes(month))
-                    .map(({ e }) => (
-                      <Row key={e.slug} e={e} next={next(e.slug)} onOpen={() => open(e.slug)} />
-                    ))}
-                </View>
+          <Section title="Every event, January to December" c={c}>
+            <View
+              style={[
+                styles.wall,
+                { paddingHorizontal: c.edge, columnGap: tile.gap, rowGap: wide ? 30 : 22 },
+              ]}
+            >
+              {year.map(({ e }) => (
+                <Tile
+                  key={e.slug}
+                  e={e}
+                  next={next(e.slug)}
+                  w={tile.w}
+                  h={tile.h}
+                  onOpen={() => open(e.slug)}
+                />
               ))}
             </View>
           </Section>
@@ -232,43 +240,20 @@ const styles = StyleSheet.create({
   sheet: { paddingTop: 34, paddingBottom: 56 },
   sheetWide: { paddingTop: 60, paddingBottom: 88 },
   coming: { minHeight: '100lvh' } as object,
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  year: { gap: 34 },
-  yearWide: { flexDirection: 'row', gap: 32 },
-  season: { flex: 1 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    minHeight: 76,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(41,60,67,0.14)',
-    transitionProperty: 'opacity',
-    transitionDuration: '160ms',
-  } as object,
-  rowOver: { opacity: 0.68 },
-  mark: { width: 84, alignItems: 'center' },
-  what: { flex: 1 },
-  months: {
-    marginBottom: 12,
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 15,
-    lineHeight: 21,
-    color: PAPER_TEXT.muted,
-  },
-  card: { transitionProperty: 'transform', transitionDuration: '260ms' } as object,
-  over: { transform: [{ translateY: -4 }] },
+  row: { flexDirection: 'row' },
+  wall: { flexDirection: 'row', flexWrap: 'wrap' },
+  tile: { alignItems: 'center', justifyContent: 'center' },
+  card: { transitionProperty: 'transform', transitionDuration: '200ms' } as object,
   pressed: { transform: [{ scale: 0.98 }] },
   name: {
-    marginTop: 12,
+    marginTop: 16,
     fontFamily: 'Flame-Regular',
     fontSize: 18,
     lineHeight: 24,
     color: PAPER_TEXT.primary,
   },
-  nameBig: { marginTop: 16, fontSize: 23, lineHeight: 30 },
   title: {
+    marginTop: 10,
     fontFamily: 'Flame-Regular',
     fontSize: 15,
     lineHeight: 20,
@@ -281,7 +266,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: PAPER_TEXT.primary,
   },
-  saidBig: { fontSize: 18, lineHeight: 27 },
   small: {
     marginTop: 4,
     fontFamily: 'Nunito_700Bold',

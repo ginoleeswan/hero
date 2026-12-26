@@ -154,7 +154,10 @@ export function Announced({
   const even = wide && (groups.length === 2 || groups.length === 4);
   const beside = wide && !even ? rest.slice(0, 2) : [];
   const after = wide ? (even ? groups : rest.slice(2)) : rest;
-  const small = even ? (column - gap) / 2 : wide ? (column - gap * 3) / 4 : 0;
+  // Four to a row, or three where that leaves less of a gap at the end of the last one.
+  const left = (n: number) => (n - (after.length % n)) % n;
+  const per = even ? 2 : left(3) < left(4) ? 3 : 4;
+  const small = wide ? Math.floor((column - gap * (per - 1)) / per) : 0;
   const lw = wide && beside.length > 0 ? column - gap - Math.round(column * 0.3) : wide ? Math.min(column, 860) : column; // prettier-ignore
   return (
     <Section title="What was announced" c={c} first={first}>

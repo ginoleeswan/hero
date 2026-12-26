@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { COLORS } from '../../../constants/colors';
+import { lightOfEvent } from '../../../constants/eventBrands';
 import { whenItWas, windowLengthDays } from '../../../hooks/useEventDossier';
 import { useClipsGone } from '../../../hooks/useClipsGone';
 import { groupAnnouncements, type EventDossier } from '../../../lib/db/events.dossier';
@@ -17,20 +17,25 @@ import { Text } from '../../ui/Text';
 import { columnOf, More } from '../character/parts';
 import { Announced, clipOf, Trailers } from './Clips';
 import { HowBig } from './HowBig';
-import { standing } from './Lit';
+import { standing } from './standing';
 import { Fights, LookedUp } from './Moved';
 import { Opening, said } from './Opening';
 import { Shell } from './Shell';
 import { OtherYears, yearOf } from './Years';
 
+const NONE: never[] = [];
+
 export function EditionPage({
+  slug,
   dossier,
   hub,
   edition,
   today,
   area,
 }: {
-  dossier: EventDossier;
+  slug: string;
+  /** Nothing yet, and then what it is called is there without the rest of it. */
+  dossier: EventDossier | null;
   /** All of its years, once they are known. */
   hub: EventHub | null;
   edition: string;
@@ -41,23 +46,24 @@ export function EditionPage({
   const [playing, setPlaying] = useState<string | null>(null);
   const c = columnOf(area.width);
   const { wide } = c;
-  const { event, surges, revealed, collisions } = dossier;
-  const tint = event.accent ?? COLORS.orange;
-  const groups = useMemo(() => leading(groupAnnouncements(dossier.announcements), surges), [dossier.announcements, surges]); // prettier-ignore
-  const trailers = useMemo(() => others(dossier.trailers, groups), [dossier.trailers, groups]);
-  const pictures = useMemo(() => new Map(dossier.trailers.flatMap((t) => (t.backdropUrl ? [[t.titleId, t.backdropUrl]] : []))), [dossier.trailers]); // prettier-ignore
-  const what = saidOf({
-    recap: event.recap,
-    faces: standing(surges).slice(0, 3),
-    announcements: groups.length,
-  });
+  const { event = null, surges = NONE, revealed = NONE, collisions = NONE } = dossier ?? {};
+  const said_ = dossier?.announcements ?? NONE;
+  const seen = dossier?.trailers ?? NONE;
+  const groups = useMemo(() => leading(groupAnnouncements(said_), surges), [said_, surges]);
+  const trailers = useMemo(() => others(seen, groups), [seen, groups]);
+  const pictures = useMemo(() => new Map(seen.flatMap((t) => (t.backdropUrl ? [[t.titleId, t.backdropUrl]] : []))), [seen]); // prettier-ignore
+  const what =
+    event &&
+    saidOf({
+      recap: event.recap,
+      faces: standing(surges).slice(0, 3),
+      announcements: groups.length,
+    });
   // Only when somebody has said when it was. What we worked out ourselves is a day out as often as not.
-  const days = event.statedPublished ? windowLengthDays(event.statedFrom, event.statedTo) : null;
-  const when = [
-    whenItWas(event),
-    days && days > 1 && wide ? `${days} days` : null,
-    event.venueCity,
-  ].filter(Boolean);
+  const days = event?.statedPublished ? windowLengthDays(event.statedFrom, event.statedTo) : null;
+  const when = event
+    ? [whenItWas(event), days && days > 1 && wide ? `${days} days` : null, event.venueCity].filter(Boolean) // prettier-ignore
+    : [];
 
   const go = {
     meet: (id: string) => router.push(`/character/${encodeURIComponent(id)}`),
@@ -74,39 +80,45 @@ export function EditionPage({
   return (
     <Shell>
       <Opening
-        slug={event.slug}
-        headline={event.headline}
-        tint={tint}
+        slug={slug}
+        headline={event?.headline ?? hub?.headline}
+        accent={event?.accent ?? hub?.accent}
         year={yearOf(edition)}
         who={surges}
+        waiting={!dossier}
         area={area}
         c={c}
         onMeet={go.meet}
       >
-        <Text style={[said.when, wide && said.whenWide]}>{when.join('  ·  ')}</Text>
-        {what ? <Text style={[said.what, wide && said.whatWide]}>{what}</Text> : null}
-        <View style={said.go}>
-          {plays ? (
-            <CallButton
-              label={
-                lead
-                  ? wide && lead.titleName.length < 25
-                    ? `Watch ${lead.titleName}`
-                    : 'Watch a clip'
-                  : 'Watch a trailer'
-              }
-              icon="play"
-              role="button"
-              onPress={() => setPlaying(plays)}
-            />
-          ) : null}
-          <CallButton
-            label={rest ? `All ${hub.editions.length} years` : 'Every year'}
-            quiet
-            onPress={() => go.year(event.slug)}
-          />
-        </View>
+        {event ? (
+          <>
+            <Text style={[said.when, wide && said.whenWide]}>{when.join('  ·  ')}</Text>
+            {what ? <Text style={[said.what, wide && said.whatWide]}>{what}</Text> : null}
+            <View style={said.go}>
+              {plays ? (
+                <CallButton
+                  label={
+                    lead
+                      ? wide && lead.titleName.length < 25
+                        ? `Watch ${lead.titleName}`
+                        : 'Watch a clip'
+                      : 'Watch a trailer'
+                  }
+                  icon="play"
+                  role="button"
+                  onPress={() => setPlaying(plays)}
+                />
+              ) : null}
+              <CallButton
+                label={rest ? `All ${hub.editions.length} years` : 'Every year'}
+                quiet
+                onPress={() => go.year(slug)}
+              />
+            </View>
+          </>
+        ) : null}
       </Opening>
+      {!event ? <PaperSheet style={styles.rest}>{null}</PaperSheet> : null}
       {any ? (
         <PaperSheet foot style={[styles.sheet, wide && styles.sheetWide]}>
           <Announced
@@ -129,26 +141,36 @@ export function EditionPage({
           />
         </PaperSheet>
       ) : null}
-      <View style={[styles.dark, wide && styles.darkWide, !any && styles.next]}>
-        <HowBig event={event} collisions={collisions} tint={tint} c={c} onEdition={go.year} />
-      </View>
-      <PaperSheet foot style={[styles.sheet, wide && styles.sheetWide]}>
-        {hub ? (
-          <OtherYears
-            hub={hub}
-            edition={edition}
-            c={c}
-            first
-            today={today}
-            onOpen={(e) => go.year(event.slug, e)}
-          />
-        ) : (
-          <View style={styles.waiting} />
-        )}
-        <View style={[styles.all, { paddingHorizontal: c.edge }]}>
-          <More label="Every event" onPress={() => router.push('/event')} />
-        </View>
-      </PaperSheet>
+      {event ? (
+        <>
+          <View style={[styles.dark, wide && styles.darkWide, !any && styles.next]}>
+            <HowBig
+              event={event}
+              collisions={collisions}
+              tint={lightOfEvent(slug, event.accent)}
+              c={c}
+              onEdition={go.year}
+            />
+          </View>
+          <PaperSheet foot style={[styles.sheet, wide && styles.sheetWide]}>
+            {hub ? (
+              <OtherYears
+                hub={hub}
+                edition={edition}
+                c={c}
+                first
+                today={today}
+                onOpen={(e) => go.year(slug, e)}
+              />
+            ) : (
+              <View style={styles.waiting} />
+            )}
+            <View style={[styles.all, { paddingHorizontal: c.edge }]}>
+              <More label="Every event" onPress={() => router.push('/event')} />
+            </View>
+          </PaperSheet>
+        </>
+      ) : null}
       {playing ? (
         <TrailerPlayer trailerKey={playing} open onClose={() => setPlaying(null)} />
       ) : null}
@@ -163,5 +185,6 @@ const styles = StyleSheet.create({
   darkWide: { paddingTop: 72, paddingBottom: 76 },
   next: { paddingTop: 12 },
   waiting: { height: 230 },
+  rest: { minHeight: '70lvh' } as object,
   all: { marginTop: 22 },
 });
