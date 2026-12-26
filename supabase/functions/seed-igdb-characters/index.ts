@@ -11,6 +11,7 @@ import {
   type IgdbClient,
 } from '../_shared/igdb-api.ts';
 import { dedupDecision, type ExistingRow } from '../_shared/igdb-transform.ts';
+import { isServer, refused } from '../_shared/caller.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -27,6 +28,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await isServer(req))) return refused();
 
   let batches = IGDB_ALLOWLIST.length;
   try {

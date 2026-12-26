@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { verdictPrompt } from '../_shared/verdictPrompt.ts';
 
 const GEMINI_KEY = Deno.env.get('GOOGLE_AI_STUDIO_API_KEY') ?? '';
 const GEMINI_URL =
@@ -11,24 +12,17 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
+// Anybody can call this, signed out included, so it takes two hero ids and nothing
+// else. The names and stats come from our own rows: the answer is saved and shown
+// to everybody. Older app builds still send names and stats, which are ignored.
 interface VerdictRequest {
-  // Hero ids are optional for backwards compatibility with older app builds;
-  // when both are present the verdict is read/written from the shared cache.
   heroAId?: string;
   heroBId?: string;
-  heroA: string;
-  heroB: string;
-  winsA: number;
-  winsB: number;
-  statsA: Record<string, number>;
-  statsB: Record<string, number>;
 }
 
-// Store/look up with the lexicographically smaller id first so A vs B and B vs A
-// share a single row. Mirrors normalizeKey in src/lib/db/verdicts.ts.
-function normalizeKey(a: string, b: string): [string, string] {
-  return a <= b ? [a, b] : [b, a];
-}
+/** New verdicts in a day before callers get the plain written-out result instead.
+ *  A crawler reached 451 on 22 Dec 2026. */
+const DAILY_LIMIT = 600;
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -40,45 +34,37 @@ serve(async (req: Request) => {
     });
 
   try {
-    const body: VerdictRequest = await req.json();
-    const { heroAId, heroBId, heroA, heroB, winsA, winsB, statsA, statsB } = body;
+    const { heroAId, heroBId }: VerdictRequest = await req.json();
+    if (!heroAId || !heroBId || heroAId === heroBId) return json({ verdict: null });
+    // The smaller id goes first, so A vs B and B vs A share one saved row.
+    const [keyA, keyB] = [String(heroAId), String(heroBId)].sort((a, b) => (a <= b ? -1 : 1));
 
     const sb = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     );
+    const { data: cached } = await sb
+      .from('verdicts')
+      .select('verdict')
+      .eq('hero_a_id', keyA)
+      .eq('hero_b_id', keyB)
+      .maybeSingle();
+    if (cached?.verdict) return json({ verdict: cached.verdict });
 
-    const canCache = Boolean(heroAId) && Boolean(heroBId);
-    let keyA = '';
-    let keyB = '';
-    if (canCache) {
-      [keyA, keyB] = normalizeKey(heroAId as string, heroBId as string);
-      // Read-through: another client may have already generated this pair.
-      const { data: cached } = await sb
-        .from('verdicts')
-        .select('verdict')
-        .eq('hero_a_id', keyA)
-        .eq('hero_b_id', keyB)
-        .maybeSingle();
-      if (cached?.verdict) return json({ verdict: cached.verdict });
-    }
+    const { count } = await sb
+      .from('verdicts')
+      .select('*', { count: 'exact', head: true })
+      .gte('created_at', new Date(Date.now() - 86_400_000).toISOString());
+    if ((count ?? 0) >= DAILY_LIMIT) return json({ verdict: null });
 
-    const winner = winsA >= winsB ? heroA : heroB;
-    const loser = winsA >= winsB ? heroB : heroA;
-    const winnerWins = Math.max(winsA, winsB);
-    const loserWins = Math.min(winsA, winsB);
-
-    const winnerStats = winsA >= winsB ? statsA : statsB;
-    const loserStats = winsA >= winsB ? statsB : statsA;
-
-    const statNames = ['intelligence', 'strength', 'speed', 'durability', 'power', 'combat'];
-    const wonStats = statNames.filter((s) => (winnerStats[s] ?? 0) > (loserStats[s] ?? 0));
-    const lostStats = statNames.filter((s) => (loserStats[s] ?? 0) > (winnerStats[s] ?? 0));
-
-    const prompt =
-      winsA === winsB
-        ? `${heroA} and ${heroB} tied 3-3 in a superhero stat battle. Write one punchy sentence declaring it a draw. Be dramatic. Max 15 words. No hashtags. No emoji.`
-        : `${winner} beat ${loser} ${winnerWins}-${loserWins} in a superhero stat battle. ${winner} won: ${wonStats.join(', ')}. ${loser} won: ${lostStats.join(', ') || 'none'}. Write one punchy sentence declaring ${winner} the winner. Be dramatic. Max 15 words. No hashtags. No emoji.`;
+    const { data: heroes } = await sb
+      .from('heroes')
+      .select('id, name, intelligence, strength, speed, durability, power, combat')
+      .in('id', [keyA, keyB]);
+    const heroA = heroes?.find((h) => h.id === keyA);
+    const heroB = heroes?.find((h) => h.id === keyB);
+    if (!heroA || !heroB) return json({ verdict: null });
+    const prompt = verdictPrompt(heroA, heroB);
 
     const geminiRes = await fetch(`${GEMINI_URL}?key=${GEMINI_KEY}`, {
       method: 'POST',
@@ -96,13 +82,10 @@ serve(async (req: Request) => {
 
     if (!verdict) throw new Error('Empty Gemini response');
 
-    // Persist to the shared cache (service_role bypasses RLS). Only successful
-    // generations are cached — never the client-side fallback string.
-    if (canCache) {
-      await sb
-        .from('verdicts')
-        .upsert({ hero_a_id: keyA, hero_b_id: keyB, verdict }, { onConflict: 'hero_a_id,hero_b_id' });
-    }
+    // Only a real answer is saved, never the fallback the app writes for itself.
+    await sb
+      .from('verdicts')
+      .upsert({ hero_a_id: keyA, hero_b_id: keyB, verdict }, { onConflict: 'hero_a_id,hero_b_id' });
 
     return new Response(JSON.stringify({ verdict }), {
       headers: { 'Content-Type': 'application/json', ...CORS },

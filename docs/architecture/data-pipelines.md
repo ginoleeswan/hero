@@ -143,7 +143,7 @@ Fold **new SQL housekeeping here. Do not add new crons for it.**
 | Cron job                  | When          | Runs                                                                                                                                                                      |
 | ------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nightly-maintenance`     | daily 03:40   | `nightly_maintenance()` = `rebuild_hero_relationships()` + `link_tmdb_cast()` + `snapshot_catalog_health()` + `prune_operational_logs()` + `refresh_admin_metrics('all')` |
-| `refresh-fame-weekly`     | Sun 04:00     | `refresh_fame()` = auto-tier unrated pool + recompute fame scores                                                                                                         |
+| `refresh-fame-weekly`     | Sun 04:00     | `refresh_fame()` = auto-tier unrated pool + recompute fame scores, writing only the heroes whose tier or score moved                                                      |
 | `refresh-explore-bundle`  | hourly at :50 | `refresh_explore_bundle()` — the explore feed's one cached payload                                                                                                        |
 | `refresh-admin-catalog`   | 6 h at :20    | `refresh_admin_metrics('catalog')` — the three full-catalogue aggregates                                                                                                  |
 | `refresh-admin-community` | hourly at :15 | `refresh_admin_metrics('community')` — votes / takes / profiles                                                                                                           |
@@ -155,7 +155,12 @@ Fold **new SQL housekeeping here. Do not add new crons for it.**
   called `relate-heroes` then runs `relating.step()` every ten seconds, 54 small
   steps in about eleven minutes, each committed by itself, and takes itself off
   when it is done. `select relating.stop()` stops it early and leaves the live
-  table as it was up to that step. **Never do it in one go.** The database has
+  table as it was up to that step. **It gives way to everybody else:** a step does
+  nothing while three other queries are running or one has been going for four
+  seconds (`relating.busy()`), rests three minutes after a failure, and stops for
+  the night after a second one. Before that, on 26 December 2026, nine steps in a
+  row timed out while a crawler was reading the site, and pages took minutes to
+  answer. **Never do it in one go.** The database has
   about 1 GB of memory, and the first version of this took the whole site down
   for two and a half minutes on 23 December 2026. Try a change on a private copy
   first, and time the site while the real one runs.
@@ -251,6 +256,12 @@ growth problem. The other windows delete nothing today; they are bounds put in
 place before they are needed. Add new operational tables to this function when
 you add them, not after they matter.
 
+**An update costs space too.** Postgres writes a new copy of the row and leaves
+the old one behind, so a job that rewrites a whole table to change a few rows
+doubles it. Compare first and write only what moved (`is distinct from`), as
+`recompute_fame_scores()` does: it used to rewrite all 50,000 heroes every Sunday
+and now writes about a hundred.
+
 ## Signal / freshness syncs
 
 `sync-new-comics-hourly`, `sync-tmdb-trending-daily`, `refresh-tmdb-trending`
@@ -288,6 +299,12 @@ Matching is cheap to get wrong (a bad row in a table nothing renders); promoting
 is expensive (a false "New trailer" on the front page). Hence two stages with
 different tolerances.
 
+Each run takes the **newest hundred** waiting and says how many are left
+(`waiting`). It used to take everything at once: from 30 November to 26 December
+2026 one video that named a character timed the whole run out, every hour, and
+nothing behind it was matched. The function answered 200 throughout, which is why
+nobody saw. It answers 500 now when matching fails.
+
 **Known gap:** the rail's `trailer_cast` join is an INNER join, so a title with
 no `hero_media_appearances` is dropped however good its trailer is. VisionQuest
 has zero and does not appear. That is an enrichment gap, not a rail bug.
@@ -317,9 +334,10 @@ the freshness syncs.
 - `backfill-enemies` — superseded by the ComicVine drain (harmless; leave or
   delete). **`backfill-family` is NOT dead** — it is the only writer of
   `hero_relatives` (the family tree); keep it.
-- Public `verify_jwt:false` functions still deployed: `seed-comicvine-characters`,
-  `enrich-tmdb-batch`, `get-hero-gallery` are cron/render-used, so locking them
-  needs their callers updated — don't flip blindly.
+- Only `get-hero-gallery` and `tiktok-oauth-callback` run with
+  `verify_jwt = false`, set in `supabase/config.toml` so a deploy keeps it. Every
+  drain and seeder answers only to the server (`_shared/caller.ts`), so one run by
+  hand needs the service key.
 
 ### Why not consolidate the drains behind one dispatcher?
 

@@ -10,6 +10,7 @@ import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { Image } from 'https://deno.land/x/imagescript@1.2.17/mod.ts';
 import { encode } from 'https://esm.sh/blurhash@2.0.5';
+import { isServer, refused } from '../_shared/caller.ts';
 
 type SB = ReturnType<typeof createClient>;
 const CORS = {
@@ -102,6 +103,7 @@ async function runBackfill(sb: SB, limit: number): Promise<{ done: number; faile
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (!(await isServer(req))) return refused();
   let limit = 20;
   try {
     const body = await req.json().catch(() => ({}));

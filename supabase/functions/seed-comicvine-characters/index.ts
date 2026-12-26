@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isServer, refused } from '../_shared/caller.ts';
 
 const COMICVINE_API_KEY = Deno.env.get('COMICVINE_API_KEY') ?? '';
 const COMICVINE_BASE = 'https://comicvine.gamespot.com/api';
@@ -29,6 +30,7 @@ interface CvCharacter {
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
+  if (!(await isServer(req))) return refused();
 
   // Optional: { batches: number } — how many 100-char pages to run per invocation (max 20)
   let batches = 1;

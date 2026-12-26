@@ -31,19 +31,23 @@ serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
 
   try {
-    const { heroId, comicvineId } = (await req.json()) as {
-      heroId: string;
-      comicvineId: string;
-    };
-    if (!heroId || !comicvineId) {
-      return json({ error: 'heroId and comicvineId required' }, 400);
-    }
+    const { heroId } = (await req.json()) as { heroId: string };
+    if (!heroId) return json({ error: 'heroId required' }, 400);
 
-    const numericId = comicvineId.replace(/^4005-/, '');
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     );
+    // Anybody can open a character page, so the ComicVine id comes from our own row:
+    // one from the caller could hang another character's pictures here.
+    const { data: hero } = await supabase
+      .from('heroes')
+      .select('comicvine_id, gallery_enriched_at')
+      .eq('id', heroId)
+      .maybeSingle();
+    if (!hero?.comicvine_id) return json({ error: 'Hero not found' }, 404);
+    if (hero.gallery_enriched_at) return json(OK);
+    const numericId = String(hero.comicvine_id).replace(/^4005-/, '');
 
     // One character call: primary image + every issue credit ({id, name, api_detail_url}).
     const charParams = new URLSearchParams({

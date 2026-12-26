@@ -3,6 +3,7 @@
 // user copies them verbatim), then writes social_post_results rows. No manual
 // linking needed — pressing "Pull Instagram content" in the Insights tab is enough.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { isAdmin, refused } from '../_shared/caller.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -33,6 +34,7 @@ const capKey = (s: string | null | undefined) =>
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
+  if (!(await isAdmin(req))) return refused();
   try {
     const { data: cred } = await supabase
       .from('platform_credentials')

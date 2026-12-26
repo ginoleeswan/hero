@@ -4,6 +4,7 @@
 // in place) in platform_credentials rather than a static secret.
 // Future: TikTok Display API once that app is approved.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { isServer, refused } from '../_shared/caller.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -177,7 +178,8 @@ async function pullInstagram(): Promise<{ pulled: number; failures: string[] }> 
   return { pulled, failures };
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req: Request) => {
+  if (!(await isServer(req))) return refused();
   const [reddit, instagram] = await Promise.all([pullReddit(), pullInstagram()]);
   return new Response(
     JSON.stringify({
