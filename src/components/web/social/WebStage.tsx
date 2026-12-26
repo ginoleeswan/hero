@@ -1,4 +1,4 @@
-// Everybody somebody knows, going round them on threads of light, as something to take hold of
+// Everybody somebody knows, going round them on fine threads, as something to take hold of
 // and turn. Each of them is the icon of their face, which is them at any size. Pick one, and
 // the two of them come up out of it as they were painted, face to face or side by side, and the
 // web folds up into a row of faces under them, so the next one is always there to go on to. Go
@@ -30,14 +30,16 @@ import { stands } from '../../../lib/debate/stands';
 import { groundOf } from '../../../lib/profile/star';
 import { headOf } from '../../../lib/family/heads';
 import { cutout } from '../../landing/cutout';
-import { bloom, warm } from '../../landing/light';
-import { STRANDS } from '../../landing/Threads';
+import { warm } from '../../landing/light';
 import { PairLight } from '../character/PairLight';
 import { Body, type Bare } from './Body';
 import { UnknownHead } from '../../ui/Unknown';
 
-/** What each of them is, as the colour of the light they are in. */
-export const LIGHTS: Record<Side, string> = { foe: '#d8402c', friend: '#2f8fd0', kin: '#e39a34' };
+/** What each of them is, as the colour of the thread to them. */
+export const LIGHTS: Record<Side, string> = { foe: '#d9604a', friend: '#62a5cb', kin: '#dfa755' };
+/** The room they are all in is a little lighter in the middle, whoever it is about. */
+const ROOM =
+  'radial-gradient(closest-side, rgba(58,98,111,0.62) 0%, rgba(48,84,97,0.5) 26%, rgba(35,64,75,0.32) 52%, rgba(22,42,51,0.13) 78%, rgba(11,24,32,0) 100%)';
 /** What everybody is drawn at, whatever size they are. */
 const DRAWN = 100;
 /** The icon there already is of everybody, so that nobody has to make another. */
@@ -56,6 +58,11 @@ const NAME_SIZE = 18;
 const SMALLEST = 11;
 const LINE = 24;
 
+interface Thread {
+  at: Now;
+  side: Side;
+  id: string;
+}
 interface Now {
   x: number;
   y: number;
@@ -246,7 +253,7 @@ export function WebStage({
         mine ? 0 : 1,
         0,
       );
-      const threads: { at: Now; side: Side; id: string }[] = [];
+      const threads: Thread[] = [];
       for (const { node, side } of known) {
         const seat = seats.get(node.id);
         const picked = poses && node.id === focus;
@@ -309,7 +316,7 @@ export function WebStage({
         l.said.set(n.id, now);
         n.el.style.opacity = now.toFixed(3);
       }
-      light(canvas.current, width, height, centre, threads, over, friendsOf);
+      light(canvas.current, width, height, centre, threads, over, friendsOf, l.said);
       return moving;
     };
     wake();
@@ -430,11 +437,11 @@ export function WebStage({
       <div
         style={{
           position: 'absolute',
-          left: orbit.x - orbit.mine * 2.6,
-          top: orbit.y - orbit.mine * 2.6,
-          width: orbit.mine * 5.2,
-          height: orbit.mine * 5.2,
-          backgroundImage: bloom(hue, '50% 50%', 0.78),
+          left: orbit.x - orbit.rx * 1.12,
+          top: orbit.y - orbit.ry * 1.24,
+          width: orbit.rx * 2.24,
+          height: orbit.ry * 2.48,
+          backgroundImage: ROOM,
           opacity: poses ? 0 : 1,
           transition: 'opacity 320ms ease',
         }}
@@ -572,15 +579,6 @@ function Icon({
   const whole = !!who.portrait_url && lost === all.length - 1 && !uri?.startsWith('/');
   const face = (
     <>
-      {side ? (
-        <span
-          style={{
-            ...GLOW,
-            backgroundImage: bloom(LIGHTS[side], '50% 50%', 0.8),
-            opacity: quiet ? 0.3 : 1,
-          }}
-        />
-      ) : null}
       {uri && met ? (
         <img
           key={uri}
@@ -623,6 +621,8 @@ function Icon({
       style={{ ...AT, cursor: 'pointer' }}
     >
       {face}
+      {/* There are no names in the row, so what they are is under their face. */}
+      <span style={{ ...UNDER, backgroundColor: LIGHTS[side], opacity: quiet ? 1 : 0 }} />
       <span style={NAMES}>
         <span style={NAME}>{who.name}</span>
         {word ? <span style={WORD}>{word}</span> : null}
@@ -631,15 +631,17 @@ function Icon({
   );
 }
 
-/** The threads, from them out to everybody. The nearer the front, the brighter it is. */
+/** The threads, from them out to everybody: fine ones, and the nearer the front, the clearer. */
 function light(
   canvas: HTMLCanvasElement | null,
   width: number,
   height: number,
   from: Now,
-  threads: { at: Now; side: Side; id: string }[],
+  threads: Thread[],
   over: string | null,
   friends: Set<string> | null,
+  /** How much of each of their names there is. */
+  said: Map<string, number>,
 ) {
   const g = canvas?.getContext?.('2d');
   if (!canvas || !g) return;
@@ -650,27 +652,30 @@ function light(
   }
   g.setTransform(by, 0, 0, by, 0, 0);
   g.clearRect(0, 0, width, height);
-  g.globalCompositeOperation = 'lighter';
   g.lineCap = 'round';
-  const line = (a: Now, b: Now, colour: string, strength: number, bend: number) => {
+  const line = (a: Now, b: Now, colour: string, strength: number, bend: number, name = 0) => {
     const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const [mx, my] = [(a.x + b.x) / 2 - dy * bend, (a.y + b.y) / 2 + dx * bend];
+    // Up to their face and no further, or it is seen through whoever is at the back. Where it
+    // comes from under them, it is their name it stops at.
+    const far = Math.hypot(mx - b.x, my - b.y) || 1;
+    const [ux, uy] = [(mx - b.x) / far, (my - b.y) / far];
+    const short = Math.min(far, b.scale * (DRAWN * 0.5 + Math.max(0, uy) * name * LINE * 1.9));
     g.strokeStyle = colour;
-    for (const [w, o] of STRANDS) {
-      g.globalAlpha = Math.max(0, Math.min(1, o * strength));
-      g.lineWidth = w * 0.5;
-      g.beginPath();
-      g.moveTo(a.x, a.y);
-      g.quadraticCurveTo((a.x + b.x) / 2 - dy * bend, (a.y + b.y) / 2 + dx * bend, b.x, b.y);
-      g.stroke();
-    }
+    g.lineWidth = 1.5;
+    g.globalAlpha = Math.max(0, Math.min(1, strength));
+    g.beginPath();
+    g.moveTo(a.x, a.y);
+    g.quadraticCurveTo(mx, my, b.x + ux * short, b.y + uy * short);
+    g.stroke();
   };
-  for (const { at, side } of threads)
-    line(from, at, LIGHTS[side], at.seen * from.seen * 0.75, at.x < from.x ? -0.1 : 0.1);
+  for (const { at, side, id } of threads)
+    line(from, at, LIGHTS[side], at.seen * from.seen * (id === over ? 1 : 0.62), at.x < from.x ? -0.1 : 0.1, said.get(id) ?? 0); // prettier-ignore
   // And who they know themselves, for as long as somebody is pointing at them.
   const one = over ? threads.find((t) => t.id === over) : undefined;
   if (one && friends)
     for (const t of threads)
-      if (friends.has(t.id)) line(one.at, t.at, '#f5ebdc', 0.2 * from.seen, 0.14);
+      if (friends.has(t.id)) line(one.at, t.at, '#f5ebdc', 0.34 * from.seen, 0.14);
   g.globalAlpha = 1;
 }
 
@@ -694,9 +699,13 @@ const PRESS: React.CSSProperties = {
   background: 'none',
   cursor: 'pointer',
 };
-const GLOW: React.CSSProperties = {
+const UNDER: React.CSSProperties = {
   position: 'absolute',
-  inset: -DRAWN * 0.42,
+  left: DRAWN / 2 - 6,
+  top: DRAWN * 1.1,
+  width: 12,
+  height: 12,
+  borderRadius: 8,
   transition: 'opacity 320ms ease',
 };
 const FACE: React.CSSProperties = {

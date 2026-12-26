@@ -644,7 +644,8 @@ Somebody there is no picture of is behind the mask in the logo (`Unknown` and
 on the phone app too. About 9,000 characters have none. It is never their initials.
 A new icon takes over by itself the moment `avatar_url` is set, and `yarn icons`
 makes them ([`icons.md`](../architecture/icons.md)). No discs behind
-them and no rings round them. Edge copy comes from hand-written blurbs in
+them, no rings round them and no glow. In the web, what somebody is to them is the
+colour of a fine thread, which stops at their face. Edge copy comes from hand-written blurbs in
 `hero_relationship_blurbs` where one exists, else the
 `describeRelationship()` template (`src/lib/graph/relationshipReason.ts`) —
 shared rosters, then mutual-count, then honest silence. Roughly 500 famous
