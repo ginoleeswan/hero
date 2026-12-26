@@ -247,7 +247,7 @@ serve(async (req: Request) => {
     }
   }
 
-  // One statement does all matching and promotion for everything ingested.
+  // One statement does the matching and promotion, for the newest hundred waiting.
   const { data: matched, error: matchErr } = await sb.rpc('match_channel_videos');
 
   // ── discovery ──────────────────────────────────────────────────────────────
@@ -363,14 +363,19 @@ serve(async (req: Request) => {
     ? await sb.rpc('match_channel_videos')
     : { data: null };
 
-  return json({
-    channels: channels?.length ?? 0,
-    fetched,
-    upserted,
-    matched: matchErr ? { error: matchErr.message } : matched,
-    discovered,
-    rematched,
-    failed,
-    triggeredBy,
-  });
+  // A failed match is a failed run, and has to say so: answered as a success, this
+  // went unnoticed from 30 November to 26 December 2026.
+  return json(
+    {
+      channels: channels?.length ?? 0,
+      fetched,
+      upserted,
+      matched: matchErr ? { error: matchErr.message } : matched,
+      discovered,
+      rematched,
+      failed,
+      triggeredBy,
+    },
+    matchErr ? 500 : 200,
+  );
 });
