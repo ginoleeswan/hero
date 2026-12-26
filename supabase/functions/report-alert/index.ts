@@ -1,7 +1,8 @@
 // report-alert: emails the admin when a new report is filed. Invoked by an
 // AFTER INSERT trigger on public.reports (via pg_net) with { id }. Loads the
 // report via the service role and sends one branded email through Brevo. No-ops
-// gracefully if BREVO_API_KEY is unset, so reports never depend on email.
+// gracefully if BREVO_API_KEY or REPORT_ALERT_TO is unset, so reports never
+// depend on email. The address lives in that secret, never here.
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { isServer, refused } from '../_shared/caller.ts';
@@ -201,7 +202,8 @@ serve(async (req: Request) => {
     const apiKey = Deno.env.get('BREVO_API_KEY') ?? '';
     if (!apiKey) return json({ status: 'skipped', reason: 'no BREVO_API_KEY' });
 
-    const to = Deno.env.get('REPORT_ALERT_TO') ?? 'ginoswanepoel@gmail.com';
+    const to = Deno.env.get('REPORT_ALERT_TO') ?? '';
+    if (!to) return json({ status: 'skipped', reason: 'no REPORT_ALERT_TO' });
     const senderEmail = Deno.env.get('REPORT_ALERT_FROM') ?? 'reports@mythique.app';
     const senderName = Deno.env.get('REPORT_ALERT_FROM_NAME') ?? 'Mythique';
     const reasonText = REASON_LABEL[rep.reason] ?? rep.reason;

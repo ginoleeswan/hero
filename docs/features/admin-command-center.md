@@ -121,6 +121,9 @@ job it belongs to.
   rows, open reports…) into the `AlertStack`; the same alerts publish to the
   global TopBar bell via `CommandAlertsContext` so mobile — which has no
   command band — still surfaces them. Cleared on unmount.
+- A new report also emails whoever the `REPORT_ALERT_TO` function secret names
+  (`report-alert`, on insert). With that or `BREVO_API_KEY` missing, no email goes
+  out and the report is still filed.
 - **Activity + run logs.** `useActivityLog` and `useRunLogStream`
   (`src/components/admin/health/hooks.ts`) — local action log with flash
   toasts, plus streaming of enrichment-run rows into it.
