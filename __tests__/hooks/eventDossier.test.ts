@@ -1,4 +1,4 @@
-import { formatWindow, windowLengthDays } from '../../src/hooks/useEventDossier';
+import { formatWindow, whenItWas, windowLengthDays } from '../../src/hooks/useEventDossier';
 import { mapEventDossier, mapEventIndex } from '../../src/lib/db/events.dossier';
 
 describe('windowLengthDays', () => {
@@ -36,6 +36,31 @@ describe('formatWindow', () => {
     // A local-midnight parse would render this as the 22nd west of Greenwich.
     expect(formatWindow('2026-07-23', '2026-07-23')).toContain('23');
   });
+});
+
+describe('whenItWas', () => {
+  const at = (statedFrom: string | null, statedTo: string | null, statedPublished: boolean) =>
+    whenItWas({ statedFrom, statedTo, statedPublished });
+
+  it('is the days where the organiser has said which', () => {
+    expect(at('2026-08-14', '2026-08-16', true)).toBe('14–16 August 2026');
+  });
+
+  it('is only the month where they are ours', () => {
+    expect(at('2018-07-12', '2018-07-24', false)).toBe('July 2018');
+    // Most of it is in August.
+    expect(at('2025-07-30', '2025-08-04', false)).toBe('August 2025');
+    expect(at('2025-12-12', null, false)).toBe('December 2025');
+  });
+
+  it('has nothing to say about nothing', () => {
+    expect(at(null, null, false)).toBeNull();
+    expect(at('soon', null, false)).toBeNull();
+  });
+});
+
+it('says both of the years when it goes over New Year', () => {
+  expect(formatWindow('2025-12-27', '2026-01-01')).toBe('27 December 2025 – 1 January 2026');
 });
 
 describe('mapEventDossier', () => {

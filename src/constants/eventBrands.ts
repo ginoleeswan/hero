@@ -23,6 +23,7 @@
 //     is our own wordmark in the app's display face. Not the official logo, and
 //     it should be replaced if a real one ever becomes available.
 import { lazyLogo } from '../lib/lazyLogo';
+import { COLORS } from './colors';
 import type { FC } from 'react';
 import type { SvgProps } from 'react-native-svg';
 
@@ -61,37 +62,71 @@ export interface EventBrand {
   aspect: number;
   /** Our own wordmark rather than the event's real logo — no public one exists. */
   typeset?: boolean;
+  /** The event's own colour, off its own site, where the accent in the table is not it. The
+   *  table shares six colours out between twenty events, and a wall of them is mostly teal. */
+  light?: string;
+  /** How much of its box there is anything in, against the rest of them: a solid square looks
+   *  bigger than a thin outline of the same size, so it is drawn smaller. */
+  even?: number;
 }
 
 export const EVENT_BRANDS: Record<string, EventBrand> = {
   angouleme: { slug: 'angouleme', mark: AngoulemeMark, aspect: 2.24 },
-  'anime-expo': { slug: 'anime-expo', mark: AnimeExpoMark, aspect: 1.0 },
-  ccxp: { slug: 'ccxp', mark: CcxpMark, aspect: 0.969 },
-  comiket: { slug: 'comiket', mark: ComiketMark, aspect: 1.654 },
-  d23: { slug: 'd23', mark: D23Mark, aspect: 2.12 },
-  'dc-fandome': { slug: 'dc-fandome', mark: DcFandomeMark, aspect: 1.724 },
-  'dragon-con': { slug: 'dragon-con', mark: DragonConMark, aspect: 1.293 },
-  eccc: { slug: 'eccc', mark: EcccMark, aspect: 1.05 },
+  'anime-expo': {
+    slug: 'anime-expo',
+    mark: AnimeExpoMark,
+    aspect: 1.0,
+    light: '#d2232a',
+    even: 0.72,
+  },
+  ccxp: { slug: 'ccxp', mark: CcxpMark, aspect: 0.969, even: 1.12 },
+  comiket: { slug: 'comiket', mark: ComiketMark, aspect: 1.654, even: 1.1 },
+  d23: { slug: 'd23', mark: D23Mark, aspect: 2.12, light: '#2b5fd9' },
+  'dc-fandome': {
+    slug: 'dc-fandome',
+    mark: DcFandomeMark,
+    aspect: 1.724,
+    light: '#0f6fdc',
+    even: 1.05,
+  },
+  'dragon-con': {
+    slug: 'dragon-con',
+    mark: DragonConMark,
+    aspect: 1.293,
+    light: '#6d3fb0',
+    even: 1.15,
+  },
+  eccc: { slug: 'eccc', mark: EcccMark, aspect: 1.05, even: 1.2 },
   'fan-expo-canada': {
     slug: 'fan-expo-canada',
     mark: FanExpoCanadaMark,
     aspect: 1.698,
     typeset: true,
+    even: 0.8,
   },
   'game-awards': { slug: 'game-awards', mark: GameAwardsMark, aspect: 2.94 },
-  gamescom: { slug: 'gamescom', mark: GamescomMark, aspect: 4.023 },
-  lucca: { slug: 'lucca', mark: LuccaMark, aspect: 2.967, typeset: true },
-  'mcm-london': { slug: 'mcm-london', mark: McmLondonMark, aspect: 1.5, typeset: true },
+  gamescom: { slug: 'gamescom', mark: GamescomMark, aspect: 4.023, light: '#5b35dc', even: 1.05 },
+  lucca: { slug: 'lucca', mark: LuccaMark, aspect: 2.967, typeset: true, even: 0.9 },
+  'mcm-london': {
+    slug: 'mcm-london',
+    mark: McmLondonMark,
+    aspect: 1.5,
+    typeset: true,
+    light: '#ec6500',
+    even: 0.74,
+  },
   'nintendo-direct': { slug: 'nintendo-direct', mark: NintendoDirectMark, aspect: 5.67 },
   nycc: { slug: 'nycc', mark: NyccMark, aspect: 2.703 },
-  pax: { slug: 'pax', mark: PaxMark, aspect: 2.913 },
-  sdcc: { slug: 'sdcc', mark: SdccMark, aspect: 0.81 },
+  pax: { slug: 'pax', mark: PaxMark, aspect: 2.913, light: '#0b74c4', even: 0.86 },
+  sdcc: { slug: 'sdcc', mark: SdccMark, aspect: 0.81, even: 0.95 },
   'summer-game-fest': {
     slug: 'summer-game-fest',
     mark: SummerGameFestMark,
     aspect: 1.42,
+    light: '#d63a84',
+    even: 1.1,
   },
-  swce: { slug: 'swce', mark: SwceMark, aspect: 2.414, typeset: true },
+  swce: { slug: 'swce', mark: SwceMark, aspect: 2.414, typeset: true, even: 0.9 },
   wondercon: { slug: 'wondercon', mark: WonderConMark, aspect: 4.077, typeset: true },
 };
 
@@ -119,4 +154,23 @@ export function fitMark(
   // nothing for one frame; a negative one is an exception per logo.
   const height = Math.max(0, Math.min(maxHeight, maxWidth / brand.aspect));
   return { width: Math.round(height * brand.aspect), height: Math.round(height) };
+}
+
+/** What it is lit in: its own colour, then the table's, then ours. */
+export const lightOfEvent = (slug: string, accent?: string | null): string =>
+  brandForEvent(slug)?.light ?? accent ?? COLORS.orange;
+
+/**
+ * How big a mark is to be drawn for it to look as big as the next one: the same AREA, and not
+ * the same height. At one height a wide wordmark is a banner beside a square badge that is a
+ * stamp. Then no wider and no taller than there is room for.
+ */
+export function evenMark(
+  brand: EventBrand,
+  area: number,
+  maxWidth: number,
+  maxHeight: number,
+): { width: number; height: number } {
+  const width = Math.sqrt(Math.max(0, area) * (brand.even ?? 1) * brand.aspect);
+  return fitMark(brand, Math.min(width, maxWidth), maxHeight);
 }

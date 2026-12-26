@@ -35,6 +35,11 @@ export interface PublishedWindow {
   from: string;
   /** Last day, inclusive. */
   to: string;
+  /** Where it is going to be: only for one that has not been held yet, because
+   *  where one that has was is in the database with the rest of it. */
+  at?: { city: string; lat: number; lon: number };
+  /** What this one is called, where that is not what the event is. */
+  called?: string;
 }
 
 /**
@@ -46,12 +51,133 @@ export interface PublishedWindow {
  * this table is that it contains no inference.
  */
 export const PUBLISHED_WINDOWS: Record<string, Record<string, PublishedWindow>> = {
+  // The company that runs it since the old festival was wound up, at its own press
+  // conference in November 2026. There was none in 2026.
+  angouleme: {
+    '2027': {
+      from: '2027-01-28',
+      to: '2027-01-31',
+      at: { city: 'Angoulême', lat: 45.65, lon: 0.16 },
+      called: 'Angoulême Bande Dessinée',
+    },
+  },
+  // anime-expo.org
+  'anime-expo': {
+    '2027': {
+      from: '2027-07-02',
+      to: '2027-07-05',
+      at: { city: 'Los Angeles', lat: 34.04, lon: -118.27 },
+    },
+  },
+  // omelete.com.br, whose company it is.
+  ccxp: {
+    '2027': {
+      from: '2027-12-02',
+      to: '2027-12-05',
+      at: { city: 'São Paulo', lat: -23.64, lon: -46.63 },
+    },
+  },
+  // comiket.co.jp — C109.
+  comiket: {
+    '2026': {
+      from: '2026-12-29',
+      to: '2026-12-31',
+      at: { city: 'Tokyo', lat: 35.63, lon: 139.79 },
+    },
+  },
+  // thewaltdisneycompany.com
+  d23: {
+    '2026': { from: '2026-08-14', to: '2026-08-16' },
+    '2027': {
+      from: '2027-06-25',
+      to: '2027-06-27',
+      at: { city: 'Singapore', lat: 1.28, lon: 103.86 },
+      called: 'D23 Asia',
+    },
+  },
+  // dragoncon.org
+  'dragon-con': {
+    '2027': {
+      from: '2027-09-02',
+      to: '2027-09-06',
+      at: { city: 'Atlanta', lat: 33.76, lon: -84.39 },
+    },
+  },
+  // emeraldcitycomiccon.com
+  eccc: {
+    '2027': {
+      from: '2027-03-04',
+      to: '2027-03-07',
+      at: { city: 'Seattle', lat: 47.61, lon: -122.33 },
+    },
+  },
+  // One evening, and every paper had the winners the next morning.
+  'game-awards': { '2026': { from: '2026-12-10', to: '2026-12-10' } },
   // gamescom.global — trade day Aug 26, public through Aug 30. Opening Night
   // Live is the evening of the 25th, which is the day the detector first sees.
-  gamescom: { '2026': { from: '2026-08-26', to: '2026-08-30' } },
+  // 2027 is the city of Cologne's own listing.
+  gamescom: {
+    '2026': { from: '2026-08-26', to: '2026-08-30' },
+    '2027': {
+      from: '2027-08-23',
+      to: '2027-08-29',
+      at: { city: 'Cologne', lat: 50.95, lon: 6.98 },
+    },
+  },
+  // mcmcomiccon.com
+  'mcm-london': {
+    '2026': { from: '2026-05-22', to: '2026-05-24' },
+    '2027': {
+      from: '2027-05-28',
+      to: '2027-05-30',
+      at: { city: 'London', lat: 51.51, lon: 0.03 },
+    },
+  },
   // newyorkcomiccon.com — Javits Center, Thu-Sun.
   nycc: { '2026': { from: '2026-10-08', to: '2026-10-11' } },
+  // ReedPop's and Penny Arcade's own releases. There are two a year.
+  pax: {
+    '2026-09': { from: '2026-09-04', to: '2026-09-07' },
+    '2027-04': {
+      from: '2027-04-22',
+      to: '2027-04-25',
+      at: { city: 'Boston', lat: 42.35, lon: -71.05 },
+      called: 'PAX East',
+    },
+    '2027-09': {
+      from: '2027-09-03',
+      to: '2027-09-06',
+      at: { city: 'Seattle', lat: 47.61, lon: -122.33 },
+      called: 'PAX West',
+    },
+  },
+  // comic-con.org, the two of them.
+  sdcc: {
+    '2027': {
+      from: '2027-07-22',
+      to: '2027-07-25',
+      at: { city: 'San Diego', lat: 32.71, lon: -117.16 },
+    },
+  },
+  wondercon: {
+    '2027': {
+      from: '2027-03-26',
+      to: '2027-03-28',
+      at: { city: 'Anaheim', lat: 33.8, lon: -117.92 },
+    },
+  },
+  // starwarscelebration.com
+  swce: {
+    '2027': {
+      from: '2027-04-01',
+      to: '2027-04-04',
+      at: { city: 'Los Angeles', lat: 34.04, lon: -118.27 },
+    },
+  },
 };
+
+const A_DAY = 86_400_000;
+const A_MONTH = 31 * A_DAY;
 
 /** The year an edition belongs to, from its slug ('2026', '2026-08') or from any
  *  date inside it. */
@@ -83,8 +209,14 @@ export function publishedWindow(
   // exists to remove.
   const year = yearOf(edition) || yearOf(near);
   if (!year) return null;
+  // And only when it is this one. There are two PAXes a year, and before the
+  // spring one's dates were entered the autumn one's were the only ones there
+  // were for that year: a day in March must not be told it was in September.
+  const day = near && near.length >= 10 ? Date.parse(near) : NaN;
   const matches = Object.entries(editions).filter(
-    ([key, w]) => yearOf(key) === year || w.from.startsWith(year),
+    ([key, w]) =>
+      (yearOf(key) === year || w.from.startsWith(year)) &&
+      !(Math.abs(Date.parse(w.from) - day) > A_MONTH),
   );
   return matches.length === 1 ? matches[0][1] : null;
 }
@@ -114,4 +246,50 @@ export function statedWindow(
   const published = publishedWindow(slug, edition, detected.from);
   if (published) return { from: published.from, to: published.to, published: true };
   return { from: detected.from, to: detected.to, published: false };
+}
+
+/** What day it is where the reader is, as every date here is written. */
+export const dayHere = (now: Date): string =>
+  [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); // prettier-ignore
+
+/** One that has not been held yet, or is being held now. */
+export interface Coming {
+  slug: string;
+  edition: string;
+  from: string;
+  to: string;
+  city: string;
+  lat: number;
+  lon: number;
+  called: string | null;
+}
+
+/**
+ * What is coming, the soonest first, as of a day (`2026-12-25`). One stays until its last day is
+ * over. Only what has been announced: an event nobody has given a date for is not in it.
+ */
+export function comingUp(today: string): Coming[] {
+  return Object.entries(PUBLISHED_WINDOWS)
+    .flatMap(([slug, editions]) =>
+      Object.entries(editions).flatMap(([edition, { from, to, at, called }]) =>
+        at && to >= today ? [{ slug, edition, from, to, ...at, called: called ?? null }] : [],
+      ),
+    )
+    .sort((a, b) => a.from.localeCompare(b.from) || a.slug.localeCompare(b.slug));
+}
+
+/** How long there is to go, in the words for it. */
+export function untilWords(from: string, to: string, today: string): string {
+  const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / A_DAY);
+  const left = days(today, from);
+  if (left < 0 || (left === 0 && from !== to)) {
+    const long = days(from, to) + 1;
+    const day = days(from, today) + 1;
+    return day === long ? 'Last day today' : `On now, day ${day} of ${long}`;
+  }
+  if (left === 0) return 'Today';
+  if (left === 1) return 'Tomorrow';
+  if (left < 21) return `In ${left} days`;
+  if (left < 60) return `In ${Math.round(left / 7)} weeks`;
+  return `In ${Math.round(left / 30.44)} months`;
 }

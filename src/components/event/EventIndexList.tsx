@@ -348,7 +348,7 @@ const s = StyleSheet.create({
   },
   method: {
     fontFamily: 'FlameSans-Regular',
-    fontSize: 14,
+    fontSize: 14.5,
     lineHeight: EVENT_INDEX.methodLine,
     color: INK_TEXT.faint,
     maxWidth: 520,
@@ -377,7 +377,7 @@ const s = StyleSheet.create({
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowTitle: {
     fontFamily: 'Flame-Regular',
-    fontSize: 24,
+    fontSize: 23,
     lineHeight: EVENT_INDEX.rowTitleLine,
     color: COLORS.deepNavy,
   },

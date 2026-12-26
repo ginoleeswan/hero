@@ -34,6 +34,8 @@ export interface EventEditionSummary {
    *  entered them (src/lib/events/schedule.ts), the detected ones otherwise. */
   statedFrom: string | null;
   statedTo: string | null;
+  /** Whether those are the organiser's. Ours are a day or a week out as often as not. */
+  statedPublished: boolean;
   spikeRatio: number | null;
   peak: number | null;
   /** One sentence on what actually happened, where it can be stated plainly.
@@ -117,7 +119,7 @@ export function mapEventHub(raw: unknown): EventHub | null {
             from: (e.live_from as string) ?? null,
             to: (e.live_to as string) ?? null,
           });
-          return { statedFrom: w.from, statedTo: w.to };
+          return { statedFrom: w.from, statedTo: w.to, statedPublished: w.published };
         })(),
         spikeRatio: num(e.spike_ratio),
         peak: num(e.peak),

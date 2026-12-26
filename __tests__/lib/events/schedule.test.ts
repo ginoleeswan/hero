@@ -1,4 +1,10 @@
-import { PUBLISHED_WINDOWS, publishedWindow, statedWindow } from '../../../src/lib/events/schedule';
+import {
+  PUBLISHED_WINDOWS,
+  comingUp,
+  publishedWindow,
+  statedWindow,
+  untilWords,
+} from '../../../src/lib/events/schedule';
 
 describe('publishedWindow — the few dates we actually know', () => {
   it('resolves an edition by its slug', () => {
@@ -38,7 +44,9 @@ describe('publishedWindow — the few dates we actually know', () => {
     try {
       expect(publishedWindow('__test_twice', '2026-08')).toEqual(twice['2026-08']);
       expect(publishedWindow('__test_twice', '2026')).toBeNull();
-      expect(publishedWindow('__test_twice', null, '2026-12-30')).toBeNull();
+      // A day inside one of them does say which, and that is not a guess.
+      expect(publishedWindow('__test_twice', null, '2026-12-30')).toEqual(twice['2026-12']);
+      expect(publishedWindow('__test_twice', null, '2026-10-20')).toBeNull();
     } finally {
       delete PUBLISHED_WINDOWS.__test_twice;
     }
@@ -62,5 +70,50 @@ describe('statedWindow — published dates win, detection is the fallback', () =
       to: '2026-07-25',
       published: false,
     });
+  });
+});
+
+describe('two of the same event in a year', () => {
+  it('does not give the spring one the dates of the autumn one', () => {
+    expect(publishedWindow('pax', '2026', '2026-03-27')).toBeNull();
+    expect(publishedWindow('pax', '2026-09', '2026-09-05')?.from).toBe('2026-09-04');
+  });
+});
+
+describe('comingUp — what has been announced', () => {
+  it('has the soonest first and nothing that is over', () => {
+    const list = comingUp('2026-12-25');
+    expect(list[0]).toMatchObject({ slug: 'comiket', city: 'Tokyo', from: '2026-12-29' });
+    expect(list.map((e) => e.from)).toEqual([...list.map((e) => e.from)].sort());
+    expect(list.every((e) => e.to >= '2026-12-25')).toBe(true);
+  });
+
+  it('keeps one until its last day is over', () => {
+    expect(comingUp('2026-12-31')[0].slug).toBe('comiket');
+    expect(comingUp('2027-01-01')[0].slug).toBe('angouleme');
+  });
+
+  it('is made of real dates, in the right order, in real places', () => {
+    for (const { from, to, lat, lon } of comingUp('2000-01-01')) {
+      expect(Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))).toBe(false);
+      expect(to >= from).toBe(true);
+      expect(Math.abs(lat) < 70 && Math.abs(lon) <= 180).toBe(true);
+    }
+  });
+});
+
+describe('untilWords', () => {
+  const said = (today: string) => untilWords('2026-12-29', '2026-12-31', today);
+  it.each([
+    ['2026-12-25', 'In 4 days'],
+    ['2026-12-28', 'Tomorrow'],
+    ['2026-12-29', 'On now, day 1 of 3'],
+    ['2026-12-31', 'Last day today'],
+    ['2026-12-01', 'In 4 weeks'],
+    ['2026-08-01', 'In 5 months'],
+  ])('on %s it is %s', (today, words) => expect(said(today)).toBe(words));
+
+  it('is only today for one that is over in an evening', () => {
+    expect(untilWords('2026-12-10', '2026-12-10', '2026-12-10')).toBe('Today');
   });
 });

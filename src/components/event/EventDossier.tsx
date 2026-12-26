@@ -1538,7 +1538,7 @@ const s = StyleSheet.create({
   },
   method: {
     fontFamily: 'FlameSans-Regular',
-    fontSize: 14,
+    fontSize: 14.5,
     lineHeight: EVENT_STAGE.methodLine,
     color: INK_TEXT.faint,
     maxWidth: 520,
