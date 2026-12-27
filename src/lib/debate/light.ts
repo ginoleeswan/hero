@@ -26,6 +26,8 @@ export function lightOf(ground: string): Light {
   if (r > b * 1.6 && g > b * 1.6 && r > g * 0.85) [r, g, b] = [r * 0.97, g * 0.64, b * 0.4];
   // Pure blue is a screen with nothing on it. There is some sky in every blue light.
   if (b > r * 1.6 && g < b * 0.34) [g, b] = [b * 0.36, b * 0.78];
+  // Pure green is the same. There is a little blue in it by lamplight, and a lot less of it.
+  if (g > 140 && g > r * 1.6 && g > b * 1.6) [r, g, b] = [Math.max(r, g * 0.12), g * 0.66, Math.max(b, g * 0.36)]; // prettier-ignore
   const to = (k: number, lift = 0) =>
     `#${[r, g, b].map((v) => Math.round(Math.min(255, v * k + lift)).toString(16).padStart(2, '0')).join('')}`; // prettier-ignore
   return [to(0.86, 58), to(0.94), to(0.58), to(0.26, 6)];

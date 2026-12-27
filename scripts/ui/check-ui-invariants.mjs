@@ -57,12 +57,10 @@ const parseColor = (raw) => {
 // ── deliberate exceptions ───────────────────────────────────────────────────
 // `file:styleKeyOrLine` → why. Keep these few and keep the reasons real.
 const ALLOW = {
-  'src/components/web/home/PortraitStripSpotlight.tsx:backdropName':
-    'Colossal ghost watermark behind the feed — decorative type, exempt under WCAG 1.4.3.',
   'src/components/web/home/HomeFooter.tsx:wordmarkBackdrop':
     'Ghost wordmark behind the footer — decorative.',
-  'src/components/web/home/ThisMonthInHistory.tsx:ghostNumeral':
-    '210px ghost numeral behind the section — decorative.',
+  'src/components/web/explore/Famous.tsx:number':
+    '160px numeral behind a face — the order they are in says it, and so does the link’s name.',
   // The canvas heuristic reads #E8543B as dark ink and measures it against
   // beige. It actually sits on the card's dark bottom scrim over a portrait,
   // where it is 4.94:1. A style cannot declare its surface, so this is the one
@@ -388,7 +386,12 @@ for (const file of files) {
   const src = readFileSync(join(ROOT, file), 'utf8');
   if (/export\s+default/.test(src)) continue;
   if (/export\s*\{\s*default[\s,}]/.test(src)) continue; // re-export shim
-  fail(file, 1, 'route-no-screen', 'route file exports no screen — expo-router will fail at navigation time');
+  fail(
+    file,
+    1,
+    'route-no-screen',
+    'route file exports no screen — expo-router will fail at navigation time',
+  );
 }
 
 // ── 5. the design-scale ratchet ─────────────────────────────────────────────
@@ -488,8 +491,9 @@ for (const kind of RATCHETS) {
 // tripping anything. Reporting the fall is what turns a cleanup into a
 // permanently narrower budget — and it is a message, not a failure, because
 // nobody should have their unrelated PR blocked for improving a number.
-const slack = RATCHETS.filter((kind) => counts[kind] < (baseline[kind] ?? -Infinity))
-  .map((kind) => `${kind} ${baseline[kind]} → ${counts[kind]}`);
+const slack = RATCHETS.filter((kind) => counts[kind] < (baseline[kind] ?? -Infinity)).map(
+  (kind) => `${kind} ${baseline[kind]} → ${counts[kind]}`,
+);
 if (slack.length) {
   console.log(
     `Design scale ratchet has slack: ${slack.join(', ')}.\n` +

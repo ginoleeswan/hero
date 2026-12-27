@@ -53,7 +53,7 @@ back as a die-cut sticker for the album. More stickers left means a rarer finish
 | The screen: words, field, buttons                                    | `src/components/game/PacketGame.tsx` + `packet/`                                                                                        |
 | The packet and stickers in 3D                                        | `src/components/game/packet/engine.ts` in `PacketScene.dom.tsx`                                                                         |
 | The album                                                            | `src/lib/game/album.ts`, `src/hooks/useStickerAlbum.ts`, `src/components/game/StickerAlbum.tsx`, `/album`                               |
-| Way in from Explore                                                  | `DailyChallengeBanner.tsx`, `src/hooks/useTodaysPacket.ts`                                                                              |
+| Way in from Explore                                                  | `DailyChallengeBanner.tsx` (native), `TodayStrip` (web), `src/hooks/useTodaysPacket.ts`                                                 |
 
 **The scene and the screen never measure each other.** Both are handed boxes by
 `packetLayout`, a pure function of the window and the number of stickers gone.
@@ -83,12 +83,12 @@ coincidence), and it runs to **27 February 2028**, then starts over. The old
 
 Sticker art is on Cloudinary:
 
-| What                                   | Where                              | Made by            | Longest side |
-| -------------------------------------- | ---------------------------------- | ------------------ | ------------ |
-| A character                            | `game-stickers/sharp/hero/<id>`    | `cut-stickers.mjs` | 932 to 1350  |
-| Everything else                        | `game-stickers/sharp/clue/<name>`  | `cut-sheets.mjs`   | about 777    |
-| A test's label, with no border of ours | `game-icons/sharp/<name>`          | `cut-sheets.mjs`   | 480          |
-| A character with no border             | `game-figures/hero/<id>`           | `cut-figures.mjs`  | 900          |
+| What                                   | Where                             | Made by            | Longest side |
+| -------------------------------------- | --------------------------------- | ------------------ | ------------ |
+| A character                            | `game-stickers/sharp/hero/<id>`   | `cut-stickers.mjs` | 932 to 1350  |
+| Everything else                        | `game-stickers/sharp/clue/<name>` | `cut-sheets.mjs`   | about 777    |
+| A test's label, with no border of ours | `game-icons/sharp/<name>`         | `cut-sheets.mjs`   | 480          |
+| A character with no border             | `game-figures/hero/<id>`          | `cut-figures.mjs`  | 900          |
 
 The scripts are in `scripts/game/`, and `upload-stickers.mjs` puts all of them up.
 `die-cut.mjs` draws the white border for both cutters, always the same share of the
