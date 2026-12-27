@@ -177,7 +177,7 @@ const s = StyleSheet.create({
     cursor: 'pointer',
   } as object,
   columns: { flexDirection: 'row', gap: 64 },
-  columnsStack: { gap: 40 } as object,
+  columnsStack: { flexWrap: 'wrap', columnGap: 32, rowGap: 32 } as object,
   col: { gap: 12 },
   colTitle: {
     fontFamily: 'Nunito_700Bold',

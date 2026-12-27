@@ -15,10 +15,12 @@ Pulse candidates, the daily-matchup verdict, and the auth-keyed personalised
 rows. If you're adding data to the page, the default answer is "fold it into
 the bundle", not "add a fetch".
 
-The page itself is a flat, chaptered list of typed rows — a magazine, not a
-dashboard. Data lives in one platform-neutral hook (`useExploreData` in
-`src/lib/query/exploreQueries.ts`); `app/(tabs)/explore.tsx` (native, a typed
-FlatList) and `app/(tabs)/explore.web.tsx` are presentation only.
+Data lives in one platform-neutral hook (`useExploreData` in
+`src/lib/query/exploreQueries.ts`); `app/(tabs)/explore.tsx` and
+`app/(tabs)/explore.web.tsx` are presentation only. **The two are not the same
+page any more.** The web one opens on [the cover](#the-web-page-the-cover) and has
+fewer sections; native is still the chaptered list of typed rows under
+[The native feed](#the-native-feed).
 
 ## The bundle
 
@@ -60,10 +62,89 @@ trips after the rest of the page.
 **Trap:** keep the opening's query key under `['explore', 'matchup', …]`. That
 second segment is what stops yesterday's pair being persisted on native.
 
-## The feed
+## The web page: the cover
 
-Sixteen `FeedRow` variants, declared in `app/(tabs)/explore.tsx` (the web file
-keeps its own copy): `spotlight`, `publishers`, `matchup`, `daily`, `ticker`,
+There is one reason to come back tomorrow, and it is the top of the page. **Every
+day has a cover**: one character standing in front of the date, with one true thing
+about them that most people do not know. The strip under it goes back five days, and
+one forward to whoever is next, in the dark. Everything below it is for browsing, and
+is quieter than the cover on purpose.
+
+| Order | On    | Section                   | File (`src/components/web/explore/`)                                             |
+| ----- | ----- | ------------------------- | -------------------------------------------------------------------------------- |
+| 1     | dark  | The cover                 | `Cover.tsx`, `Days.tsx` (the week), `CoverWaiting.tsx` (in the prerendered page) |
+|       |       | "Looking for Storm?"      | `HereFor.tsx`, only for somebody who came from a post about them                 |
+| 2     | beige | Today's three             | `TodayStrip` (shared with the profile)                                           |
+|       |       | Yours                     | `Yours.tsx`: carry on, favourites, picked for you, on screen now, as one shelf   |
+|       |       | What's new                | `News.tsx` ← `storiesOf()` in `src/lib/home/stories.ts`                          |
+|       |       | Out now                   | `OutNow.tsx` ← `outNow()` in `src/lib/home/shelves.ts`                           |
+|       |       | Everybody's reading about | `Movers.tsx`                                                                     |
+| 3     | dark  | Today's fight             | `TodaysFight.tsx`, the Arena's own `FightStage`                                  |
+| 4     | beige | Pick a world              | `Ways.tsx` ← `WORLDS` and `KIND_FACES` in `src/lib/home/ways.ts`                 |
+|       |       | The most famous of all    | `Famous.tsx`                                                                     |
+|       |       | Their first comic         | `History.tsx`                                                                    |
+|       |       | New here                  | `People.tsx`                                                                     |
+|       |       | Keep the ones you like    | `Join.tsx`, for anybody with no favourites                                       |
+| 5     | dark  | Footer                    | `src/components/web/home/HomeFooter.tsx`                                         |
+
+The route is a composition layer: it calls the hooks, owns the navigation handlers and
+lists the sections. A section with nothing to show renders nothing, so a failed fetch is
+a shorter page and never a hole in it.
+
+### Who is on the cover
+
+`src/lib/cover/covers.json` holds everybody who can be on it (name, line, version of
+their icon), the order they go in, and the days that are somebody's (`days`: Star Wars
+Day, a birthday). `src/lib/cover/cover.ts` turns a date into a person. There is no
+request and no cron job: the cover is right the moment the page is, and offline.
+
+To add somebody, or change a line, edit `people` and run
+`node scripts/cover/build-covers.mjs`. The rules it keeps, and that
+`__tests__/lib/cover/cover.test.ts` checks:
+
+- **Nobody is on the cover on the day they are in the packet, or the day either side.**
+  It would give Guess the Hero away. The order in `packets.json` is _places in the list
+  of heroes_, not ids: comparing it with an id is never true, and quietly turns this rule
+  off. That happened, and the test passed, so the test now also checks that it is
+  comparing with people who could be on the cover.
+- No two from the same world next to each other, and no more than two in five from Marvel
+  or DC.
+- Everybody has a cut-out with a copy of ours in `public/backup/figure`, and nobody is in
+  `src/lib/landing/held.json`.
+- A line is a hundred letters at most and has been **checked against a source**. They are
+  the biggest words on the site. If it cannot be checked it does not go in.
+
+"Today" is the visitor's own date, not UTC: the number behind them has to be the one on
+their phone.
+
+### Where everything on it goes
+
+`src/lib/cover/layout.ts` is arithmetic and nothing else: a size and a person in, where
+the number, their head, the words, the button and the week go out. The head is placed by
+the face in `faces.json`, so that every pair of eyes is at the same height. On a phone
+the words are anchored **upwards from the button**, so a line that wraps once more than
+expected takes room from the picture and not from the button. Below a minimum height
+(`LEAST`) the stage stops shrinking and the page scrolls, which is what a phone on its
+side gets.
+
+When the day changes the old number has gone before the new one arrives (`GONE`,
+`AFTER`): two big numbers see-through over each other read as neither. It is a transform
+and an opacity and holds 60 frames a second on a phone four times slower than a laptop.
+
+### Traps
+
+- **"In cinemas" is worked out, not told.** `outNow()` calls it that when it is a film,
+  nobody streams it, and it came out in the last 75 days. The trending list has old films
+  in it, and podcasts.
+- **The fight is `hushed`.** It lands when it is scrolled to, and used to land with a
+  sound. Nobody asked for one, and starting the browser's audio held up the scrolling for
+  a fifth of a second. The sound starts with their vote.
+- **Faces come from `IconHead`**: the front-on icon, then the side head, then the cut-out,
+  then the painting in a frame, then `UnknownHead`.
+
+## The native feed
+
+Sixteen `FeedRow` variants, declared in `app/(tabs)/explore.tsx`: `spotlight`, `publishers`, `matchup`, `daily`, `ticker`,
 `recent`, `foryou`, `sponsorslot`, `favourites`, `rightnow`, `chapter`,
 `halloffame`, `browsegrid`, `featuredrivalry`, `seeall`, `curated`.
 
@@ -79,41 +160,6 @@ dark stage; everything after is the beige Library, wrapped in `PaperSurface`
 Rows that were built for Explore and then cut in the curation pass are
 catalogued in `docs/parked-explore-modules.md` — check there before rebuilding
 an "Origins" wall or an era timeline from scratch.
-
-### Web file map
-
-The web route (`app/(tabs)/explore.web.tsx`) is a composition layer. It calls
-`useExploreData`, owns the page's hooks and navigation handlers, and lists the
-sections in scroll order inside their `Reveal`s. Data flows down as props; there
-is no context. Props that come from the feed are typed with
-`Pick<ExploreData, …>`.
-
-Everything lives in `src/components/web/home/`. The files the route is built
-from:
-
-| File                                  | What it renders                                                                                       |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `ArrivalLead.tsx`                     | the character whose social post brought this visitor in                                               |
-| `PortraitStripSpotlight.tsx`          | the billboard: owns the active index, autoplay, pause and swipe, and picks the layout below           |
-| `SpotlightPlate.tsx`                  | billboard under 720px — the full-bleed plate; owns its CSS keyframes and `MOBILE_STAGE_TOP`           |
-| `SpotlightStrip.tsx`                  | billboard from 720px — the card deck and its width morph                                              |
-| `SpotlightPanel.tsx`                  | billboard from 720px — the glass info panel, stat chips, CTA and dots                                 |
-| `PublisherPods.tsx`                   | publisher doorways                                                                                    |
-| `EngageRow.tsx`                       | `TodaysMatchup` beside the `DailyChallengeBanner`                                                     |
-| `PulseTicker.tsx`, `RightNowBand.tsx` | the ticker strip and the dark editorial band                                                          |
-| `HomeRow.tsx`                         | a carousel rail (Jump Back In, Picked For You, Newly Added, Your Favourites): hover arrows and header |
-| `RowCard.tsx`                         | the rail's portrait card; owns `ROW_CARD_HEIGHT`                                                      |
-| `HallOfFame.tsx`                      | Most Iconic                                                                                           |
-| `LibrarySection.tsx`                  | "Browse the Universe" heading + `CategoryBrowseGrid`                                                  |
-| `ArenaSection.tsx`                    | "Greatest Rivalries" heading + `FeaturedRivalry` + the link to `/versus`                              |
-| `FavouritesInvite.tsx`                | what fills the favourites slot when the shelf is empty                                                |
-| `HomeFooter.tsx`                      | the closing ink footer                                                                                |
-| `sectionStyles.tsx`                   | the chapter heading shared by the Library and Arena sections                                          |
-
-Each file owns the `StyleSheet` for the JSX it renders; a style used by more
-than one file is defined once in `sectionStyles.tsx` (a `.tsx` because
-`yarn check:ui` scans `.tsx` only). The stage, the beige canvas and its seams
-are page layout, so those styles stay in the route.
 
 ### The bounce colours live INSIDE the content
 
@@ -733,6 +779,8 @@ Both of Explore's endless animations now hold still off-screen, via
 
 ## Above 720pt the billboard is a deck, not a crop
 
+_Native. The web billboard this was ported from is gone: the cover took its place._
+
 The full-bleed billboard below sizes its box as a ratio of the window and
 draws a ~2:3 portrait with `contentFit="cover"` + `contentPosition="top"`.
 Cover matches the box's width and discards past its height, so the share of
@@ -743,9 +791,8 @@ height follow it, so rotating an iPad changes how many cards are visible and
 never what shape they are — the same rule `constants/layout.ts` already
 applies to every other card on the page, just never to this one.
 
-`src/constants/spotlightLayout.ts` is that arithmetic, and it is **shared by
-native and web** — moved out of `components/web/home/` so the two platforms
-cannot drift apart the way the character screen's native/web pair still does.
+`src/constants/spotlightLayout.ts` is that arithmetic, and it is in one
+place so that no view has its own copy of it.
 `spotlightLayout(width)` returns one of four states:
 
 | Width                              | State     | What renders                                                            |
